@@ -11,9 +11,9 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Identifier;
 
 public final class FlickClient implements ClientModInitializer {
-    // 1.21.9+ key categories are objects; lang key is "key.category.flick.main".
+    // 1.21.9+ key categories are objects; lang key is "key.category.bimbimbambam.main".
     private static final KeyBinding.Category CATEGORY =
-            KeyBinding.Category.create(Identifier.of("flick", "main"));
+            KeyBinding.Category.create(Identifier.of("bimbimbambam", "main"));
 
     private final DragHitController controller = new DragHitController();
     private KeyBinding dragHitKey;
@@ -23,9 +23,9 @@ public final class FlickClient implements ClientModInitializer {
     public void onInitializeClient() {
         // Defaults: R = drag hit, G = switch mode. Rebindable in Options > Controls.
         dragHitKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.flick.drag_hit", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY));
+                "key.bimbimbambam.drag_hit", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY));
         toggleModeKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.flick.toggle_mode", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY));
+                "key.bimbimbambam.toggle_mode", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY));
 
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
     }

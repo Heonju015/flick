@@ -1,0 +1,11 @@
+{
+  "key.category.bimbimbambam.main": "bimbimbambam",
+  "key.bimbimbambam.drag_hit": "Drag hit",
+  "key.bimbimbambam.toggle_mode": "Toggle drag-hit mode",
+  "bimbimbambam.mode.web": "Mode: Cobweb",
+  "bimbimbambam.mode.pull": "Mode: Pull",
+  "bimbimbambam.msg.no_target": "No target under crosshair",
+  "bimbimbambam.msg.no_web": "No cobweb nearby",
+  "bimbimbambam.msg.target_lost": "Target lost",
+  "bimbimbambam.msg.cooldown_timeout": "Timed out waiting for attack cooldown"
+}

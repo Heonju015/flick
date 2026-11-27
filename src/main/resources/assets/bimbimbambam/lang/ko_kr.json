@@ -1,0 +1,11 @@
+{
+  "key.category.bimbimbambam.main": "bimbimbambam",
+  "key.bimbimbambam.drag_hit": "끌어치기",
+  "key.bimbimbambam.toggle_mode": "끌어치기 모드 전환",
+  "bimbimbambam.mode.web": "모드: 거미줄",
+  "bimbimbambam.mode.pull": "모드: 당기기",
+  "bimbimbambam.msg.no_target": "바라보는 대상이 없음",
+  "bimbimbambam.msg.no_web": "근처에 거미줄 없음",
+  "bimbimbambam.msg.target_lost": "대상을 놓침",
+  "bimbimbambam.msg.cooldown_timeout": "공격 쿨다운 대기 시간 초과"
+}

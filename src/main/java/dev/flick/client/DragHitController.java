@@ -53,7 +53,7 @@ public final class DragHitController {
 
         Entity looked = client.targetedEntity;
         if (!(looked instanceof LivingEntity living) || looked == player || !living.isAlive()) {
-            player.sendMessage(Text.translatable("flick.msg.no_target"), true);
+            player.sendMessage(Text.translatable("bimbimbambam.msg.no_target"), true);
             return;
         }
         target = living;
@@ -73,7 +73,7 @@ public final class DragHitController {
 
         if (!targetStillValid(client, player)) {
             if (phase == Phase.ROTATED) restoreRotation(player);
-            player.sendMessage(Text.translatable("flick.msg.target_lost"), true);
+            player.sendMessage(Text.translatable("bimbimbambam.msg.target_lost"), true);
             reset();
             return;
         }
@@ -88,7 +88,7 @@ public final class DragHitController {
     private void tickWaiting(MinecraftClient client, ClientPlayerEntity player) {
         if (player.getAttackCooldownProgress(0.0f) < FlickConfig.MIN_ATTACK_CHARGE) {
             if (++waitedTicks > FlickConfig.COOLDOWN_TIMEOUT_TICKS) {
-                player.sendMessage(Text.translatable("flick.msg.cooldown_timeout"), true);
+                player.sendMessage(Text.translatable("bimbimbambam.msg.cooldown_timeout"), true);
                 reset();
             }
             return;
@@ -124,7 +124,7 @@ public final class DragHitController {
             Optional<BlockPos> web = WebFinder.nearestCobweb(
                     client.world, tx, target.getY(), tz, FlickConfig.WEB_SEARCH_RADIUS);
             if (web.isEmpty()) {
-                player.sendMessage(Text.translatable("flick.msg.no_web"), true);
+                player.sendMessage(Text.translatable("bimbimbambam.msg.no_web"), true);
                 return Optional.empty();
             }
             destX = web.get().getX() + 0.5;
@@ -138,7 +138,7 @@ public final class DragHitController {
         double dz = destZ - tz;
         if (dx * dx + dz * dz < 1.0e-4) {
             // Target is already standing in the web (or on top of us): no horizontal direction.
-            player.sendMessage(Text.translatable("flick.msg.no_web"), true);
+            player.sendMessage(Text.translatable("bimbimbambam.msg.no_web"), true);
             return Optional.empty();
         }
         return Optional.of(Rotations.yawToward(tx, tz, destX, destZ));

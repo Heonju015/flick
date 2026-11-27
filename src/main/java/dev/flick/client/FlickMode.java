@@ -2,9 +2,9 @@ package dev.flick.client;
 
 public enum FlickMode {
     /** Knock the target toward the cobweb nearest to it. */
-    WEB("flick.mode.web"),
+    WEB("bimbimbambam.mode.web"),
     /** Knock the target toward the local player. */
-    PULL("flick.mode.pull");
+    PULL("bimbimbambam.mode.pull");
 
     private final String translationKey;
 
