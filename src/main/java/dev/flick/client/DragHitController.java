@@ -30,20 +30,29 @@ import net.minecraft.util.math.Vec3d;
 public final class DragHitController {
     private enum Phase { IDLE, WAITING_FOR_CHARGE, ROTATED }
 
-    private FlickMode mode = FlickMode.WEB;
+    private final ModSettings settings;
+    private final SettingsStore store;
     private Phase phase = Phase.IDLE;
     private LivingEntity target;
     private int waitedTicks;
     private float savedYaw;
     private float savedPitch;
 
-    public FlickMode mode() {
-        return mode;
+    public DragHitController(ModSettings settings, SettingsStore store) {
+        this.settings = settings;
+        this.store = store;
     }
 
     public void cycleMode(ClientPlayerEntity player) {
-        mode = mode.next();
-        player.sendMessage(Text.translatable(mode.translationKey()), true);
+        settings.mode = settings.mode.next();
+        store.save(settings);
+        player.sendMessage(Text.translatable(settings.mode.translationKey()), true);
+    }
+
+    /** Aborts an in-flight sequence (e.g. the settings menu opened), restoring rotation if already turned. */
+    public void cancel(ClientPlayerEntity player) {
+        if (phase == Phase.ROTATED && player != null) restoreRotation(player);
+        reset();
     }
 
     /** Called on the drag-hit key press edge. Ignored while a hit is in progress. */
@@ -120,9 +129,9 @@ public final class DragHitController {
 
         double destX;
         double destZ;
-        if (mode == FlickMode.WEB) {
+        if (settings.mode == FlickMode.WEB) {
             Optional<BlockPos> web = WebFinder.nearestCobweb(
-                    client.world, tx, target.getY(), tz, FlickConfig.WEB_SEARCH_RADIUS);
+                    client.world, tx, target.getY(), tz, settings.webSearchRadius);
             if (web.isEmpty()) {
                 player.sendMessage(Text.translatable("bimbimbambam.msg.no_web"), true);
                 return Optional.empty();

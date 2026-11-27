@@ -1,11 +1,8 @@
 package dev.flick.client;
 
-/** Tunables. Not persisted; edit and rebuild. */
+/** Fixed constants tied to vanilla mechanics. User-facing settings live in {@link ModSettings}. */
 public final class FlickConfig {
     private FlickConfig() {}
-
-    /** Cube radius (blocks) around the target searched for cobwebs. 6 → 13x13x13 = 2197 lookups, once per hit. */
-    public static final int WEB_SEARCH_RADIUS = 6;
 
     /**
      * Attack-charge threshold before swinging. Vanilla only applies the sprint
