@@ -8,7 +8,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class ModSettings {
     public static final int UNBOUND = GLFW.GLFW_KEY_UNKNOWN; // -1
-    public static final int DEFAULT_MENU_KEY = GLFW.GLFW_KEY_RIGHT_SHIFT;
+    public static final int DEFAULT_MENU_KEY = GLFW.GLFW_KEY_P;
 
     public enum RebindResult { ASSIGNED, SWAPPED, UNBOUND, REJECTED_REQUIRED, REJECTED_INVALID }
 

@@ -12,7 +12,7 @@ import net.minecraft.client.util.InputUtil;
 
 /**
  * Keys are polled directly instead of registered as vanilla KeyBindings, so they
- * don't appear in Options > Controls. The menu key (Right Shift by default) opens
+ * don't appear in Options > Controls. The menu key (P by default) opens
  * the click GUI, where every module and key is configured.
  */
 public final class BimbimbambamClient implements ClientModInitializer {
