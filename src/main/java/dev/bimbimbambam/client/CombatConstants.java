@@ -1,8 +1,8 @@
-package dev.flick.client;
+package dev.bimbimbambam.client;
 
 /** Fixed constants tied to vanilla mechanics. User-facing settings live in {@link ModSettings}. */
-public final class FlickConfig {
-    private FlickConfig() {}
+public final class CombatConstants {
+    private CombatConstants() {}
 
     /**
      * Attack-charge threshold before swinging. Vanilla only applies the sprint

@@ -1,6 +1,6 @@
-package dev.flick.client;
+package dev.bimbimbambam.client;
 
-public enum FlickMode {
+public enum HitMode {
     /** Knock the target toward the cobweb nearest to it. */
     WEB("bimbimbambam.mode.web"),
     /** Knock the target toward the local player. */
@@ -8,7 +8,7 @@ public enum FlickMode {
 
     private final String translationKey;
 
-    FlickMode(String translationKey) {
+    HitMode(String translationKey) {
         this.translationKey = translationKey;
     }
 
@@ -16,7 +16,7 @@ public enum FlickMode {
         return translationKey;
     }
 
-    public FlickMode next() {
+    public HitMode next() {
         return this == WEB ? PULL : WEB;
     }
 }

@@ -1,4 +1,4 @@
-package dev.flick.client;
+package dev.bimbimbambam.client;
 
 /**
  * Pure yaw math. No Minecraft types so it can be unit-tested without the game.

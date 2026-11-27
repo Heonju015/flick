@@ -22,8 +22,10 @@
   "bimbimbambam.gui.radius.value": "%s 블록",
   "bimbimbambam.gui.press_key": "키를 누르세요",
   "bimbimbambam.gui.unbound": "없음",
-  "bimbimbambam.gui.hint": "Right Shift / ESC 로 닫기 · 자동 저장",
+  "bimbimbambam.gui.hint": "%s / ESC 로 닫기 · 자동 저장",
   "bimbimbambam.gui.hint.listening": "ESC 취소 · Backspace 해제",
-  "bimbimbambam.gui.notice.menu_key": "Right Shift는 메뉴 키라 지정할 수 없음",
-  "bimbimbambam.gui.notice.swapped": "겹치는 키라서 서로 바꿈"
+  "bimbimbambam.gui.notice.swapped": "겹치는 키라서 서로 바꿈",
+  "bimbimbambam.gui.menu_key": "메뉴 키",
+  "bimbimbambam.gui.menu_key.desc": "이 설정 창 열기/닫기",
+  "bimbimbambam.gui.notice.menu_required": "메뉴 키는 해제할 수 없음"
 }

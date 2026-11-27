@@ -1,4 +1,4 @@
-package dev.flick.client;
+package dev.bimbimbambam.client;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -26,17 +26,17 @@ public final class SettingsScreen extends Screen {
     private static final int PANEL_W = 300;
     private static final int HEADER_H = 38;
     private static final int ROW_H = 26;
-    private static final int ROWS = 5;
+    private static final int ROWS = 6;
     private static final int FOOTER_H = 24;
     private static final int PANEL_H = HEADER_H + ROWS * ROW_H + 8 + FOOTER_H;
     private static final int PAD = 14;
 
     private static final long FADE_MS = 160;
-    /** Ignore Right Shift key-repeat from the press that opened the screen. */
+    /** Ignore menu-key repeat from the press that opened the screen. */
     private static final long CLOSE_GUARD_MS = 300;
     private static final long NOTICE_MS = 2200;
 
-    private enum Binding { DRAG_HIT, TOGGLE_MODE }
+    private enum Binding { MENU, DRAG_HIT, TOGGLE_MODE }
 
     private record Rect(int x, int y, int w, int h) {
         boolean contains(double px, double py) {
@@ -56,8 +56,8 @@ public final class SettingsScreen extends Screen {
 
     // Layout (recomputed in init(), which also runs on resize).
     private int px, py;
-    private Rect rowEnabled, rowMode, rowDrag, rowToggle, rowRadius;
-    private Rect switchRect, segWeb, segPull, dragKeyRect, toggleKeyRect, minusRect, plusRect, barRect;
+    private Rect rowEnabled, rowMode, rowMenu, rowDrag, rowToggle, rowRadius;
+    private Rect switchRect, segWeb, segPull, menuKeyRect, dragKeyRect, toggleKeyRect, minusRect, plusRect, barRect;
 
     public SettingsScreen(ModSettings settings, SettingsStore store) {
         super(Text.translatable("bimbimbambam.gui.title"));
@@ -86,6 +86,10 @@ public final class SettingsScreen extends Screen {
         rowMode = new Rect(rowX, y, rowW, ROW_H);
         segPull = new Rect(right - 62, y + 5, 62, 16);
         segWeb = new Rect(right - 124, y + 5, 62, 16);
+        y += ROW_H;
+
+        rowMenu = new Rect(rowX, y, rowW, ROW_H);
+        menuKeyRect = new Rect(right - 90, y + 5, 90, 16);
         y += ROW_H;
 
         rowDrag = new Rect(rowX, y, rowW, ROW_H);
@@ -123,7 +127,7 @@ public final class SettingsScreen extends Screen {
             return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE
-                || (key == ModSettings.MENU_KEY && Util.getMeasuringTimeMs() - openedAt > CLOSE_GUARD_MS)) {
+                || (key == settings.menuKey && Util.getMeasuringTimeMs() - openedAt > CLOSE_GUARD_MS)) {
             close();
             return true;
         }
@@ -135,19 +139,29 @@ public final class SettingsScreen extends Screen {
         listening = null;
         switch (key) {
             case GLFW.GLFW_KEY_ESCAPE -> { return; }
-            case GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_KEY_DELETE -> { setKey(target, ModSettings.UNBOUND); return; }
+            case GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_KEY_DELETE -> {
+                if (target == Binding.MENU) {
+                    // Unbinding the menu key would make this screen unreachable.
+                    showNotice(Text.translatable("bimbimbambam.gui.notice.menu_required"));
+                } else {
+                    setKey(target, ModSettings.UNBOUND);
+                }
+                return;
+            }
             default -> { }
         }
-        if (key == ModSettings.MENU_KEY) {
-            showNotice(Text.translatable("bimbimbambam.gui.notice.menu_key"));
-            return;
-        }
-        if (key < GLFW.GLFW_KEY_SPACE || key > GLFW.GLFW_KEY_LAST) return;
+        if (!ModSettings.isAssignable(key)) return;
 
-        // Same key on both features: swap instead of silently double-binding.
-        Binding other = target == Binding.DRAG_HIT ? Binding.TOGGLE_MODE : Binding.DRAG_HIT;
-        if (getKey(other) == key) {
-            setKey(other, getKey(target));
+        // Key already used by another binding: swap instead of silently double-binding.
+        // The menu key can't end up unbound: if the displaced feature key was unbound, refuse.
+        for (Binding other : Binding.values()) {
+            if (other == target || getKey(other) != key) continue;
+            int displaced = getKey(target);
+            if (other == Binding.MENU && displaced == ModSettings.UNBOUND) {
+                showNotice(Text.translatable("bimbimbambam.gui.notice.menu_required"));
+                return;
+            }
+            setKey(other, displaced);
             showNotice(Text.translatable("bimbimbambam.gui.notice.swapped"));
         }
         setKey(target, key);
@@ -165,9 +179,11 @@ public final class SettingsScreen extends Screen {
         if (rowEnabled.contains(mx, my)) {
             settings.enabled = !settings.enabled;
         } else if (segWeb.contains(mx, my)) {
-            settings.mode = FlickMode.WEB;
+            settings.mode = HitMode.WEB;
         } else if (segPull.contains(mx, my)) {
-            settings.mode = FlickMode.PULL;
+            settings.mode = HitMode.PULL;
+        } else if (menuKeyRect.contains(mx, my)) {
+            listening = Binding.MENU;
         } else if (dragKeyRect.contains(mx, my)) {
             listening = Binding.DRAG_HIT;
         } else if (toggleKeyRect.contains(mx, my)) {
@@ -202,12 +218,23 @@ public final class SettingsScreen extends Screen {
     }
 
     private int getKey(Binding b) {
-        return b == Binding.DRAG_HIT ? settings.dragHitKey : settings.toggleModeKey;
+        return switch (b) {
+            case MENU -> settings.menuKey;
+            case DRAG_HIT -> settings.dragHitKey;
+            case TOGGLE_MODE -> settings.toggleModeKey;
+        };
     }
 
     private void setKey(Binding b, int key) {
-        if (b == Binding.DRAG_HIT) settings.dragHitKey = key;
-        else settings.toggleModeKey = key;
+        switch (b) {
+            case MENU -> settings.menuKey = key;
+            case DRAG_HIT -> settings.dragHitKey = key;
+            case TOGGLE_MODE -> settings.toggleModeKey = key;
+        }
+    }
+
+    private Text keyName(int key) {
+        return InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText();
     }
 
     private void showNotice(Text text) {
@@ -236,6 +263,8 @@ public final class SettingsScreen extends Screen {
         drawHeader(ctx, fade);
         drawEnabledRow(ctx, fade, mouseX, mouseY);
         drawModeRow(ctx, fade, mouseX, mouseY);
+        drawKeyRow(ctx, fade, mouseX, mouseY, rowMenu, menuKeyRect, Binding.MENU,
+                "bimbimbambam.gui.menu_key", "bimbimbambam.gui.menu_key.desc");
         drawKeyRow(ctx, fade, mouseX, mouseY, rowDrag, dragKeyRect, Binding.DRAG_HIT,
                 "bimbimbambam.gui.drag_key", "bimbimbambam.gui.drag_key.desc");
         drawKeyRow(ctx, fade, mouseX, mouseY, rowToggle, toggleKeyRect, Binding.TOGGLE_MODE,
@@ -292,8 +321,8 @@ public final class SettingsScreen extends Screen {
     private void drawModeRow(DrawContext ctx, float fade, int mx, int my) {
         drawRowBase(ctx, fade, mx, my, rowMode, "bimbimbambam.gui.mode", "bimbimbambam.gui.mode.desc");
         roundRect(ctx, segWeb.x - 1, segWeb.y - 1, segWeb.w + segPull.w + 2, segWeb.h + 2, argb(SURFACE, 0.08f * fade));
-        drawSegment(ctx, fade, mx, my, segWeb, "bimbimbambam.gui.mode.web", settings.mode == FlickMode.WEB);
-        drawSegment(ctx, fade, mx, my, segPull, "bimbimbambam.gui.mode.pull", settings.mode == FlickMode.PULL);
+        drawSegment(ctx, fade, mx, my, segWeb, "bimbimbambam.gui.mode.web", settings.mode == HitMode.WEB);
+        drawSegment(ctx, fade, mx, my, segPull, "bimbimbambam.gui.mode.pull", settings.mode == HitMode.PULL);
     }
 
     private void drawSegment(DrawContext ctx, float fade, int mx, int my, Rect r, String key, boolean selected) {
@@ -330,7 +359,7 @@ public final class SettingsScreen extends Screen {
             text = Text.translatable("bimbimbambam.gui.unbound");
             color = argb(SUBTEXT, fade);
         } else {
-            text = InputUtil.Type.KEYSYM.createFromCode(getKey(binding)).getLocalizedText();
+            text = keyName(getKey(binding));
             color = argb(TEXT, fade);
         }
         String s = textRenderer.trimToWidth(text.getString(), box.w - 8);
@@ -372,7 +401,7 @@ public final class SettingsScreen extends Screen {
             line = Text.translatable("bimbimbambam.gui.hint.listening");
             color = argb(ACCENT, 0.9f * fade);
         } else {
-            line = Text.translatable("bimbimbambam.gui.hint");
+            line = Text.translatable("bimbimbambam.gui.hint", keyName(settings.menuKey));
             color = argb(SUBTEXT, fade);
         }
         ctx.drawText(textRenderer, line, px + (PANEL_W - textRenderer.getWidth(line)) / 2, fy + 9, color, false);

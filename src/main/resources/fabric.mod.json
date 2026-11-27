@@ -6,7 +6,7 @@
   "description": "Drag-hit helper: knocks the targeted entity toward the nearest cobweb or toward you.",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.flick.client.FlickClient"]
+    "client": ["dev.bimbimbambam.client.BimbimbambamClient"]
   },
   "depends": {
     "fabricloader": "*",

@@ -1,4 +1,4 @@
-package dev.flick.client;
+package dev.bimbimbambam.client;
 
 import java.util.Optional;
 
@@ -95,8 +95,8 @@ public final class DragHitController {
     }
 
     private void tickWaiting(MinecraftClient client, ClientPlayerEntity player) {
-        if (player.getAttackCooldownProgress(0.0f) < FlickConfig.MIN_ATTACK_CHARGE) {
-            if (++waitedTicks > FlickConfig.COOLDOWN_TIMEOUT_TICKS) {
+        if (player.getAttackCooldownProgress(0.0f) < CombatConstants.MIN_ATTACK_CHARGE) {
+            if (++waitedTicks > CombatConstants.COOLDOWN_TIMEOUT_TICKS) {
                 player.sendMessage(Text.translatable("bimbimbambam.msg.cooldown_timeout"), true);
                 reset();
             }
@@ -129,7 +129,7 @@ public final class DragHitController {
 
         double destX;
         double destZ;
-        if (settings.mode == FlickMode.WEB) {
+        if (settings.mode == HitMode.WEB) {
             Optional<BlockPos> web = WebFinder.nearestCobweb(
                     client.world, tx, target.getY(), tz, settings.webSearchRadius);
             if (web.isEmpty()) {

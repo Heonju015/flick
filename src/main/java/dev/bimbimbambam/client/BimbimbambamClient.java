@@ -1,4 +1,4 @@
-package dev.flick.client;
+package dev.bimbimbambam.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -8,9 +8,9 @@ import net.minecraft.client.util.InputUtil;
 /**
  * Keys are polled directly instead of registered as vanilla KeyBindings, so they
  * don't appear in Options > Controls. They're configured in {@link SettingsScreen}
- * (Right Shift).
+ * (Right Shift by default, rebindable there).
  */
-public final class FlickClient implements ClientModInitializer {
+public final class BimbimbambamClient implements ClientModInitializer {
     private final SettingsStore store = new SettingsStore();
     private ModSettings settings;
     private DragHitController controller;
@@ -34,7 +34,7 @@ public final class FlickClient implements ClientModInitializer {
         // Poll every tick even while a screen is open so edge state stays current:
         // a key held while closing a screen must not fire as a fresh press.
         boolean inGame = client.player != null && client.currentScreen == null && client.isWindowFocused();
-        boolean menu = menuEdge.update(isDown(client, ModSettings.MENU_KEY));
+        boolean menu = menuEdge.update(isDown(client, settings.menuKey));
         boolean dragHit = dragHitEdge.update(isDown(client, settings.dragHitKey));
         boolean toggle = toggleEdge.update(isDown(client, settings.toggleModeKey));
 

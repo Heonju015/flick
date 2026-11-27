@@ -1,4 +1,4 @@
-package dev.flick.client;
+package dev.bimbimbambam.client;
 
 /** Rising-edge detector for one polled key. A held key fires once. */
 public final class KeyEdge {

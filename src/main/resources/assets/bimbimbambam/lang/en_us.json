@@ -22,8 +22,10 @@
   "bimbimbambam.gui.radius.value": "%s blocks",
   "bimbimbambam.gui.press_key": "Press a key",
   "bimbimbambam.gui.unbound": "None",
-  "bimbimbambam.gui.hint": "Right Shift / ESC to close · saved automatically",
+  "bimbimbambam.gui.hint": "%s / ESC to close · saved automatically",
   "bimbimbambam.gui.hint.listening": "ESC cancel · Backspace unbind",
-  "bimbimbambam.gui.notice.menu_key": "Right Shift is the menu key",
-  "bimbimbambam.gui.notice.swapped": "Key was in use; swapped"
+  "bimbimbambam.gui.notice.swapped": "Key was in use; swapped",
+  "bimbimbambam.gui.menu_key": "Menu key",
+  "bimbimbambam.gui.menu_key.desc": "Opens/closes this screen",
+  "bimbimbambam.gui.notice.menu_required": "The menu key can't be unbound"
 }
