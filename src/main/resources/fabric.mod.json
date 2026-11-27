@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "flick",
+  "version": "${version}",
+  "name": "Flick",
+  "description": "Drag-hit helper: knocks the targeted entity toward the nearest cobweb or toward you.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.flick.client.FlickClient"]
+  },
+  "depends": {
+    "fabricloader": "*",
+    "fabric-api": "*",
+    "minecraft": "1.21.11",
+    "java": ">=21"
+  }
+}
