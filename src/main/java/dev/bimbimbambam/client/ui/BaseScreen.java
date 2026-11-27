@@ -1,0 +1,326 @@
+package dev.bimbimbambam.client.ui;
+
+import static dev.bimbimbambam.client.ui.Ui.*;
+
+import org.lwjgl.glfw.GLFW;
+
+import dev.bimbimbambam.client.KeySlot;
+import dev.bimbimbambam.client.ModSettings;
+import dev.bimbimbambam.client.SettingsStore;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
+import net.minecraft.util.Util;
+
+/**
+ * Panel chrome shared by every mod screen: fade-in, header (with Back when there is a parent),
+ * footer hint/notice line, key-binding fields, and navigation.
+ *
+ * ESC goes back one level; the menu key closes everything. Settings are saved on every exit.
+ */
+public abstract class BaseScreen extends Screen {
+    protected static final int PANEL_W = 300;
+    protected static final int HEADER_H = 38;
+    protected static final int ROW_H = 26;
+    protected static final int FOOTER_H = 24;
+    protected static final int PAD = 14;
+
+    private static final long FADE_MS = 160;
+    /** Ignore menu-key repeat from the press that opened the GUI. */
+    private static final long CLOSE_GUARD_MS = 300;
+    private static final long NOTICE_MS = 2200;
+
+    protected final Screen parent;
+    protected final ModSettings root;
+    protected final SettingsStore store;
+
+    private final long openedAt = Util.getMeasuringTimeMs();
+    private long lastFrameMs = openedAt;
+    private Text notice;
+    private long noticeAt;
+    private KeySlot listening;
+    private Rect backRect;
+
+    protected int px, py, panelH;
+
+    protected BaseScreen(Text title, Screen parent, ModSettings root, SettingsStore store) {
+        super(title);
+        this.parent = parent;
+        this.root = root;
+        this.store = store;
+    }
+
+    // ---------------------------------------------------------------- subclass hooks
+
+    /** Height of the content area between header and footer. */
+    protected abstract int contentHeight();
+
+    /** Lay out content rects; {@code top} is the first y below the header. */
+    protected abstract void layoutContent(int top);
+
+    protected abstract void drawContent(DrawContext ctx, float fade, int mx, int my, float dtMs);
+
+    /** @return true if the click was handled */
+    protected abstract boolean clickContent(double mx, double my, int button);
+
+    protected boolean scrollContent(double mx, double my, double vertical) {
+        return false;
+    }
+
+    protected abstract Text subtitle();
+
+    /** Small pill at the top right, or null for none. */
+    protected Text badge() {
+        return null;
+    }
+
+    protected abstract Text hint();
+
+    // ---------------------------------------------------------------- lifecycle / navigation
+
+    @Override
+    protected void init() {
+        panelH = HEADER_H + contentHeight() + FOOTER_H;
+        px = (width - PANEL_W) / 2;
+        py = (height - panelH) / 2;
+        backRect = parent != null ? new Rect(px + PAD - 4, py + 10, 14, 22) : null;
+        layoutContent(py + HEADER_H);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+
+    /** Back one level (to the parent screen), or out of the GUI from the top level. */
+    @Override
+    public void close() {
+        store.save(root);
+        if (parent != null && client != null) client.setScreen(parent);
+        else super.close();
+    }
+
+    protected void closeAll() {
+        store.save(root);
+        if (client != null) client.setScreen(null);
+    }
+
+    protected void open(Screen screen) {
+        if (client != null) client.setScreen(screen);
+    }
+
+    // ---------------------------------------------------------------- input
+
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        int key = input.key();
+        if (listening != null) {
+            finishListening(key);
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            close();
+            return true;
+        }
+        if (key == root.menuKey && Util.getMeasuringTimeMs() - openedAt > CLOSE_GUARD_MS) {
+            closeAll();
+            return true;
+        }
+        return super.keyPressed(input);
+    }
+
+    private void finishListening(int key) {
+        KeySlot slot = listening;
+        listening = null;
+        if (key == GLFW.GLFW_KEY_ESCAPE) return;
+
+        ModSettings.RebindResult result = (key == GLFW.GLFW_KEY_BACKSPACE || key == GLFW.GLFW_KEY_DELETE)
+                ? root.unbind(slot)
+                : root.rebind(slot, key);
+        switch (result) {
+            case SWAPPED -> showNotice(Text.translatable("bimbimbambam.gui.notice.swapped"));
+            case REJECTED_REQUIRED -> showNotice(Text.translatable("bimbimbambam.gui.notice.menu_required"));
+            default -> { }
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (listening != null) {
+            listening = null;
+            return true;
+        }
+        double mx = click.x(), my = click.y();
+        if (backRect != null && click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && backRect.contains(mx, my)) {
+            close();
+            return true;
+        }
+        if (clickContent(mx, my, click.button())) return true;
+        return super.mouseClicked(click, doubled);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        if (vertical != 0 && scrollContent(mx, my, vertical)) return true;
+        return super.mouseScrolled(mx, my, horizontal, vertical);
+    }
+
+    protected void showNotice(Text text) {
+        notice = text;
+        noticeAt = Util.getMeasuringTimeMs();
+    }
+
+    protected void listen(KeySlot slot) {
+        listening = slot;
+    }
+
+    protected Text keyName(int key) {
+        return InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText();
+    }
+
+    // ---------------------------------------------------------------- render
+
+    @Override
+    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        long now = Util.getMeasuringTimeMs();
+        float fade = easeOut(Math.min(1f, (now - openedAt) / (float) FADE_MS));
+        float dtMs = Math.min(100f, now - lastFrameMs);
+        lastFrameMs = now;
+
+        // Slide up a few pixels while fading in. Hit rects stay at their final position;
+        // the offset is gone within FADE_MS, before a click is realistically possible.
+        int slide = Math.round((1f - fade) * 8f);
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(0f, slide);
+
+        drawPanel(ctx, fade);
+        drawHeader(ctx, fade, mouseX, mouseY);
+        drawContent(ctx, fade, mouseX, mouseY, dtMs);
+        drawFooter(ctx, fade, now);
+
+        ctx.getMatrices().popMatrix();
+        super.render(ctx, mouseX, mouseY, delta);
+    }
+
+    private void drawPanel(DrawContext ctx, float fade) {
+        roundRect(ctx, px - 3, py - 1, PANEL_W + 6, panelH + 6, argb(0x000000, 0.35f * fade));
+        roundRect(ctx, px - 1, py - 1, PANEL_W + 2, panelH + 2, argb(SURFACE, 0.10f * fade));
+        roundRect(ctx, px, py, PANEL_W, panelH, argb(PANEL, 0.94f * fade));
+        ctx.fillGradient(px + 2, py + 2, px + PANEL_W - 2, py + HEADER_H,
+                argb(ACCENT, 0.10f * fade), argb(ACCENT, 0f));
+    }
+
+    private void drawHeader(DrawContext ctx, float fade, int mx, int my) {
+        hGradient(ctx, px + 2, py, PANEL_W - 4, 2, ACCENT, ACCENT_2, fade);
+
+        int textX = px + PAD;
+        if (backRect != null) {
+            boolean hover = backRect.contains(mx, my);
+            if (hover) roundRect(ctx, backRect, argb(SURFACE, 0.10f * fade));
+            ctx.drawText(textRenderer, "‹", backRect.x() + 4, backRect.y() + 7,
+                    argb(hover ? ACCENT : SUBTEXT, fade), false);
+            textX += 14;
+        }
+        ctx.drawText(textRenderer, title, textX, py + 10, argb(ACCENT, fade), true);
+        ctx.drawText(textRenderer, subtitle(), textX, py + 22, argb(SUBTEXT, fade), false);
+
+        Text badge = badge();
+        if (badge != null) {
+            int bw = textRenderer.getWidth(badge) + 12;
+            int bx = px + PANEL_W - PAD - bw;
+            roundRect(ctx, bx, py + 11, bw, 14, argb(ACCENT, 0.16f * fade));
+            ctx.drawText(textRenderer, badge, bx + 6, py + 14, argb(ACCENT, fade), false);
+        }
+        ctx.fill(px + PAD, py + HEADER_H - 3, px + PANEL_W - PAD, py + HEADER_H - 2, argb(SURFACE, 0.06f * fade));
+    }
+
+    private void drawFooter(DrawContext ctx, float fade, long now) {
+        int fy = py + panelH - FOOTER_H;
+        ctx.fill(px + PAD, fy, px + PANEL_W - PAD, fy + 1, argb(SURFACE, 0.06f * fade));
+
+        Text line;
+        int color;
+        if (notice != null && now - noticeAt < NOTICE_MS) {
+            line = notice;
+            color = argb(WARN, fade);
+        } else if (listening != null) {
+            line = Text.translatable("bimbimbambam.gui.hint.listening");
+            color = argb(ACCENT, 0.9f * fade);
+        } else {
+            line = hint();
+            color = argb(SUBTEXT, fade);
+        }
+        // Long translations get trimmed rather than spilling past the panel.
+        int maxW = PANEL_W - 2 * PAD;
+        String str = line.getString();
+        if (textRenderer.getWidth(str) > maxW) str = textRenderer.trimToWidth(str, maxW - textRenderer.getWidth("…")) + "…";
+        ctx.drawText(textRenderer, str, px + (PANEL_W - textRenderer.getWidth(str)) / 2, fy + 9, color, false);
+    }
+
+    // ---------------------------------------------------------------- shared widgets
+
+    protected void drawSectionLabel(DrawContext ctx, float fade, int y, Text label) {
+        ctx.drawText(textRenderer, label, px + PAD, y + 3, argb(SUBTEXT, 0.9f * fade), false);
+    }
+
+    protected void drawRowBase(DrawContext ctx, float fade, int mx, int my, Rect row, String label, String desc) {
+        if (row.contains(mx, my)) roundRect(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, argb(SURFACE, 0.04f * fade));
+        ctx.drawText(textRenderer, Text.translatable(label), px + PAD, row.y() + 5, argb(TEXT, fade), false);
+        ctx.drawText(textRenderer, Text.translatable(desc), px + PAD, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
+    }
+
+    /** Row rect spanning the panel's inner width. */
+    protected Rect rowAt(int y) {
+        return new Rect(px + 6, y, PANEL_W - 12, ROW_H);
+    }
+
+    /** Right-aligned control rect inside a row. */
+    protected Rect controlAt(Rect row, int w, int h) {
+        return new Rect(px + PANEL_W - PAD - w, row.y() + (ROW_H - h) / 2, w, h);
+    }
+
+    protected void drawKeyRow(DrawContext ctx, float fade, int mx, int my, Rect row, Rect box, KeySlot slot) {
+        drawRowBase(ctx, fade, mx, my, row, slot.labelKey(), slot.descKey());
+        boolean active = listening == slot;
+        boolean hover = box.contains(mx, my);
+
+        if (active) {
+            float pulse = 0.55f + 0.45f * (float) Math.sin(Util.getMeasuringTimeMs() / 140.0);
+            roundRect(ctx, box.x() - 1, box.y() - 1, box.w() + 2, box.h() + 2, argb(ACCENT, pulse * fade));
+            roundRect(ctx, box, argb(PANEL, fade));
+        } else {
+            roundRect(ctx, box, argb(SURFACE, (hover ? 0.16f : 0.08f) * fade));
+        }
+
+        int key = slot.get(root);
+        Text text;
+        int color;
+        if (active) {
+            text = Text.translatable("bimbimbambam.gui.press_key");
+            color = argb(ACCENT, fade);
+        } else if (key == ModSettings.UNBOUND) {
+            text = Text.translatable("bimbimbambam.gui.unbound");
+            color = argb(SUBTEXT, fade);
+        } else {
+            text = keyName(key);
+            color = argb(TEXT, fade);
+        }
+        String s = textRenderer.trimToWidth(text.getString(), box.w() - 8);
+        ctx.drawText(textRenderer, Text.literal(s), box.x() + (box.w() - textRenderer.getWidth(s)) / 2,
+                box.y() + 4, color, false);
+    }
+
+    /** @param t knob position, 0 = off, 1 = on (animated by the caller) */
+    protected void drawSwitch(DrawContext ctx, float fade, Rect s, float t) {
+        roundRect(ctx, s, argb(lerpRgb(TRACK_OFF, ACCENT, t), fade));
+        int knobX = s.x() + 1 + Math.round(t * (s.w() - 12));
+        roundRect(ctx, knobX, s.y() + 1, 10, 10, argb(0xFFFFFF, fade));
+    }
+
+    protected static float approach(float current, float target, float dtMs) {
+        return current + (target - current) * Math.min(1f, dtMs / 70f);
+    }
+}

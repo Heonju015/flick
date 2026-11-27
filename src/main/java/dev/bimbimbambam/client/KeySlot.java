@@ -1,0 +1,40 @@
+package dev.bimbimbambam.client;
+
+import java.util.function.ObjIntConsumer;
+import java.util.function.ToIntFunction;
+
+/**
+ * Every key binding the mod owns, across all modules. Rebinding goes through
+ * {@link ModSettings#rebind} so conflicts are resolved globally, not per screen.
+ * Add a constant here when a new module needs a key.
+ */
+public enum KeySlot {
+    MENU("bimbimbambam.gui.menu_key", "bimbimbambam.gui.menu_key.desc", true,
+            s -> s.menuKey, (s, k) -> s.menuKey = k),
+    FLICK_DRAG_HIT("bimbimbambam.gui.drag_key", "bimbimbambam.gui.drag_key.desc", false,
+            s -> s.flick.dragHitKey, (s, k) -> s.flick.dragHitKey = k),
+    FLICK_TOGGLE_MODE("bimbimbambam.gui.toggle_key", "bimbimbambam.gui.toggle_key.desc", false,
+            s -> s.flick.toggleModeKey, (s, k) -> s.flick.toggleModeKey = k);
+
+    private final String labelKey;
+    private final String descKey;
+    private final boolean required;
+    private final ToIntFunction<ModSettings> getter;
+    private final ObjIntConsumer<ModSettings> setter;
+
+    KeySlot(String labelKey, String descKey, boolean required,
+            ToIntFunction<ModSettings> getter, ObjIntConsumer<ModSettings> setter) {
+        this.labelKey = labelKey;
+        this.descKey = descKey;
+        this.required = required;
+        this.getter = getter;
+        this.setter = setter;
+    }
+
+    public String labelKey() { return labelKey; }
+    public String descKey() { return descKey; }
+    /** A required slot can never be unbound (the menu key: without it the GUI is unreachable). */
+    public boolean required() { return required; }
+    public int get(ModSettings s) { return getter.applyAsInt(s); }
+    void set(ModSettings s, int key) { setter.accept(s, key); }
+}

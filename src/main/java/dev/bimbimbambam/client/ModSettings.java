@@ -3,43 +3,68 @@ package dev.bimbimbambam.client;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * User-editable settings, persisted as JSON by {@link SettingsStore}.
+ * Root of the config file: global settings plus one nested object per module.
  * Plain mutable fields so Gson can bind them; always pass through {@link #sanitize()} after loading.
  */
 public final class ModSettings {
     public static final int UNBOUND = GLFW.GLFW_KEY_UNKNOWN; // -1
     public static final int DEFAULT_MENU_KEY = GLFW.GLFW_KEY_RIGHT_SHIFT;
-    public static final int MIN_WEB_RADIUS = 2;
-    public static final int MAX_WEB_RADIUS = 10;
 
-    public boolean enabled = true;
-    public HitMode mode = HitMode.WEB;
-    /** Opens the settings screen. Never unbound, otherwise the menu would be unreachable. */
+    public enum RebindResult { ASSIGNED, SWAPPED, UNBOUND, REJECTED_REQUIRED, REJECTED_INVALID }
+
     public int menuKey = DEFAULT_MENU_KEY;
-    public int dragHitKey = GLFW.GLFW_KEY_R;
-    public int toggleModeKey = GLFW.GLFW_KEY_G;
-    /** Cube radius around the target searched for cobwebs. 10 → 21³ = 9261 lookups, once per hit. */
-    public int webSearchRadius = 6;
+    public FlickSettings flick = new FlickSettings();
 
-    /** Repairs values from a hand-edited or partially written file. Menu key wins any conflict. */
+    /**
+     * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
+     * (required slots fall back to their default), and duplicate keys are resolved in
+     * {@link KeySlot} declaration order: the earlier slot keeps the key.
+     */
     public ModSettings sanitize() {
-        if (mode == null) mode = HitMode.WEB;
+        if (flick == null) flick = new FlickSettings();
+        flick.sanitize();
 
-        menuKey = isAssignable(menuKey) ? menuKey : DEFAULT_MENU_KEY;
-        dragHitKey = isAssignable(dragHitKey) ? dragHitKey : UNBOUND;
-        toggleModeKey = isAssignable(toggleModeKey) ? toggleModeKey : UNBOUND;
-
-        if (dragHitKey == menuKey) dragHitKey = UNBOUND;
-        if (toggleModeKey == menuKey) toggleModeKey = UNBOUND;
-        if (dragHitKey != UNBOUND && dragHitKey == toggleModeKey) toggleModeKey = UNBOUND;
-
-        webSearchRadius = Math.max(MIN_WEB_RADIUS, Math.min(MAX_WEB_RADIUS, webSearchRadius));
+        if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
+        KeySlot[] slots = KeySlot.values();
+        for (int i = 0; i < slots.length; i++) {
+            int key = slots[i].get(this);
+            if (key == UNBOUND) continue;
+            boolean taken = false;
+            for (int j = 0; j < i; j++) taken |= slots[j].get(this) == key;
+            if (!isAssignable(key) || taken) slots[i].set(this, UNBOUND);
+        }
         return this;
     }
 
     /**
+     * Binds {@code key} to {@code target}. If another slot already holds the key, the two swap.
+     * A swap that would leave a required slot unbound is refused and nothing changes.
+     */
+    public RebindResult rebind(KeySlot target, int key) {
+        if (!isAssignable(key)) return RebindResult.REJECTED_INVALID;
+        int previous = target.get(this);
+        if (previous == key) return RebindResult.ASSIGNED;
+
+        for (KeySlot other : KeySlot.values()) {
+            if (other == target || other.get(this) != key) continue;
+            if (other.required() && previous == UNBOUND) return RebindResult.REJECTED_REQUIRED;
+            other.set(this, previous);
+            target.set(this, key);
+            return RebindResult.SWAPPED;
+        }
+        target.set(this, key);
+        return RebindResult.ASSIGNED;
+    }
+
+    public RebindResult unbind(KeySlot target) {
+        if (target.required()) return RebindResult.REJECTED_REQUIRED;
+        target.set(this, UNBOUND);
+        return RebindResult.UNBOUND;
+    }
+
+    /**
      * Keyboard keys a binding may use: GLFW codes 32 (space) .. GLFW_KEY_LAST, except Escape,
-     * which the settings screen reserves for cancel/close.
+     * which the settings screens reserve for back/close.
      */
     public static boolean isAssignable(int key) {
         return key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST && key != GLFW.GLFW_KEY_ESCAPE;

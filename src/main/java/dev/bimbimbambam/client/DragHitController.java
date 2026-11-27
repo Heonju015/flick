@@ -30,22 +30,23 @@ import net.minecraft.util.math.Vec3d;
 public final class DragHitController {
     private enum Phase { IDLE, WAITING_FOR_CHARGE, ROTATED }
 
-    private final ModSettings settings;
-    private final SettingsStore store;
+    private final FlickSettings settings;
+    /** Persists settings after a change made from in-game (mode switch key). */
+    private final Runnable saveSettings;
     private Phase phase = Phase.IDLE;
     private LivingEntity target;
     private int waitedTicks;
     private float savedYaw;
     private float savedPitch;
 
-    public DragHitController(ModSettings settings, SettingsStore store) {
+    public DragHitController(FlickSettings settings, Runnable saveSettings) {
         this.settings = settings;
-        this.store = store;
+        this.saveSettings = saveSettings;
     }
 
     public void cycleMode(ClientPlayerEntity player) {
         settings.mode = settings.mode.next();
-        store.save(settings);
+        saveSettings.run();
         player.sendMessage(Text.translatable(settings.mode.translationKey()), true);
     }
 
