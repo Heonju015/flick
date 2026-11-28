@@ -54,6 +54,19 @@ class LagBackTrackTest {
         assertEquals(250, LagSettings.clampDelay(240));
         assertEquals(50, BackTrackSettings.clampLatency(-5));
         assertEquals(1000, BackTrackSettings.clampLatency(1400));
+        assertEquals(0, LagSettings.clampOffset(-10));
+        assertEquals(500, LagSettings.clampOffset(900));
+        assertEquals(125, LagSettings.clampOffset(130));
+    }
+
+    @Test
+    void sanitizeRepairsMissingMode() {
+        ModSettings s = new ModSettings();
+        s.lag.mode = null;
+        s.lag.transmissionOffsetMs = 9999;
+        s.sanitize();
+        assertEquals(FakeLagMode.LATENCY, s.lag.mode);
+        assertEquals(500, s.lag.transmissionOffsetMs);
     }
 
     @Test
