@@ -2,14 +2,18 @@ package dev.bimbimbambam.client;
 
 import java.util.List;
 
+import dev.bimbimbambam.client.module.BackTrackModule;
 import dev.bimbimbambam.client.module.FlickModule;
+import dev.bimbimbambam.client.module.LagModule;
 import dev.bimbimbambam.client.module.Module;
 import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 
 /**
  * Keys are polled directly instead of registered as vanilla KeyBindings, so they
@@ -21,13 +25,23 @@ public final class BimbimbambamClient implements ClientModInitializer {
     private final KeyEdge menuEdge = new KeyEdge();
     private ModSettings settings;
     private List<Module> modules;
+    private KeyEdge[] toggleEdges;
 
     @Override
     public void onInitializeClient() {
         settings = store.load();
         // New modules are registered here, in display order.
-        modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store));
+        LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
+        BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen);
+        modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store), lag, backTrack);
+        toggleEdges = new KeyEdge[modules.size()];
+        for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
+
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(backTrack.serverPosRenderer()::render);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            for (Module module : modules) module.onEndTick(client);
+        });
     }
 
     private void onStartTick(MinecraftClient client) {
@@ -36,11 +50,24 @@ public final class BimbimbambamClient implements ClientModInitializer {
         // Modules tick first so an in-flight sequence advances before new presses are read.
         for (Module module : modules) module.onTick(client, inGame);
 
+        for (int i = 0; i < modules.size(); i++) {
+            Module module = modules.get(i);
+            KeySlot slot = module.toggleKey();
+            boolean pressed = toggleEdges[i].update(slot != null && isDown(client, slot.get(settings)));
+            if (inGame && pressed) toggle(client, module);
+        }
+
         boolean menu = menuEdge.update(isDown(client, settings.menuKey));
         if (inGame && menu) {
             for (Module module : modules) module.cancel(client);
             client.setScreen(new ClickGuiScreen(modules, settings, store));
         }
+    }
+
+    private static void toggle(MinecraftClient client, Module module) {
+        module.setEnabled(!module.isEnabled());
+        Text state = Text.translatable(module.isEnabled() ? "bimbimbambam.gui.on" : "bimbimbambam.gui.off");
+        client.player.sendMessage(Text.translatable("bimbimbambam.msg.module_toggled", module.name(), state), true);
     }
 
     private static boolean isDown(MinecraftClient client, int key) {

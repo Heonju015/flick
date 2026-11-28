@@ -14,7 +14,11 @@ public enum KeySlot {
     FLICK_DRAG_HIT("bimbimbambam.gui.drag_key", "bimbimbambam.gui.drag_key.desc", false,
             s -> s.flick.dragHitKey, (s, k) -> s.flick.dragHitKey = k),
     FLICK_TOGGLE_MODE("bimbimbambam.gui.toggle_key", "bimbimbambam.gui.toggle_key.desc", false,
-            s -> s.flick.toggleModeKey, (s, k) -> s.flick.toggleModeKey = k);
+            s -> s.flick.toggleModeKey, (s, k) -> s.flick.toggleModeKey = k),
+    LAG_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.lag.toggleKey, (s, k) -> s.lag.toggleKey = k),
+    BACKTRACK_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.backtrack.toggleKey, (s, k) -> s.backtrack.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

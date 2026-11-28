@@ -1,0 +1,27 @@
+package dev.bimbimbambam.client;
+
+/** Lag module: holds outgoing packets for {@link #delayMs}, optionally freezes other players on screen. */
+public final class LagSettings {
+    public static final int MIN_DELAY_MS = 50;
+    public static final int MAX_DELAY_MS = 2000;
+    public static final int DELAY_STEP_MS = 50;
+
+    public boolean enabled = false;
+    public boolean delayOutgoing = true;
+    /** Flush the queue and send attack packets immediately instead of holding them. */
+    public boolean flushOnAttack = true;
+    public int delayMs = 200;
+    public boolean freezePlayers = true;
+    public int toggleKey = ModSettings.UNBOUND;
+
+    /** Lag never survives a restart: it always loads disabled. */
+    void sanitize() {
+        enabled = false;
+        delayMs = clampDelay(delayMs);
+    }
+
+    public static int clampDelay(int ms) {
+        int clamped = Math.max(MIN_DELAY_MS, Math.min(MAX_DELAY_MS, ms));
+        return Math.round(clamped / (float) DELAY_STEP_MS) * DELAY_STEP_MS;
+    }
+}

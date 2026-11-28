@@ -4,7 +4,9 @@
   "package": "dev.bimbimbambam.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ClientConnectionMixin",
     "ClientPlayerInteractionManagerAccessor",
+    "ClientPlayerInteractionManagerMixin",
     "MinecraftClientMixin"
   ],
   "injectors": {

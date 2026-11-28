@@ -149,23 +149,11 @@ public final class FlickSettingsScreen extends BaseScreen {
     private void drawRadiusRow(DrawContext ctx, float fade, int mx, int my) {
         drawRowBase(ctx, fade, mx, my, rowRadius, "bimbimbambam.gui.radius", "bimbimbambam.gui.radius.desc");
         int radius = flick().webSearchRadius;
-        drawStepButton(ctx, fade, mx, my, minusRect, "-", radius > FlickSettings.MIN_WEB_RADIUS);
-        drawStepButton(ctx, fade, mx, my, plusRect, "+", radius < FlickSettings.MAX_WEB_RADIUS);
+        drawStepper(ctx, fade, mx, my, minusRect, "-", radius > FlickSettings.MIN_WEB_RADIUS);
+        drawStepper(ctx, fade, mx, my, plusRect, "+", radius < FlickSettings.MAX_WEB_RADIUS);
 
-        Rect b = barRect;
-        roundRect(ctx, b, argb(SURFACE, 0.08f * fade));
         float t = (radius - FlickSettings.MIN_WEB_RADIUS)
                 / (float) (FlickSettings.MAX_WEB_RADIUS - FlickSettings.MIN_WEB_RADIUS);
-        hGradient(ctx, b.x(), b.y(), Math.max(4, Math.round(t * b.w())), b.h(), ACCENT_2, ACCENT, 0.45f * fade);
-        Text value = Text.translatable("bimbimbambam.gui.radius.value", radius);
-        ctx.drawText(textRenderer, value, b.x() + (b.w() - textRenderer.getWidth(value)) / 2, b.y() + 4,
-                argb(TEXT, fade), true);
-    }
-
-    private void drawStepButton(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean usable) {
-        float bg = !usable ? 0.04f : r.contains(mx, my) ? 0.18f : 0.08f;
-        roundRect(ctx, r, argb(SURFACE, bg * fade));
-        int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
-        ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2 + 1, r.y() + 4, color, false);
+        drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.radius.value", radius));
     }
 }
