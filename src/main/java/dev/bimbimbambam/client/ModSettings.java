@@ -18,6 +18,7 @@ public final class ModSettings {
     public LagSettings lag = new LagSettings();
     public BackTrackSettings backtrack = new BackTrackSettings();
     public KnockbackSettings knockback = new KnockbackSettings();
+    public AutoMaceSettings automace = new AutoMaceSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -35,6 +36,8 @@ public final class ModSettings {
         backtrack.sanitize();
         if (knockback == null) knockback = new KnockbackSettings();
         knockback.sanitize();
+        if (automace == null) automace = new AutoMaceSettings();
+        automace.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

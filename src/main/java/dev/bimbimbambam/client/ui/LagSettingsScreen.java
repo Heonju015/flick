@@ -16,7 +16,7 @@ import net.minecraft.text.Text;
 
 /** Settings of the FakeLag module, opened by right-clicking its card. */
 public final class LagSettingsScreen extends BaseScreen {
-    private static final int ROWS = 10;
+    private static final int ROWS = 11;
     private static final int SEG_W = 50;
     /** Fraction of the delay bar for finite values; the rest selects infinite. */
     private static final float INFINITE_SLICE = 0.9f;
@@ -25,6 +25,7 @@ public final class LagSettingsScreen extends BaseScreen {
     private Rect rowEnabled, rowMode, rowOutgoing, rowDelay, rowOffset, rowAttack, rowFreeze, rowTarget, rowToggle, rowStatus;
     private Rect switchRect, outgoingSwitch, attackSwitch, freezeSwitch, minusRect, plusRect, barRect, toggleKeyBox;
     private Rect offMinus, offPlus, offBar, targetSwitch, blinkButton;
+    private Rect rowRefresh, refMinus, refPlus, refBar;
     private final Rect[] modeSegs = new Rect[FakeLagMode.values().length];
 
     public LagSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
@@ -87,6 +88,12 @@ public final class LagSettingsScreen extends BaseScreen {
         targetSwitch = controlAt(rowTarget, 26, 12);
         y += ROW_H;
 
+        rowRefresh = rowAt(y);
+        refPlus = controlAt(rowRefresh, 16, 16);
+        refBar = new Rect(refPlus.x() - 4 - 70, refPlus.y(), 70, 16);
+        refMinus = new Rect(refBar.x() - 4 - 16, refPlus.y(), 16, 16);
+        y += ROW_H;
+
         rowToggle = rowAt(y);
         toggleKeyBox = controlAt(rowToggle, 90, 16);
         y += ROW_H;
@@ -144,6 +151,14 @@ public final class LagSettingsScreen extends BaseScreen {
             lag().freezePlayers = !lag().freezePlayers;
         } else if (rowTarget.contains(mx, my)) {
             lag().freezeTarget = !lag().freezeTarget;
+        } else if (refMinus.contains(mx, my)) {
+            stepRefresh(-1);
+        } else if (refPlus.contains(mx, my)) {
+            stepRefresh(1);
+        } else if (refBar.contains(mx, my)) {
+            double t = (mx - refBar.x()) / (double) refBar.w();
+            int span = LagSettings.MAX_REFRESH_MS - LagSettings.MIN_REFRESH_MS;
+            lag().freezeRefreshMs = LagSettings.clampRefresh(LagSettings.MIN_REFRESH_MS + (int) Math.round(t * span));
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.LAG_TOGGLE);
         } else if (blinkButton.contains(mx, my)) {
@@ -165,12 +180,17 @@ public final class LagSettingsScreen extends BaseScreen {
         int dir = vertical > 0 ? 1 : -1;
         if (rowDelay.contains(mx, my)) stepDelay(dir);
         else if (rowOffset.contains(mx, my)) stepOffset(dir);
+        else if (rowRefresh.contains(mx, my)) stepRefresh(dir);
         else return false;
         return true;
     }
 
     private void stepOffset(int steps) {
         lag().transmissionOffsetMs = LagSettings.clampOffset(lag().transmissionOffsetMs + steps * LagSettings.OFFSET_STEP_MS);
+    }
+
+    private void stepRefresh(int steps) {
+        lag().freezeRefreshMs = LagSettings.clampRefresh(lag().freezeRefreshMs + steps * LagSettings.REFRESH_STEP_MS);
     }
 
     /** Steps past the max delay land on infinite; stepping down from infinite returns to the max. */
@@ -219,6 +239,8 @@ public final class LagSettingsScreen extends BaseScreen {
         drawRowBase(ctx, fade, mx, my, rowTarget, "bimbimbambam.gui.lag.freeze_target", "bimbimbambam.gui.lag.freeze_target.desc");
         drawSwitch(ctx, fade, targetSwitch, targetKnobT);
 
+        drawRefreshRow(ctx, fade, mx, my);
+
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.LAG_TOGGLE);
         drawStatusRow(ctx, fade);
         drawBlinkButton(ctx, fade, mx, my);
@@ -243,6 +265,17 @@ public final class LagSettingsScreen extends BaseScreen {
         Text value = infinite ? Text.translatable("bimbimbambam.gui.lag.delay.infinite")
                 : Text.translatable("bimbimbambam.gui.lag.delay.value", delay);
         drawValueBar(ctx, fade, barRect, t, value);
+    }
+
+    private void drawRefreshRow(DrawContext ctx, float fade, int mx, int my) {
+        drawRowBase(ctx, fade, mx, my, rowRefresh, "bimbimbambam.gui.lag.refresh", "bimbimbambam.gui.lag.refresh.desc");
+        int ms = lag().freezeRefreshMs;
+        drawStepper(ctx, fade, mx, my, refMinus, "-", ms > LagSettings.MIN_REFRESH_MS);
+        drawStepper(ctx, fade, mx, my, refPlus, "+", ms < LagSettings.MAX_REFRESH_MS);
+        float t = (ms - LagSettings.MIN_REFRESH_MS) / (float) (LagSettings.MAX_REFRESH_MS - LagSettings.MIN_REFRESH_MS);
+        Text value = ms == 0 ? Text.translatable("bimbimbambam.gui.lag.refresh.hold")
+                : Text.translatable("bimbimbambam.gui.lag.refresh.value", String.format("%.1f", ms / 1000f));
+        drawValueBar(ctx, fade, refBar, t, value);
     }
 
     private void drawOffsetRow(DrawContext ctx, float fade, int mx, int my) {

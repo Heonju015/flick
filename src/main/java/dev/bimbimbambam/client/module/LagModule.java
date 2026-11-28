@@ -137,7 +137,7 @@ public final class LagModule implements Module {
                 releaseAll();
             }
         }
-        freezer.update(client, playersFrozen(), targetFrozen() ? null : freezeExclusion.get());
+        freezer.update(client, playersFrozen(), targetFrozen() ? null : freezeExclusion.get(), settings().freezeRefreshMs);
     }
 
     private boolean computeHolding(MinecraftClient client) {
