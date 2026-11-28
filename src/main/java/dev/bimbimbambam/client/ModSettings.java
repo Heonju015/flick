@@ -19,6 +19,7 @@ public final class ModSettings {
     public BackTrackSettings backtrack = new BackTrackSettings();
     public KnockbackSettings knockback = new KnockbackSettings();
     public AutoMaceSettings automace = new AutoMaceSettings();
+    public CritSettings crit = new CritSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -38,6 +39,8 @@ public final class ModSettings {
         knockback.sanitize();
         if (automace == null) automace = new AutoMaceSettings();
         automace.sanitize();
+        if (crit == null) crit = new CritSettings();
+        crit.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

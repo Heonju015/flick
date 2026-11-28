@@ -156,5 +156,11 @@
   "bimbimbambam.gui.automace.elytra": "Auto unequip Elytra",
   "bimbimbambam.gui.automace.elytra.desc": "Equip a hotbar chestplate so the fall can smash",
   "bimbimbambam.gui.automace.reequip": "Re-equip Elytra",
-  "bimbimbambam.gui.automace.reequip.desc": "Put the Elytra back after a mace bounce"
+  "bimbimbambam.gui.automace.reequip.desc": "Put the Elytra back after a mace bounce",
+  "bimbimbambam.module.crit": "Criticals",
+  "bimbimbambam.module.crit.desc": "Critical hits without jumping, even with FakeLag on",
+  "bimbimbambam.gui.crit.subtitle": "Sends a short fall so the server counts a crit",
+  "bimbimbambam.gui.crit.enabled.desc": "Force a critical on every attack from the ground",
+  "bimbimbambam.gui.crit.note": "Packet based",
+  "bimbimbambam.gui.crit.note.desc": "Anticheat can flag this; only fires while grounded"
 }
