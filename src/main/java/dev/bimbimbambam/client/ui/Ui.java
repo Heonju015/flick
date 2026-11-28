@@ -9,10 +9,10 @@ public final class Ui {
     // Palette (RGB; alpha applied at draw time so panels can fade in).
     public static final int ACCENT = 0x7FD67F;
     public static final int ACCENT_2 = 0x4FB3A8;
-    public static final int PANEL = 0x14151B;
+    public static final int PANEL = 0x121318;
     public static final int SURFACE = 0xFFFFFF; // drawn at low alpha
     public static final int TEXT = 0xECECF1;
-    public static final int SUBTEXT = 0x8B8D98;
+    public static final int SUBTEXT = 0xA4A7B5;
     public static final int TRACK_OFF = 0x3A3C46;
     public static final int ON_ACCENT = 0x0F1A12;
     public static final int WARN = 0xFF6B6B;

@@ -50,6 +50,7 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         plusRect = controlAt(rowLatency, 16, 16);
         barRect = new Rect(plusRect.x() - 4 - 70, plusRect.y(), 70, 16);
         minusRect = new Rect(barRect.x() - 4 - 16, plusRect.y(), 16, 16);
+        claim(rowLatency, minusRect);
         y += ROW_H;
 
         rowRender = rowAt(y);
@@ -160,7 +161,7 @@ public final class BackTrackSettingsScreen extends BaseScreen {
     }
 
     private void drawStatusRow(DrawContext ctx, float fade) {
-        ctx.drawText(textRenderer, Text.translatable("bimbimbambam.gui.backtrack.status"), px + PAD, rowStatus.y() + 5,
+        label(ctx, Text.translatable("bimbimbambam.gui.backtrack.status"), px + PAD, rowStatus.y() + 5,
                 argb(TEXT, fade), false);
         Text status;
         int color;
@@ -177,6 +178,6 @@ public final class BackTrackSettingsScreen extends BaseScreen {
                     : Text.translatable("bimbimbambam.gui.backtrack.status.active", target);
             color = target == null ? SUBTEXT : ACCENT;
         }
-        ctx.drawText(textRenderer, status, px + PAD, rowStatus.y() + 15, argb(color, fade), false);
+        label(ctx, status, px + PAD, rowStatus.y() + 16, argb(color, fade), false);
     }
 }

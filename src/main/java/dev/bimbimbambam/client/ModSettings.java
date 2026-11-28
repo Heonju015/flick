@@ -13,6 +13,8 @@ public final class ModSettings {
     public enum RebindResult { ASSIGNED, SWAPPED, UNBOUND, REJECTED_REQUIRED, REJECTED_INVALID }
 
     public int menuKey = DEFAULT_MENU_KEY;
+    /** Draw the mod's screens in the bundled smooth TTF font instead of the pixel font. */
+    public boolean smoothFont = true;
     public FlickSettings flick = new FlickSettings();
     public SpearSettings spear = new SpearSettings();
     public LagSettings lag = new LagSettings();

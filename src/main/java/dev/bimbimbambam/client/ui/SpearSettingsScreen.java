@@ -45,6 +45,7 @@ public final class SpearSettingsScreen extends BaseScreen {
         rowPriority = rowAt(top + ROW_H);
         segFirst = controlAt(rowPriority, 62, 16);
         segStrongest = new Rect(segFirst.x() - 62, segFirst.y(), 62, 16);
+        claim(rowPriority, segStrongest);
 
         rowToggle = rowAt(top + 2 * ROW_H);
         toggleKeyBox = controlAt(rowToggle, 90, 16);
@@ -89,28 +90,17 @@ public final class SpearSettingsScreen extends BaseScreen {
         drawRowBase(ctx, fade, mx, my, rowPriority, "bimbimbambam.gui.spear.priority", "bimbimbambam.gui.spear.priority.desc");
         roundRect(ctx, segStrongest.x() - 1, segStrongest.y() - 1, segStrongest.w() + segFirst.w() + 2,
                 segStrongest.h() + 2, argb(SURFACE, 0.08f * fade));
-        drawSegment(ctx, fade, mx, my, segStrongest, Priority.STRONGEST);
-        drawSegment(ctx, fade, mx, my, segFirst, Priority.FIRST_SLOT);
+        drawSegment(ctx, fade, mx, my, segStrongest, Text.translatable(Priority.STRONGEST.translationKey()), spear().priority == Priority.STRONGEST);
+        drawSegment(ctx, fade, mx, my, segFirst, Text.translatable(Priority.FIRST_SLOT.translationKey()), spear().priority == Priority.FIRST_SLOT);
 
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.SPEAR_TOGGLE);
         drawPreviewRow(ctx, fade);
     }
 
-    private void drawSegment(DrawContext ctx, float fade, int mx, int my, Rect r, Priority priority) {
-        boolean selected = spear().priority == priority;
-        if (selected) {
-            roundRect(ctx, r, argb(ACCENT, fade));
-        } else if (r.contains(mx, my)) {
-            roundRect(ctx, r, argb(SURFACE, 0.10f * fade));
-        }
-        Text t = Text.translatable(priority.translationKey());
-        int color = selected ? argb(ON_ACCENT, fade) : argb(TEXT, 0.8f * fade);
-        ctx.drawText(textRenderer, t, r.x() + (r.w() - textRenderer.getWidth(t)) / 2, r.y() + 4, color, false);
-    }
 
     /** Live preview of the spear the swap would pick from the current hotbar. */
     private void drawPreviewRow(DrawContext ctx, float fade) {
-        ctx.drawText(textRenderer, Text.translatable("bimbimbambam.gui.spear.preview"), px + PAD, rowPreview.y() + 5,
+        label(ctx, Text.translatable("bimbimbambam.gui.spear.preview"), px + PAD, rowPreview.y() + 5,
                 argb(TEXT, fade), false);
 
         Text status;
@@ -130,7 +120,7 @@ public final class SpearSettingsScreen extends BaseScreen {
                 color = ACCENT;
             }
         }
-        ctx.drawText(textRenderer, status, px + PAD, rowPreview.y() + 15, argb(color, fade), false);
+        label(ctx, status, px + PAD, rowPreview.y() + 16, argb(color, fade), false);
 
         if (!stack.isEmpty()) {
             Rect box = controlAt(rowPreview, 20, 20);

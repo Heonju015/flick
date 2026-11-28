@@ -53,6 +53,7 @@ public final class LagSettingsScreen extends BaseScreen {
         plusRect = controlAt(rowDelay, 16, 16);
         barRect = new Rect(plusRect.x() - 4 - 70, plusRect.y(), 70, 16);
         minusRect = new Rect(barRect.x() - 4 - 16, plusRect.y(), 16, 16);
+        claim(rowDelay, minusRect);
         y += ROW_H;
 
         rowAttack = rowAt(y);
@@ -161,7 +162,7 @@ public final class LagSettingsScreen extends BaseScreen {
 
     /** Live count of packets held and players frozen right now. */
     private void drawStatusRow(DrawContext ctx, float fade) {
-        ctx.drawText(textRenderer, Text.translatable("bimbimbambam.gui.lag.status"), px + PAD, rowStatus.y() + 5,
+        label(ctx, Text.translatable("bimbimbambam.gui.lag.status"), px + PAD, rowStatus.y() + 5,
                 argb(TEXT, fade), false);
         Text status;
         int color;
@@ -178,6 +179,6 @@ public final class LagSettingsScreen extends BaseScreen {
             status = Text.translatable("bimbimbambam.gui.lag.status.queued", LagModule.queuedCount());
             color = ACCENT;
         }
-        ctx.drawText(textRenderer, status, px + PAD, rowStatus.y() + 15, argb(color, fade), false);
+        label(ctx, status, px + PAD, rowStatus.y() + 16, argb(color, fade), false);
     }
 }

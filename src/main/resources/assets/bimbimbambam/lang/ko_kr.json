@@ -81,5 +81,7 @@
   "bimbimbambam.gui.module_key.desc": "게임 중에 누르면 이 모듈 켜기/끄기",
   "bimbimbambam.msg.module_toggled": "%s: %s",
   "bimbimbambam.gui.lag.attack": "공격 즉시 전송",
-  "bimbimbambam.gui.lag.attack.desc": "잡아둔 패킷을 보낸 뒤 공격을 바로 전송"
+  "bimbimbambam.gui.lag.attack.desc": "잡아둔 패킷을 보낸 뒤 공격을 바로 전송",
+  "bimbimbambam.gui.smooth_font": "부드러운 폰트",
+  "bimbimbambam.gui.smooth_font.desc": "픽셀 폰트 대신 Pretendard 사용"
 }

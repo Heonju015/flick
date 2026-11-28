@@ -81,5 +81,7 @@
   "bimbimbambam.gui.module_key.desc": "Press in game to turn this module on/off",
   "bimbimbambam.msg.module_toggled": "%s: %s",
   "bimbimbambam.gui.lag.attack": "Send attacks instantly",
-  "bimbimbambam.gui.lag.attack.desc": "Flush held packets, then attack without delay"
+  "bimbimbambam.gui.lag.attack.desc": "Flush held packets, then attack without delay",
+  "bimbimbambam.gui.smooth_font": "Smooth font",
+  "bimbimbambam.gui.smooth_font.desc": "Pretendard instead of the pixel font"
 }

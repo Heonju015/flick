@@ -17,24 +17,26 @@ import net.minecraft.text.Text;
 /** Top-level menu: module cards (left-click toggles, right-click opens settings) and global settings. */
 public final class ClickGuiScreen extends BaseScreen {
     private static final int SECTION_H = 16;
-    private static final int CARD_H = 32;
+    private static final int CARD_H = 34;
     private static final int CARD_GAP = 6;
 
     private final List<Module> modules;
     private final List<Rect> cards = new ArrayList<>();
     private final float[] pillT;
-    private Rect menuRow, menuKeyBox;
+    private Rect menuRow, menuKeyBox, fontRow, fontSwitch;
+    private float fontKnobT;
 
     public ClickGuiScreen(List<Module> modules, ModSettings root, SettingsStore store) {
         super(Text.literal("bimbimbambam"), null, root, store);
         this.modules = List.copyOf(modules);
         this.pillT = new float[this.modules.size()];
         for (int i = 0; i < pillT.length; i++) pillT[i] = this.modules.get(i).isEnabled() ? 1f : 0f;
+        this.fontKnobT = root.smoothFont ? 1f : 0f;
     }
 
     @Override
     protected int contentHeight() {
-        return SECTION_H + modules.size() * (CARD_H + CARD_GAP) + 4 + SECTION_H + ROW_H + 8;
+        return SECTION_H + modules.size() * (CARD_H + CARD_GAP) + 4 + SECTION_H + 2 * ROW_H + 8;
     }
 
     @Override
@@ -48,6 +50,8 @@ public final class ClickGuiScreen extends BaseScreen {
         y += 4 + SECTION_H;
         menuRow = rowAt(y);
         menuKeyBox = controlAt(menuRow, 90, 16);
+        fontRow = rowAt(y + ROW_H);
+        fontSwitch = controlAt(fontRow, 26, 12);
     }
 
     @Override
@@ -78,13 +82,16 @@ public final class ClickGuiScreen extends BaseScreen {
             listen(KeySlot.MENU);
             return true;
         }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && fontRow.contains(mx, my)) {
+            root.smoothFont = !root.smoothFont;
+            return true;
+        }
         return false;
     }
 
     @Override
     protected void drawContent(DrawContext ctx, float fade, int mx, int my, float dtMs) {
-        int top = py + HEADER_H;
-        drawSectionLabel(ctx, fade, top, Text.translatable("bimbimbambam.gui.section.modules"));
+        drawSectionLabel(ctx, fade, cards.get(0).y() - SECTION_H, Text.translatable("bimbimbambam.gui.section.modules"));
 
         for (int i = 0; i < modules.size(); i++) {
             pillT[i] = approach(pillT[i], modules.get(i).isEnabled() ? 1f : 0f, dtMs);
@@ -93,6 +100,10 @@ public final class ClickGuiScreen extends BaseScreen {
 
         drawSectionLabel(ctx, fade, menuRow.y() - SECTION_H, Text.translatable("bimbimbambam.gui.section.general"));
         drawKeyRow(ctx, fade, mx, my, menuRow, menuKeyBox, KeySlot.MENU);
+
+        fontKnobT = approach(fontKnobT, root.smoothFont ? 1f : 0f, dtMs);
+        drawRowBase(ctx, fade, mx, my, fontRow, "bimbimbambam.gui.smooth_font", "bimbimbambam.gui.smooth_font.desc");
+        drawSwitch(ctx, fade, fontSwitch, fontKnobT);
     }
 
     private void drawCard(DrawContext ctx, float fade, int mx, int my, Rect card, Module module, float onT) {
@@ -102,28 +113,29 @@ public final class ClickGuiScreen extends BaseScreen {
         ctx.fill(card.x(), card.y() + 3, card.x() + 2, card.y() + card.h() - 3,
                 argb(lerpRgb(TRACK_OFF, ACCENT, onT), fade));
 
+        // Right side first (chevron, then ON/OFF pill) so the text on the left can stop before it.
+        int right = card.x() + card.w() - 8;
+        String chevron = "›";
+        int cw = width(chevron);
+        label(ctx, chevron, right - cw, card.y() + 13, argb(hover ? ACCENT : SUBTEXT, fade), false);
+
+        Text state = Text.translatable(module.isEnabled() ? "bimbimbambam.gui.on" : "bimbimbambam.gui.off");
+        int pw = Math.max(30, width(state) + 14);
+        Rect pill = new Rect(right - cw - 8 - pw, card.y() + 10, pw, 14);
+        roundRect(ctx, pill, argb(lerpRgb(TRACK_OFF, ACCENT, onT), (0.35f + 0.65f * onT) * fade));
+        int stateColor = lerpRgb(TEXT, ON_ACCENT, onT);
+        label(ctx, state, pill.x() + (pill.w() - width(state)) / 2, pill.y() + 3, argb(stateColor, fade), false);
+
         int tx = card.x() + 10;
-        ctx.drawText(textRenderer, module.name(), tx, card.y() + 7, argb(lerpRgb(TEXT, ACCENT, onT), fade), false);
+        int maxW = pill.x() - 8 - tx;
+        Text name = fit(module.name(), maxW);
+        label(ctx, name, tx, card.y() + 7, argb(lerpRgb(TEXT, ACCENT, onT), fade), false);
         int key = module.toggleKey().get(root);
         if (key != ModSettings.UNBOUND) {
             Text keyText = Text.literal("[").append(keyName(key)).append("]");
-            ctx.drawText(textRenderer, keyText, tx + textRenderer.getWidth(module.name()) + 5, card.y() + 7,
-                    argb(SUBTEXT, 0.9f * fade), false);
+            int kx = tx + width(name) + 6;
+            if (kx + width(keyText) <= tx + maxW) label(ctx, keyText, kx, card.y() + 7, argb(ACCENT_2, fade), false);
         }
-        ctx.drawText(textRenderer, module.description(), tx, card.y() + 19, argb(SUBTEXT, 0.85f * fade), false);
-
-        // Right side: settings chevron, then ON/OFF pill.
-        int right = card.x() + card.w() - 8;
-        String chevron = "›";
-        int cw = textRenderer.getWidth(chevron);
-        ctx.drawText(textRenderer, chevron, right - cw, card.y() + 12, argb(hover ? ACCENT : SUBTEXT, fade), false);
-
-        Text state = Text.translatable(module.isEnabled() ? "bimbimbambam.gui.on" : "bimbimbambam.gui.off");
-        int pw = Math.max(28, textRenderer.getWidth(state) + 12);
-        Rect pill = new Rect(right - cw - 8 - pw, card.y() + 9, pw, 14);
-        roundRect(ctx, pill, argb(lerpRgb(TRACK_OFF, ACCENT, onT), (0.35f + 0.65f * onT) * fade));
-        int stateColor = lerpRgb(TEXT, ON_ACCENT, onT);
-        ctx.drawText(textRenderer, state, pill.x() + (pill.w() - textRenderer.getWidth(state)) / 2,
-                pill.y() + 3, argb(stateColor, fade), false);
+        label(ctx, fit(module.description(), maxW), tx, card.y() + 19, argb(SUBTEXT, fade), false);
     }
 }
