@@ -18,6 +18,8 @@ public final class LagSettings {
     public boolean flushOnAttack = true;
     public int delayMs = 200;
     public boolean freezePlayers = true;
+    /** Also freeze BackTrack's current target instead of leaving it to BackTrack. */
+    public boolean freezeTarget = true;
     public int toggleKey = ModSettings.UNBOUND;
 
     /** Lag never survives a restart: it always loads disabled. */

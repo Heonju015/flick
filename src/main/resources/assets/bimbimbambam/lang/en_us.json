@@ -89,5 +89,13 @@
   "bimbimbambam.gui.lag.mode.repel": "Repel",
   "bimbimbambam.gui.lag.offset": "Transmission offset",
   "bimbimbambam.gui.lag.offset.desc": "Random extra delay per packet",
-  "bimbimbambam.gui.lag.status.standby": "Standby · no enemy in range"
+  "bimbimbambam.gui.lag.status.standby": "Standby · no enemy in range",
+  "bimbimbambam.module.knockback": "Knockback",
+  "bimbimbambam.module.knockback.desc": "No knockback when you're hit",
+  "bimbimbambam.gui.knockback.subtitle": "Drops knockback from hits on you",
+  "bimbimbambam.gui.knockback.enabled.desc": "You stay in place when hit",
+  "bimbimbambam.gui.knockback.note": "Damage still applies",
+  "bimbimbambam.gui.knockback.note.desc": "Explosions and rods still push you",
+  "bimbimbambam.gui.lag.freeze_target": "Freeze hit target",
+  "bimbimbambam.gui.lag.freeze_target.desc": "Player you hit stands still too (your screen only)"
 }

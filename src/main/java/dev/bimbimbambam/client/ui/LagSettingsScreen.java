@@ -16,13 +16,13 @@ import net.minecraft.text.Text;
 
 /** Settings of the FakeLag module, opened by right-clicking its card. */
 public final class LagSettingsScreen extends BaseScreen {
-    private static final int ROWS = 9;
+    private static final int ROWS = 10;
     private static final int SEG_W = 50;
 
-    private float knobT, outgoingKnobT, freezeKnobT, attackKnobT;
-    private Rect rowEnabled, rowMode, rowOutgoing, rowDelay, rowOffset, rowAttack, rowFreeze, rowToggle, rowStatus;
+    private float knobT, outgoingKnobT, freezeKnobT, attackKnobT, targetKnobT;
+    private Rect rowEnabled, rowMode, rowOutgoing, rowDelay, rowOffset, rowAttack, rowFreeze, rowTarget, rowToggle, rowStatus;
     private Rect switchRect, outgoingSwitch, attackSwitch, freezeSwitch, minusRect, plusRect, barRect, toggleKeyBox;
-    private Rect offMinus, offPlus, offBar;
+    private Rect offMinus, offPlus, offBar, targetSwitch;
     private final Rect[] modeSegs = new Rect[FakeLagMode.values().length];
 
     public LagSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
@@ -31,6 +31,7 @@ public final class LagSettingsScreen extends BaseScreen {
         this.outgoingKnobT = lag().delayOutgoing ? 1f : 0f;
         this.freezeKnobT = lag().freezePlayers ? 1f : 0f;
         this.attackKnobT = lag().flushOnAttack ? 1f : 0f;
+        this.targetKnobT = lag().freezeTarget ? 1f : 0f;
     }
 
     private LagSettings lag() {
@@ -78,6 +79,10 @@ public final class LagSettingsScreen extends BaseScreen {
 
         rowFreeze = rowAt(y);
         freezeSwitch = controlAt(rowFreeze, 26, 12);
+        y += ROW_H;
+
+        rowTarget = rowAt(y);
+        targetSwitch = controlAt(rowTarget, 26, 12);
         y += ROW_H;
 
         rowToggle = rowAt(y);
@@ -130,6 +135,8 @@ public final class LagSettingsScreen extends BaseScreen {
             lag().flushOnAttack = !lag().flushOnAttack;
         } else if (rowFreeze.contains(mx, my)) {
             lag().freezePlayers = !lag().freezePlayers;
+        } else if (rowTarget.contains(mx, my)) {
+            lag().freezeTarget = !lag().freezeTarget;
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.LAG_TOGGLE);
         } else {
@@ -186,6 +193,10 @@ public final class LagSettingsScreen extends BaseScreen {
 
         drawRowBase(ctx, fade, mx, my, rowFreeze, "bimbimbambam.gui.lag.freeze", "bimbimbambam.gui.lag.freeze.desc");
         drawSwitch(ctx, fade, freezeSwitch, freezeKnobT);
+
+        targetKnobT = approach(targetKnobT, lag().freezeTarget ? 1f : 0f, dtMs);
+        drawRowBase(ctx, fade, mx, my, rowTarget, "bimbimbambam.gui.lag.freeze_target", "bimbimbambam.gui.lag.freeze_target.desc");
+        drawSwitch(ctx, fade, targetSwitch, targetKnobT);
 
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.LAG_TOGGLE);
         drawStatusRow(ctx, fade);

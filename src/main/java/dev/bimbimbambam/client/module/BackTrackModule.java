@@ -25,12 +25,17 @@ public final class BackTrackModule implements Module {
     private final SettingsStore store;
     private final BackTracker tracker = new BackTracker();
     private final BooleanSupplier playersFrozen;
+    private final BooleanSupplier targetFrozen;
 
-    /** @param playersFrozen whether Lag is currently freezing players */
-    public BackTrackModule(ModSettings root, SettingsStore store, BooleanSupplier playersFrozen) {
+    /**
+     * @param playersFrozen whether Lag is currently freezing players
+     * @param targetFrozen whether Lag's freeze also owns the hit target (BackTrack then only tracks it)
+     */
+    public BackTrackModule(ModSettings root, SettingsStore store, BooleanSupplier playersFrozen, BooleanSupplier targetFrozen) {
         this.root = root;
         this.store = store;
         this.playersFrozen = playersFrozen;
+        this.targetFrozen = targetFrozen;
         instance = this;
     }
 
@@ -75,7 +80,8 @@ public final class BackTrackModule implements Module {
 
     @Override
     public void onEndTick(MinecraftClient client) {
-        tracker.update(client, settings().enabled, settings().latencyMs, Util.getMeasuringTimeMs(), playersFrozen.getAsBoolean());
+        tracker.update(client, settings().enabled, settings().latencyMs, Util.getMeasuringTimeMs(),
+                playersFrozen.getAsBoolean(), targetFrozen.getAsBoolean());
     }
 
     public static Entity delayedTarget() {

@@ -32,8 +32,13 @@ public final class BackTracker {
         lastAttackMs = nowMs;
     }
 
-    /** @param frozen another feature (Lag freeze) owns other players' positions; don't glide back */
-    public void update(MinecraftClient client, boolean active, int latencyMs, long nowMs, boolean frozen) {
+    /**
+     * @param frozen another feature (Lag freeze) owns other players' positions; don't glide back
+     * @param targetFrozen the freeze also covers the target: don't move it, just keep tracking it so
+     *                     its real position can be rendered
+     */
+    public void update(MinecraftClient client, boolean active, int latencyMs, long nowMs, boolean frozen,
+                       boolean targetFrozen) {
         if (client.world != world) {
             target = null;
             history.clear();
@@ -45,6 +50,12 @@ public final class BackTracker {
                 || nowMs - lastAttackMs > COMBAT_TIMEOUT_MS) {
             release(!frozen);
             target = null;
+            return;
+        }
+
+        if (targetFrozen) {
+            history.clear();
+            delaying = true;
             return;
         }
 

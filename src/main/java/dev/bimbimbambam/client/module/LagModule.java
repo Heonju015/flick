@@ -131,7 +131,7 @@ public final class LagModule implements Module {
                 releaseAll();
             }
         }
-        freezer.update(client, playersFrozen(), freezeExclusion.get());
+        freezer.update(client, playersFrozen(), targetFrozen() ? null : freezeExclusion.get());
     }
 
     private boolean computeHolding(MinecraftClient client) {
@@ -175,6 +175,11 @@ public final class LagModule implements Module {
 
     public boolean playersFrozen() {
         return settings().enabled && settings().freezePlayers;
+    }
+
+    /** Freeze is on and also covers the player you are hitting. */
+    public boolean targetFrozen() {
+        return playersFrozen() && settings().freezeTarget;
     }
 
     public static int frozenCount() {
