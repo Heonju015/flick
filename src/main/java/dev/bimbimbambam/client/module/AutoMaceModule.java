@@ -142,9 +142,13 @@ public final class AutoMaceModule implements Module {
         }
 
         boolean gliding = player.isGliding();
+        double vy = player.getVelocity().y;
+
+        // A Wind Burst bounce sends us back up without touching the ground: arm the next smash.
+        if (vy > 0.0) attackedThisFall = false;
 
         // Re-equip the Elytra once a mace bounce sends us back up.
-        if (settings().autoUnequipElytra && settings().reEquipElytra && player.getVelocity().y > 0.0) {
+        if (settings().autoUnequipElytra && settings().reEquipElytra && vy > 0.0) {
             maybeReEquipElytra(player, im, inv);
         }
 
@@ -160,7 +164,9 @@ public final class AutoMaceModule implements Module {
 
         if (target == null) return;
 
-        boolean smash = MaceItem.shouldDealAdditionalDamage(player); // fallDistance > 1.5 && !isGliding()
+        // fallDistance > 1.5 && !isGliding(), and only on the way down: on the ascent after a bounce the
+        // client's fallDistance can still read high while the server already reset it.
+        boolean smash = vy < 0.0 && MaceItem.shouldDealAdditionalDamage(player);
         boolean allowSwap = smash || !settings().smashOnly;
         int maceSlot = ensureMace(world, inv, target, allowSwap);
         boolean holdingMace = inv.getStack(inv.getSelectedSlot()).getItem() == Items.MACE;

@@ -41,7 +41,7 @@ public final class AutoMaceSettings {
     public boolean reEquipElytra = true;
 
     // Stun Slam
-    public boolean stunSlam = false;
+    public boolean stunSlam = true;
     /** 0..100 chance the axe-then-mace sequence fires on a shielded player. */
     public int stunSlamChance = 100;
 
