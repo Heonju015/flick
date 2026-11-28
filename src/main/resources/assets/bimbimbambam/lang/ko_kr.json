@@ -98,5 +98,8 @@
   "bimbimbambam.gui.knockback.note.desc": "폭발·낚싯대 넉백은 그대로",
   "bimbimbambam.gui.lag.freeze_target": "때린 상대도 멈춤",
   "bimbimbambam.gui.lag.freeze_target.desc": "때린 상대도 멈춰 보임 (내 화면만)",
-  "bimbimbambam.gui.lag.delay.infinite": "∞"
+  "bimbimbambam.gui.lag.delay.infinite": "∞",
+  "bimbimbambam.gui.backtrack.reach": "사거리",
+  "bimbimbambam.gui.backtrack.reach.desc": "때릴 수 있는 거리 · 서버 허용 최대 6",
+  "bimbimbambam.gui.backtrack.reach.value": "%s칸"
 }

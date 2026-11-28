@@ -107,6 +107,13 @@ public final class BackTrackModule implements Module {
         if (module != null && module.settings().enabled) module.tracker.onAttack(target, Util.getMeasuringTimeMs());
     }
 
+    /** Entity targeting range for the local player while BackTrack is on, or 0 to leave vanilla alone. */
+    public static double reach() {
+        BackTrackModule module = instance;
+        if (module == null || !module.settings().enabled) return 0;
+        return module.settings().reachTenths / 10.0;
+    }
+
     public static Text delayedTargetName() {
         BackTrackModule module = instance;
         if (module == null) return null;

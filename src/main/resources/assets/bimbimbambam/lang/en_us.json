@@ -98,5 +98,8 @@
   "bimbimbambam.gui.knockback.note.desc": "Explosions and rods still push you",
   "bimbimbambam.gui.lag.freeze_target": "Freeze hit target",
   "bimbimbambam.gui.lag.freeze_target.desc": "Player you hit stands still too (your screen only)",
-  "bimbimbambam.gui.lag.delay.infinite": "∞"
+  "bimbimbambam.gui.lag.delay.infinite": "∞",
+  "bimbimbambam.gui.backtrack.reach": "Reach",
+  "bimbimbambam.gui.backtrack.reach.desc": "Hit range · server allows up to 6",
+  "bimbimbambam.gui.backtrack.reach.value": "%s blocks"
 }

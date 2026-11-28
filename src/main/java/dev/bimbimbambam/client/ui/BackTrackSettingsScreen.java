@@ -15,13 +15,13 @@ import net.minecraft.text.Text;
 
 /** Settings of the BackTrack module, opened by right-clicking its card. */
 public final class BackTrackSettingsScreen extends BaseScreen {
-    private static final int ROWS = 6;
+    private static final int ROWS = 7;
     private static final int SWATCH = 12;
     private static final int SWATCH_GAP = 3;
 
     private float knobT, renderKnobT;
-    private Rect rowEnabled, rowLatency, rowRender, rowColor, rowToggle, rowStatus;
-    private Rect switchRect, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox;
+    private Rect rowEnabled, rowLatency, rowReach, rowRender, rowColor, rowToggle, rowStatus;
+    private Rect switchRect, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox, reachMinus, reachPlus, reachBar;
     private final Rect[] swatches = new Rect[BackTrackSettings.COLOR_PRESETS.length];
 
     public BackTrackSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
@@ -50,6 +50,12 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         plusRect = controlAt(rowLatency, 16, 16);
         barRect = new Rect(plusRect.x() - 4 - 70, plusRect.y(), 70, 16);
         minusRect = new Rect(barRect.x() - 4 - 16, plusRect.y(), 16, 16);
+        y += ROW_H;
+
+        rowReach = rowAt(y);
+        reachPlus = controlAt(rowReach, 16, 16);
+        reachBar = new Rect(reachPlus.x() - 4 - 70, reachPlus.y(), 70, 16);
+        reachMinus = new Rect(reachBar.x() - 4 - 16, reachPlus.y(), 16, 16);
         y += ROW_H;
 
         rowRender = rowAt(y);
@@ -100,6 +106,14 @@ public final class BackTrackSettingsScreen extends BaseScreen {
             double t = (mx - barRect.x()) / (double) barRect.w();
             int span = BackTrackSettings.MAX_LATENCY_MS - BackTrackSettings.MIN_LATENCY_MS;
             bt().latencyMs = BackTrackSettings.clampLatency(BackTrackSettings.MIN_LATENCY_MS + (int) Math.round(t * span));
+        } else if (reachMinus.contains(mx, my)) {
+            stepReach(-1);
+        } else if (reachPlus.contains(mx, my)) {
+            stepReach(1);
+        } else if (reachBar.contains(mx, my)) {
+            double t = (mx - reachBar.x()) / (double) reachBar.w();
+            int span = BackTrackSettings.MAX_REACH_TENTHS - BackTrackSettings.MIN_REACH_TENTHS;
+            bt().reachTenths = BackTrackSettings.clampReach(BackTrackSettings.MIN_REACH_TENTHS + (int) Math.round(t * span));
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.BACKTRACK_TOGGLE);
         } else if (rowRender.contains(mx, my)) {
@@ -118,9 +132,15 @@ public final class BackTrackSettingsScreen extends BaseScreen {
 
     @Override
     protected boolean scrollContent(double mx, double my, double vertical) {
-        if (!rowLatency.contains(mx, my)) return false;
-        stepLatency(vertical > 0 ? 1 : -1);
+        int dir = vertical > 0 ? 1 : -1;
+        if (rowLatency.contains(mx, my)) stepLatency(dir);
+        else if (rowReach.contains(mx, my)) stepReach(dir);
+        else return false;
         return true;
+    }
+
+    private void stepReach(int steps) {
+        bt().reachTenths = BackTrackSettings.clampReach(bt().reachTenths + steps);
     }
 
     private void stepLatency(int steps) {
@@ -142,6 +162,15 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         float t = (latency - BackTrackSettings.MIN_LATENCY_MS)
                 / (float) (BackTrackSettings.MAX_LATENCY_MS - BackTrackSettings.MIN_LATENCY_MS);
         drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.lag.delay.value", latency));
+
+        drawRowBase(ctx, fade, mx, my, rowReach, "bimbimbambam.gui.backtrack.reach", "bimbimbambam.gui.backtrack.reach.desc");
+        int reach = bt().reachTenths;
+        drawStepper(ctx, fade, mx, my, reachMinus, "-", reach > BackTrackSettings.MIN_REACH_TENTHS);
+        drawStepper(ctx, fade, mx, my, reachPlus, "+", reach < BackTrackSettings.MAX_REACH_TENTHS);
+        float rt = (reach - BackTrackSettings.MIN_REACH_TENTHS)
+                / (float) (BackTrackSettings.MAX_REACH_TENTHS - BackTrackSettings.MIN_REACH_TENTHS);
+        drawValueBar(ctx, fade, reachBar, rt, Text.translatable("bimbimbambam.gui.backtrack.reach.value",
+                String.format(java.util.Locale.ROOT, "%.1f", reach / 10.0)));
 
         drawRowBase(ctx, fade, mx, my, rowRender, "bimbimbambam.gui.backtrack.render", "bimbimbambam.gui.backtrack.render.desc");
         drawSwitch(ctx, fade, renderSwitch, renderKnobT);
