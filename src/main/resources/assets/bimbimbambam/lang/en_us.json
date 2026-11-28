@@ -100,6 +100,6 @@
   "bimbimbambam.gui.lag.freeze_target.desc": "Player you hit stands still too (your screen only)",
   "bimbimbambam.gui.lag.delay.infinite": "∞",
   "bimbimbambam.gui.backtrack.reach": "Reach",
-  "bimbimbambam.gui.backtrack.reach.desc": "Hit range · server allows up to 6",
+  "bimbimbambam.gui.backtrack.reach.desc": "Client hit range · damage only if real pos ≤ 6",
   "bimbimbambam.gui.backtrack.reach.value": "%s blocks"
 }

@@ -58,7 +58,7 @@ class LagBackTrackTest {
         assertEquals(500, LagSettings.clampOffset(900));
         assertEquals(125, LagSettings.clampOffset(130));
         assertEquals(30, BackTrackSettings.clampReach(10));
-        assertEquals(60, BackTrackSettings.clampReach(99));
+        assertEquals(500, BackTrackSettings.clampReach(9999));
     }
 
     @Test

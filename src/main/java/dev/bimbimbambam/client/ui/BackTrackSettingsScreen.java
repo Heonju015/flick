@@ -140,7 +140,7 @@ public final class BackTrackSettingsScreen extends BaseScreen {
     }
 
     private void stepReach(int steps) {
-        bt().reachTenths = BackTrackSettings.clampReach(bt().reachTenths + steps);
+        bt().reachTenths = BackTrackSettings.clampReach(bt().reachTenths + steps * BackTrackSettings.REACH_STEP_TENTHS);
     }
 
     private void stepLatency(int steps) {
