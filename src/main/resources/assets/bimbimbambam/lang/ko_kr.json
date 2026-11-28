@@ -79,5 +79,7 @@
   "bimbimbambam.module.backtrack.desc": "때린 상대가 멀어질 때 위치 갱신 지연",
   "bimbimbambam.gui.module_key": "모듈 단축키",
   "bimbimbambam.gui.module_key.desc": "게임 중에 누르면 이 모듈 켜기/끄기",
-  "bimbimbambam.msg.module_toggled": "%s: %s"
+  "bimbimbambam.msg.module_toggled": "%s: %s",
+  "bimbimbambam.gui.lag.attack": "공격 즉시 전송",
+  "bimbimbambam.gui.lag.attack.desc": "잡아둔 패킷을 보낸 뒤 공격을 바로 전송"
 }

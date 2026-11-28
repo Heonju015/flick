@@ -17,7 +17,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
 import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Vec3d;
 
 /**
  * Lag: while enabled, every packet the client sends to the server is held for
@@ -40,6 +43,11 @@ import net.minecraft.text.Text;
  * normal attack for that entity, but the server checks reach against its own, current
  * positions: the hit only lands if the real player is within reach of where the server
  * thinks you are (your delayed position).
+ *
+ * Attacks: with {@link LagSettings#flushOnAttack} on, an attack packet first releases the whole
+ * queue and is then sent immediately, so the server judges the hit from your current position.
+ * Vanilla servers accept a hit when the target's server-side hitbox is within your entity
+ * interaction range + 3 blocks of your server-side eyes; plugins/anti-cheats may be stricter.
  *
  * The BackTrack module's current target is excluded from the freeze, so the two combine.
  *
@@ -182,7 +190,7 @@ public final class LagModule implements Module {
         synchronized (lock) {
             if (owner != null && owner != connection) dropQueue();
 
-            if (!delaying()) {
+            if (!delaying() || (settings().flushOnAttack && isAttack(packet))) {
                 // Anything still held goes out first so this packet doesn't overtake it.
                 releaseAll();
                 return false;
@@ -198,6 +206,27 @@ public final class LagModule implements Module {
             }
             return true;
         }
+    }
+
+    /** True for the melee-attack variant of the entity interaction packet (not right-click interacts). */
+    static boolean isAttack(Packet<?> packet) {
+        if (!(packet instanceof PlayerInteractEntityC2SPacket interact)) return false;
+        boolean[] attack = {false};
+        interact.handle(new PlayerInteractEntityC2SPacket.Handler() {
+            @Override
+            public void interact(Hand hand) {
+            }
+
+            @Override
+            public void interactAt(Hand hand, Vec3d pos) {
+            }
+
+            @Override
+            public void attack() {
+                attack[0] = true;
+            }
+        });
+        return attack[0];
     }
 
     // ---------------------------------------------------------------- release (callers hold lock)

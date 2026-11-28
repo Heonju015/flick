@@ -11,6 +11,13 @@ public final class LagSettings {
     public boolean enabled = false;
     /** With the module on, delay outgoing packets. Off = freeze players without constant lag. */
     public boolean delayOutgoing = true;
+    /**
+     * Attacks skip the delay: everything held is sent first (in order, so the server has your
+     * current position), then the attack goes out at once. The server checks reach against the
+     * position it last received from you, so without this a delayed attack is judged from an
+     * old position and arrives late.
+     */
+    public boolean flushOnAttack = true;
     /** How long each outgoing packet is held before it is sent. */
     public int delayMs = 200;
     /**

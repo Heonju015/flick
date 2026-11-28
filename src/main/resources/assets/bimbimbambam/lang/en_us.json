@@ -79,5 +79,7 @@
   "bimbimbambam.module.backtrack.desc": "Delays the hit target's position as it backs off",
   "bimbimbambam.gui.module_key": "Module key",
   "bimbimbambam.gui.module_key.desc": "Press in game to turn this module on/off",
-  "bimbimbambam.msg.module_toggled": "%s: %s"
+  "bimbimbambam.msg.module_toggled": "%s: %s",
+  "bimbimbambam.gui.lag.attack": "Send attacks instantly",
+  "bimbimbambam.gui.lag.attack.desc": "Flush held packets, then attack without delay"
 }

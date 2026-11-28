@@ -13,6 +13,7 @@ class LagBackTrackSettingsTest {
         assertFalse(s.lag.enabled);
         assertTrue(s.lag.freezePlayers);
         assertTrue(s.lag.delayOutgoing);
+        assertTrue(s.lag.flushOnAttack);
         assertFalse(s.backtrack.enabled);
         assertEquals(300, s.backtrack.latencyMs);
         assertEquals(200, s.lag.delayMs);
