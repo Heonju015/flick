@@ -110,5 +110,10 @@
   "bimbimbambam.gui.lag.auto_send.desc": "Send everything once this many are held",
   "bimbimbambam.gui.lag.auto_send.value": "%s packets",
   "bimbimbambam.gui.lag.server_pos": "Show server position",
-  "bimbimbambam.gui.lag.server_pos.desc": "Box where the server last saw you"
+  "bimbimbambam.gui.lag.server_pos.desc": "Box where the server last saw you",
+  "bimbimbambam.gui.backtrack.ticks": "Ticks",
+  "bimbimbambam.gui.backtrack.ticks.desc": "Hit players where they were this many ticks ago",
+  "bimbimbambam.gui.backtrack.ticks.value": "%s ticks",
+  "bimbimbambam.gui.backtrack.render_ticks": "Render previous ticks",
+  "bimbimbambam.gui.backtrack.render_ticks.desc": "Outline the past hitboxes you can still hit"
 }

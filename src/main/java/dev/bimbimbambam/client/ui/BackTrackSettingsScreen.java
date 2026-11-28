@@ -15,12 +15,13 @@ import net.minecraft.text.Text;
 
 /** Settings of the BackTrack module, opened by right-clicking its card. */
 public final class BackTrackSettingsScreen extends BaseScreen {
-    private static final int ROWS = 6;
+    private static final int ROWS = 8;
     private static final int SWATCH = 12;
     private static final int SWATCH_GAP = 3;
 
-    private float knobT, renderKnobT;
-    private Rect rowEnabled, rowLatency, rowRender, rowColor, rowToggle, rowStatus;
+    private float knobT, renderKnobT, ticksKnobT;
+    private Rect rowEnabled, rowLatency, rowRender, rowColor, rowTicks, rowRenderTicks, rowToggle, rowStatus;
+    private Rect tickMinus, tickPlus, tickBar, renderTicksSwitch;
     private Rect switchRect, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox;
     private final Rect[] swatches = new Rect[BackTrackSettings.COLOR_PRESETS.length];
 
@@ -28,6 +29,7 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         super(Text.translatable("bimbimbambam.module.backtrack"), parent, root, store);
         this.knobT = bt().enabled ? 1f : 0f;
         this.renderKnobT = bt().renderServerPos ? 1f : 0f;
+        this.ticksKnobT = bt().renderTicks ? 1f : 0f;
     }
 
     private BackTrackSettings bt() {
@@ -62,6 +64,16 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         for (int i = 0; i < swatches.length; i++) {
             swatches[i] = new Rect(area.x() + i * (SWATCH + SWATCH_GAP), area.y(), SWATCH, SWATCH);
         }
+        y += ROW_H;
+
+        rowTicks = rowAt(y);
+        tickPlus = controlAt(rowTicks, 16, 16);
+        tickBar = new Rect(tickPlus.x() - 4 - 70, tickPlus.y(), 70, 16);
+        tickMinus = new Rect(tickBar.x() - 4 - 16, tickPlus.y(), 16, 16);
+        y += ROW_H;
+
+        rowRenderTicks = rowAt(y);
+        renderTicksSwitch = controlAt(rowRenderTicks, 26, 12);
         y += ROW_H;
 
         rowToggle = rowAt(y);
@@ -102,6 +114,15 @@ public final class BackTrackSettingsScreen extends BaseScreen {
             bt().latencyMs = BackTrackSettings.clampLatency(BackTrackSettings.MIN_LATENCY_MS + (int) Math.round(t * span));
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.BACKTRACK_TOGGLE);
+        } else if (tickMinus.contains(mx, my)) {
+            stepTicks(-1);
+        } else if (tickPlus.contains(mx, my)) {
+            stepTicks(1);
+        } else if (tickBar.contains(mx, my)) {
+            double t = (mx - tickBar.x()) / (double) tickBar.w();
+            bt().ticks = BackTrackSettings.clampTicks((int) Math.round(t * BackTrackSettings.MAX_TICKS));
+        } else if (rowRenderTicks.contains(mx, my)) {
+            bt().renderTicks = !bt().renderTicks;
         } else if (rowRender.contains(mx, my)) {
             bt().renderServerPos = !bt().renderServerPos;
         } else {
@@ -118,9 +139,15 @@ public final class BackTrackSettingsScreen extends BaseScreen {
 
     @Override
     protected boolean scrollContent(double mx, double my, double vertical) {
-        if (!rowLatency.contains(mx, my)) return false;
-        stepLatency(vertical > 0 ? 1 : -1);
+        int dir = vertical > 0 ? 1 : -1;
+        if (rowLatency.contains(mx, my)) stepLatency(dir);
+        else if (rowTicks.contains(mx, my)) stepTicks(dir);
+        else return false;
         return true;
+    }
+
+    private void stepTicks(int steps) {
+        bt().ticks = BackTrackSettings.clampTicks(bt().ticks + steps);
     }
 
     private void stepLatency(int steps) {
@@ -155,6 +182,19 @@ public final class BackTrackSettingsScreen extends BaseScreen {
             }
             roundRect(ctx, s, argb(BackTrackSettings.COLOR_PRESETS[i], fade));
         }
+
+        drawRowBase(ctx, fade, mx, my, rowTicks, "bimbimbambam.gui.backtrack.ticks", "bimbimbambam.gui.backtrack.ticks.desc");
+        int n = bt().ticks;
+        drawStepper(ctx, fade, mx, my, tickMinus, "-", n > 0);
+        drawStepper(ctx, fade, mx, my, tickPlus, "+", n < BackTrackSettings.MAX_TICKS);
+        drawValueBar(ctx, fade, tickBar, n / (float) BackTrackSettings.MAX_TICKS, n == 0
+                ? Text.translatable("bimbimbambam.gui.off")
+                : Text.translatable("bimbimbambam.gui.backtrack.ticks.value", n));
+
+        ticksKnobT = approach(ticksKnobT, bt().renderTicks ? 1f : 0f, dtMs);
+        drawRowBase(ctx, fade, mx, my, rowRenderTicks, "bimbimbambam.gui.backtrack.render_ticks",
+                "bimbimbambam.gui.backtrack.render_ticks.desc");
+        drawSwitch(ctx, fade, renderTicksSwitch, ticksKnobT);
 
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.BACKTRACK_TOGGLE);
         drawStatusRow(ctx, fade);

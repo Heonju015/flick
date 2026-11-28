@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import dev.bimbimbambam.client.module.BackTrackModule;
 import dev.bimbimbambam.client.module.SpearModule;
 import net.minecraft.client.MinecraftClient;
 
@@ -19,6 +20,12 @@ public abstract class MinecraftClientMixin {
     @Shadow
     private boolean doAttack() {
         throw new AssertionError("shadowed");
+    }
+
+    /** Declared first so the spear swap sees the retargeted crosshair. */
+    @Inject(method = "doAttack", at = @At("HEAD"))
+    private void bimbimbambam$tickBackTrack(CallbackInfoReturnable<Boolean> cir) {
+        if (!bimbimbambam$inSpearSwap) BackTrackModule.retargetAttack((MinecraftClient) (Object) this);
     }
 
     @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
