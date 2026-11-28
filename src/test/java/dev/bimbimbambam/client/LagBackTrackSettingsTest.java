@@ -69,4 +69,12 @@ class LagBackTrackSettingsTest {
         assertEquals(keyK, s.backtrack.toggleKey);
         assertEquals(ModSettings.UNBOUND, s.spear.toggleKey);
     }
+
+    @Test
+    void lagNeverStartsEnabled() {
+        ModSettings s = new ModSettings();
+        s.lag.enabled = true; // saved as on in the last session
+        s.sanitize();
+        assertFalse(s.lag.enabled);
+    }
 }

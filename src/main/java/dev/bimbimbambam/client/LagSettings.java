@@ -7,7 +7,10 @@ public final class LagSettings {
     public static final int MAX_DELAY_MS = 2000;
     public static final int DELAY_STEP_MS = 50;
 
-    /** Off by default: a delay that is on by surprise feels like a broken connection. */
+    /**
+     * Off by default, and forced off on every game start (see {@link #sanitize}): joining a server
+     * with a delay already running is easy to forget and looks like a broken connection.
+     */
     public boolean enabled = false;
     /** With the module on, delay outgoing packets. Off = freeze players without constant lag. */
     public boolean delayOutgoing = true;
@@ -29,6 +32,7 @@ public final class LagSettings {
     public int toggleKey = ModSettings.UNBOUND;
 
     void sanitize() {
+        enabled = false;
         delayMs = clampDelay(delayMs);
     }
 

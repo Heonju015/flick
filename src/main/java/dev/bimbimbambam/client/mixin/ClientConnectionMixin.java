@@ -9,6 +9,7 @@ import dev.bimbimbambam.client.module.LagModule;
 import io.netty.channel.ChannelFutureListener;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.packet.Packet;
+import net.minecraft.network.state.NetworkState;
 
 @Mixin(ClientConnection.class)
 public abstract class ClientConnectionMixin {
@@ -17,5 +18,10 @@ public abstract class ClientConnectionMixin {
             at = @At("HEAD"), cancellable = true)
     private void bimbimbambam$delaySend(Packet<?> packet, ChannelFutureListener listener, boolean flush, CallbackInfo ci) {
         if (LagModule.intercept((ClientConnection) (Object) this, packet, listener, flush)) ci.cancel();
+    }
+
+    @Inject(method = "transitionOutbound", at = @At("HEAD"))
+    private void bimbimbambam$flushBeforeTransition(NetworkState<?> state, CallbackInfo ci) {
+        LagModule.beforeOutboundTransition((ClientConnection) (Object) this);
     }
 }

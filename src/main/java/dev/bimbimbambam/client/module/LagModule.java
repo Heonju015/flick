@@ -182,8 +182,31 @@ public final class LagModule implements Module {
         LagModule module = instance;
         if (module == null || RELEASING.get()) return false;
         if (connection.getSide() != NetworkSide.CLIENTBOUND) return false;
-        if (!(connection.getPacketListener() instanceof ClientPlayNetworkHandler)) return false;
+        if (!(connection.getPacketListener() instanceof ClientPlayNetworkHandler)) {
+            // Leaving PLAY (reconfiguration on a server switch: the inbound listener changes first,
+            // then the acknowledgement is sent, then the encoder switches). Held PLAY packets must
+            // go out before this one, while the encoder is still in PLAY, or they get encoded in
+            // the new phase and the server disconnects with a network protocol error.
+            module.releaseFor(connection);
+            return false;
+        }
         return module.enqueue(connection, packet, listener, flush);
+    }
+
+    /**
+     * Called by the mixin before {@code ClientConnection.transitionOutbound}: everything held for
+     * {@code connection} is sent while the encoder is still in the old phase. The transition is
+     * itself written through the channel, so it stays behind these sends.
+     */
+    public static void beforeOutboundTransition(ClientConnection connection) {
+        LagModule module = instance;
+        if (module != null) module.releaseFor(connection);
+    }
+
+    private void releaseFor(ClientConnection connection) {
+        synchronized (lock) {
+            if (owner == connection) releaseAll();
+        }
     }
 
     private boolean enqueue(ClientConnection connection, Packet<?> packet, ChannelFutureListener listener, boolean flush) {
