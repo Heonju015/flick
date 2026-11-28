@@ -17,6 +17,8 @@ public final class LagSettings {
     /** Flush the queue and send attack packets immediately instead of holding them. */
     public boolean flushOnAttack = true;
     public int delayMs = 200;
+    /** Hold packets until FakeLag is turned off (or a flush event) instead of for {@link #delayMs}. */
+    public boolean infiniteDelay = true;
     public boolean freezePlayers = true;
     /** Also freeze BackTrack's current target instead of leaving it to BackTrack. */
     public boolean freezeTarget = true;

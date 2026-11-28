@@ -52,7 +52,7 @@
   "bimbimbambam.gui.lag.subtitle": "서버로 보내는 패킷 지연",
   "bimbimbambam.gui.lag.enabled.desc": "보내는 패킷을 모두 잡아뒀다가 순서대로 전송",
   "bimbimbambam.gui.lag.delay": "지연 시간",
-  "bimbimbambam.gui.lag.delay.desc": "실제 핑에 더해지는 지연",
+  "bimbimbambam.gui.lag.delay.desc": "핑에 더해짐 · ∞ = 끌 때까지 잡아둠",
   "bimbimbambam.gui.lag.delay.value": "%s ms",
   "bimbimbambam.gui.lag.status": "잡아둔 패킷",
   "bimbimbambam.gui.lag.status.queued": "%s개 대기 중",
@@ -97,5 +97,6 @@
   "bimbimbambam.gui.knockback.note": "데미지는 그대로 들어감",
   "bimbimbambam.gui.knockback.note.desc": "폭발·낚싯대 넉백은 그대로",
   "bimbimbambam.gui.lag.freeze_target": "때린 상대도 멈춤",
-  "bimbimbambam.gui.lag.freeze_target.desc": "때린 상대도 멈춰 보임 (내 화면만)"
+  "bimbimbambam.gui.lag.freeze_target.desc": "때린 상대도 멈춰 보임 (내 화면만)",
+  "bimbimbambam.gui.lag.delay.infinite": "∞"
 }

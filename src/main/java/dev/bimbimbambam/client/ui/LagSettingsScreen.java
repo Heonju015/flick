@@ -18,6 +18,8 @@ import net.minecraft.text.Text;
 public final class LagSettingsScreen extends BaseScreen {
     private static final int ROWS = 10;
     private static final int SEG_W = 50;
+    /** Fraction of the delay bar for finite values; the rest selects infinite. */
+    private static final float INFINITE_SLICE = 0.9f;
 
     private float knobT, outgoingKnobT, freezeKnobT, attackKnobT, targetKnobT;
     private Rect rowEnabled, rowMode, rowOutgoing, rowDelay, rowOffset, rowAttack, rowFreeze, rowTarget, rowToggle, rowStatus;
@@ -128,9 +130,13 @@ public final class LagSettingsScreen extends BaseScreen {
         } else if (plusRect.contains(mx, my)) {
             stepDelay(1);
         } else if (barRect.contains(mx, my)) {
+            // The last slice of the bar is the infinite step.
             double t = (mx - barRect.x()) / (double) barRect.w();
+            lag().infiniteDelay = t >= INFINITE_SLICE;
             int span = LagSettings.MAX_DELAY_MS - LagSettings.MIN_DELAY_MS;
-            lag().delayMs = LagSettings.clampDelay(LagSettings.MIN_DELAY_MS + (int) Math.round(t * span));
+            if (!lag().infiniteDelay) {
+                lag().delayMs = LagSettings.clampDelay(LagSettings.MIN_DELAY_MS + (int) Math.round(t / INFINITE_SLICE * span));
+            }
         } else if (rowAttack.contains(mx, my)) {
             lag().flushOnAttack = !lag().flushOnAttack;
         } else if (rowFreeze.contains(mx, my)) {
@@ -164,7 +170,19 @@ public final class LagSettingsScreen extends BaseScreen {
         lag().transmissionOffsetMs = LagSettings.clampOffset(lag().transmissionOffsetMs + steps * LagSettings.OFFSET_STEP_MS);
     }
 
+    /** Steps past the max delay land on infinite; stepping down from infinite returns to the max. */
     private void stepDelay(int steps) {
+        if (lag().infiniteDelay) {
+            if (steps < 0) {
+                lag().infiniteDelay = false;
+                lag().delayMs = LagSettings.MAX_DELAY_MS;
+            }
+            return;
+        }
+        if (steps > 0 && lag().delayMs >= LagSettings.MAX_DELAY_MS) {
+            lag().infiniteDelay = true;
+            return;
+        }
         lag().delayMs = LagSettings.clampDelay(lag().delayMs + steps * LagSettings.DELAY_STEP_MS);
     }
 
@@ -205,10 +223,14 @@ public final class LagSettingsScreen extends BaseScreen {
     private void drawDelayRow(DrawContext ctx, float fade, int mx, int my) {
         drawRowBase(ctx, fade, mx, my, rowDelay, "bimbimbambam.gui.lag.delay", "bimbimbambam.gui.lag.delay.desc");
         int delay = lag().delayMs;
-        drawStepper(ctx, fade, mx, my, minusRect, "-", delay > LagSettings.MIN_DELAY_MS);
-        drawStepper(ctx, fade, mx, my, plusRect, "+", delay < LagSettings.MAX_DELAY_MS);
-        float t = (delay - LagSettings.MIN_DELAY_MS) / (float) (LagSettings.MAX_DELAY_MS - LagSettings.MIN_DELAY_MS);
-        drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.lag.delay.value", delay));
+        boolean infinite = lag().infiniteDelay;
+        drawStepper(ctx, fade, mx, my, minusRect, "-", infinite || delay > LagSettings.MIN_DELAY_MS);
+        drawStepper(ctx, fade, mx, my, plusRect, "+", !infinite);
+        float t = infinite ? 1f : INFINITE_SLICE * (delay - LagSettings.MIN_DELAY_MS)
+                / (float) (LagSettings.MAX_DELAY_MS - LagSettings.MIN_DELAY_MS);
+        Text value = infinite ? Text.translatable("bimbimbambam.gui.lag.delay.infinite")
+                : Text.translatable("bimbimbambam.gui.lag.delay.value", delay);
+        drawValueBar(ctx, fade, barRect, t, value);
     }
 
     private void drawOffsetRow(DrawContext ctx, float fade, int mx, int my) {

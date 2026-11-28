@@ -52,7 +52,7 @@
   "bimbimbambam.gui.lag.subtitle": "Delays packets sent to the server",
   "bimbimbambam.gui.lag.enabled.desc": "Hold every outgoing packet, then send in order",
   "bimbimbambam.gui.lag.delay": "Delay",
-  "bimbimbambam.gui.lag.delay.desc": "Added on top of your real ping",
+  "bimbimbambam.gui.lag.delay.desc": "On top of ping · max ∞ = hold until off",
   "bimbimbambam.gui.lag.delay.value": "%s ms",
   "bimbimbambam.gui.lag.status": "Held packets",
   "bimbimbambam.gui.lag.status.queued": "%s queued",
@@ -97,5 +97,6 @@
   "bimbimbambam.gui.knockback.note": "Damage still applies",
   "bimbimbambam.gui.knockback.note.desc": "Explosions and rods still push you",
   "bimbimbambam.gui.lag.freeze_target": "Freeze hit target",
-  "bimbimbambam.gui.lag.freeze_target.desc": "Player you hit stands still too (your screen only)"
+  "bimbimbambam.gui.lag.freeze_target.desc": "Player you hit stands still too (your screen only)",
+  "bimbimbambam.gui.lag.delay.infinite": "∞"
 }

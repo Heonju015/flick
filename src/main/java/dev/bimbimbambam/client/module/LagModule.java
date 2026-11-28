@@ -21,6 +21,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
 import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.text.Text;
@@ -35,7 +36,10 @@ import net.minecraft.util.math.Vec3d;
  * dropped when its connection closes or is replaced.
  */
 public final class LagModule implements Module {
-    private static final int MAX_QUEUED = 4096;
+    /** ~13 minutes of movement packets; past this the oldest held packet is sent. */
+    private static final int MAX_QUEUED = 16384;
+    /** "Forever" for the infinite delay; small enough that nanoTime + this cannot overflow. */
+    private static final long INFINITE_NANOS = Long.MAX_VALUE / 4;
     /** Dynamic / Repel only engage against a player this close (blocks). */
     private static final double COMBAT_RANGE = 6.0;
     private static final double REPEL_EPSILON = 1.0E-4;
@@ -245,12 +249,14 @@ public final class LagModule implements Module {
                 releaseAll();
                 return false;
             }
+            // Held keep-alive replies get you kicked for timing out (~15 s), so they skip an infinite hold.
+            if (settings().infiniteDelay && packet instanceof KeepAliveC2SPacket) return false;
             long now = System.nanoTime();
             owner = connection;
             releaseDue(now);
             int offset = settings().transmissionOffsetMs;
             int jitterMs = offset > 0 ? ThreadLocalRandom.current().nextInt(offset + 1) : 0;
-            long delayNanos = (settings().delayMs + jitterMs) * 1_000_000L;
+            long delayNanos = settings().infiniteDelay ? INFINITE_NANOS : (settings().delayMs + jitterMs) * 1_000_000L;
             Queued evicted = queue.offer(new Queued(packet, listener, flush), now, delayNanos);
             if (evicted != null) {
                 sendNow(connection, evicted);
