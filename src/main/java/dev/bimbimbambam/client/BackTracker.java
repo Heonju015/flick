@@ -37,14 +37,18 @@ public final class BackTracker {
     public void onAttack(Entity entity, long nowMs) {
         if (!(entity instanceof PlayerEntity player) || entity instanceof ClientPlayerEntity) return;
         if (player != target) {
-            release();
+            release(true);
             target = player;
         }
         lastAttackMs = nowMs;
     }
 
     /** Call once per client tick, at the end of the tick. */
-    public void update(MinecraftClient client, boolean active, int latencyMs, long nowMs) {
+    /**
+     * @param frozen true while Lag freezes other players: when the delay ends, the target is left
+     *               where it is shown (the freeze pins it there) instead of gliding to its real position
+     */
+    public void update(MinecraftClient client, boolean active, int latencyMs, long nowMs, boolean frozen) {
         if (client.world != world) {
             // Entities of the old world are gone; nothing to release.
             target = null;
@@ -55,7 +59,7 @@ public final class BackTracker {
         ClientPlayerEntity self = client.player;
         if (!active || self == null || target == null || target.isRemoved() || target.isDead()
                 || nowMs - lastAttackMs > COMBAT_TIMEOUT_MS) {
-            release();
+            release(!frozen);
             target = null;
             return;
         }
@@ -67,8 +71,9 @@ public final class BackTracker {
         Vec3d selfPos = self.getEntityPos();
         boolean movingAway = serverPos.squaredDistanceTo(selfPos) > delayedPos.squaredDistanceTo(selfPos) + MOVING_AWAY_EPSILON;
         if (!movingAway) {
-            // Coming closer (or standing): the real position is better. Restart the delay from here.
-            release();
+            // Coming closer (or standing): the real position is better (or, frozen, the freeze takes
+            // over from where it is shown). Restart the delay from here.
+            release(!frozen);
             history.add(nowMs, serverPos);
             return;
         }
@@ -93,8 +98,9 @@ public final class BackTracker {
         return t.getDimensions(t.getPose()).getBoxAt(t.getTrackedPosition().getPos());
     }
 
-    private void release() {
-        if (delaying && target != null && !target.isRemoved()) {
+    /** @param glide move the target back to its real position (false: leave it where it is shown) */
+    private void release(boolean glide) {
+        if (glide && delaying && target != null && !target.isRemoved()) {
             target.updateTrackedPositionAndAngles(target.getTrackedPosition().getPos(), target.getYaw(), target.getPitch());
         }
         delaying = false;

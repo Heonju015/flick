@@ -34,7 +34,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
     public void onInitializeClient() {
         settings = store.load();
         // New modules are registered here, in display order.
-        LagModule lag = new LagModule(settings, store);
+        LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen);
         modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store), lag, backTrack,
                 new KnockbackModule(settings, store));

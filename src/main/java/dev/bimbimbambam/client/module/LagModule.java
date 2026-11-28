@@ -1,5 +1,7 @@
 package dev.bimbimbambam.client.module;
 
+import java.util.function.Supplier;
+
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.LagSettings;
 import dev.bimbimbambam.client.ModSettings;
@@ -11,6 +13,7 @@ import io.netty.channel.ChannelFutureListener;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.entity.Entity;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
 import net.minecraft.network.packet.Packet;
@@ -46,8 +49,8 @@ import net.minecraft.util.math.Vec3d;
  * Vanilla servers accept a hit when the target's server-side hitbox is within your entity
  * interaction range + 3 blocks of your server-side eyes; plugins/anti-cheats may be stricter.
  *
- * The freeze covers every other player, BackTrack's target included: while it is active the
- * BackTrack module stands down ({@link #playersFrozen}).
+ * The freeze covers every other player except the one BackTrack is delaying right now (it shows
+ * its delayed position while moving away and is frozen again, where it stands, afterwards).
  *
  * Timing: queued packets are released at the start of each client tick and whenever a new
  * packet is sent, so the effective delay is the setting rounded up to the next release point
@@ -74,9 +77,13 @@ public final class LagModule implements Module {
     /** Connection the queued packets belong to; null when the queue is empty and unowned. */
     private ClientConnection owner;
 
-    public LagModule(ModSettings root, SettingsStore store) {
+    /** Player BackTrack is delaying right now (left out of the freeze), or null. */
+    private final Supplier<Entity> freezeExclusion;
+
+    public LagModule(ModSettings root, SettingsStore store, Supplier<Entity> freezeExclusion) {
         this.root = root;
         this.store = store;
+        this.freezeExclusion = freezeExclusion;
         instance = this;
     }
 
@@ -142,10 +149,10 @@ public final class LagModule implements Module {
     @Override
     public void onEndTick(MinecraftClient client) {
         LagSettings s = settings();
-        freezer.update(client, playersFrozen());
+        freezer.update(client, playersFrozen(), freezeExclusion.get());
     }
 
-    /** Whether other players are being frozen right now. BackTrack stands down while this holds. */
+    /** Whether other players are being frozen right now. */
     public boolean playersFrozen() {
         return settings().enabled && settings().freezePlayers;
     }

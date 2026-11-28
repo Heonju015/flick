@@ -89,6 +89,5 @@
   "bimbimbambam.gui.knockback.subtitle": "맞았을 때 밀려나지 않음",
   "bimbimbambam.gui.knockback.enabled.desc": "맞아도 제자리에 있음",
   "bimbimbambam.gui.knockback.note": "데미지는 그대로 들어감",
-  "bimbimbambam.gui.knockback.note.desc": "폭발·낚싯대 넉백은 그대로",
-  "bimbimbambam.gui.backtrack.status.frozen": "일시 정지 · Lag 상대 멈춤이 우선"
+  "bimbimbambam.gui.knockback.note.desc": "폭발·낚싯대 넉백은 그대로"
 }

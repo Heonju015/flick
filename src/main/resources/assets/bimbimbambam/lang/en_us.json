@@ -89,6 +89,5 @@
   "bimbimbambam.gui.knockback.subtitle": "Drops knockback from hits on you",
   "bimbimbambam.gui.knockback.enabled.desc": "You stay in place when hit",
   "bimbimbambam.gui.knockback.note": "Damage still applies",
-  "bimbimbambam.gui.knockback.note.desc": "Explosions and rods still push you",
-  "bimbimbambam.gui.backtrack.status.frozen": "Paused · Lag is freezing players"
+  "bimbimbambam.gui.knockback.note.desc": "Explosions and rods still push you"
 }

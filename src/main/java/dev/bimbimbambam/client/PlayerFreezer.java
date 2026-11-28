@@ -7,6 +7,7 @@ import java.util.Map;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
@@ -37,8 +38,10 @@ public final class PlayerFreezer {
 
     /**
      * Call once per client tick, at the end of the tick. Main thread only.
+     * @param excluded a player left alone this tick (the one BackTrack is delaying), or null; it is
+     *                 frozen again where it stands once it is no longer excluded
      */
-    public void update(MinecraftClient client, boolean active) {
+    public void update(MinecraftClient client, boolean active, Entity excluded) {
         ClientWorld current = client.world;
         if (current != world) {
             // New world or disconnected: the old entities are gone, nothing to release.
@@ -54,6 +57,10 @@ public final class PlayerFreezer {
 
         for (AbstractClientPlayerEntity player : current.getPlayers()) {
             if (player == client.player || player.isRemoved()) continue;
+            if (player == excluded) {
+                frozen.remove(player);
+                continue;
+            }
             apply(player, frozen.computeIfAbsent(player, Snapshot::of));
         }
         frozen.keySet().removeIf(PlayerEntity::isRemoved);
