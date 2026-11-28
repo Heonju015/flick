@@ -46,5 +46,20 @@
   "bimbimbambam.gui.spear.preview": "Spear to use",
   "bimbimbambam.gui.spear.preview.slot": "%s · slot %s",
   "bimbimbambam.gui.spear.preview.none": "No spear in hotbar",
-  "bimbimbambam.gui.spear.preview.no_world": "Shown once in a world"
+  "bimbimbambam.gui.spear.preview.no_world": "Shown once in a world",
+  "bimbimbambam.module.lag": "Lag",
+  "bimbimbambam.module.lag.desc": "Delays packets sent to the server",
+  "bimbimbambam.gui.lag.subtitle": "Outgoing packet delay",
+  "bimbimbambam.gui.lag.enabled.desc": "Hold every outgoing packet, then send in order",
+  "bimbimbambam.gui.lag.delay": "Delay",
+  "bimbimbambam.gui.lag.delay.desc": "How long each packet is held",
+  "bimbimbambam.gui.lag.delay.value": "%s ms",
+  "bimbimbambam.gui.lag.toggle_key": "Toggle key",
+  "bimbimbambam.gui.lag.toggle_key.desc": "Turns Lag on/off in game",
+  "bimbimbambam.gui.lag.status": "Held packets",
+  "bimbimbambam.gui.lag.status.queued": "%s queued",
+  "bimbimbambam.gui.lag.status.off": "Off · sending normally",
+  "bimbimbambam.gui.lag.status.no_world": "Shown once in a world",
+  "bimbimbambam.msg.lag_on": "Lag ON · %s ms",
+  "bimbimbambam.msg.lag_off": "Lag OFF"
 }

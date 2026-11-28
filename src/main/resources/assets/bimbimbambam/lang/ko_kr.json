@@ -46,5 +46,20 @@
   "bimbimbambam.gui.spear.preview": "사용될 창",
   "bimbimbambam.gui.spear.preview.slot": "%s · %s번 칸",
   "bimbimbambam.gui.spear.preview.none": "핫바에 창 없음",
-  "bimbimbambam.gui.spear.preview.no_world": "월드에 들어가면 표시됨"
+  "bimbimbambam.gui.spear.preview.no_world": "월드에 들어가면 표시됨",
+  "bimbimbambam.module.lag": "Lag",
+  "bimbimbambam.module.lag.desc": "서버로 보내는 패킷 지연",
+  "bimbimbambam.gui.lag.subtitle": "보내는 패킷 지연 설정",
+  "bimbimbambam.gui.lag.enabled.desc": "보내는 패킷을 모두 잡아뒀다가 순서대로 전송",
+  "bimbimbambam.gui.lag.delay": "지연 시간",
+  "bimbimbambam.gui.lag.delay.desc": "패킷마다 잡아두는 시간",
+  "bimbimbambam.gui.lag.delay.value": "%s ms",
+  "bimbimbambam.gui.lag.toggle_key": "켜기/끄기 키",
+  "bimbimbambam.gui.lag.toggle_key.desc": "게임 중에 Lag 켜기/끄기",
+  "bimbimbambam.gui.lag.status": "잡아둔 패킷",
+  "bimbimbambam.gui.lag.status.queued": "%s개 대기 중",
+  "bimbimbambam.gui.lag.status.off": "꺼짐 · 바로 전송",
+  "bimbimbambam.gui.lag.status.no_world": "월드에 들어가면 표시됨",
+  "bimbimbambam.msg.lag_on": "Lag 켜짐 · %s ms",
+  "bimbimbambam.msg.lag_off": "Lag 꺼짐"
 }
