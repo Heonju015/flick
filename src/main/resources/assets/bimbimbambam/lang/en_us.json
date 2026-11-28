@@ -34,5 +34,17 @@
   "bimbimbambam.gui.on": "ON",
   "bimbimbambam.gui.off": "OFF",
   "bimbimbambam.gui.main.hint": "Left: toggle · Right: settings · %s: close",
-  "bimbimbambam.gui.sub.hint": "ESC back · %s close · saved automatically"
+  "bimbimbambam.gui.sub.hint": "ESC back · %s close · saved automatically",
+  "bimbimbambam.module.spear": "Spear",
+  "bimbimbambam.module.spear.desc": "Spear swap · left-click with wind charge",
+  "bimbimbambam.gui.spear.subtitle": "Spear swap settings",
+  "bimbimbambam.gui.spear.enabled.desc": "Wind charge + left-click → spear hit → wind charge",
+  "bimbimbambam.gui.spear.priority": "Spear choice",
+  "bimbimbambam.gui.spear.priority.desc": "When the hotbar has several",
+  "bimbimbambam.gui.spear.priority.strongest": "Strongest",
+  "bimbimbambam.gui.spear.priority.first": "Leftmost",
+  "bimbimbambam.gui.spear.preview": "Spear to use",
+  "bimbimbambam.gui.spear.preview.slot": "%s · slot %s",
+  "bimbimbambam.gui.spear.preview.none": "No spear in hotbar",
+  "bimbimbambam.gui.spear.preview.no_world": "Shown once in a world"
 }

@@ -14,6 +14,7 @@ public final class ModSettings {
 
     public int menuKey = DEFAULT_MENU_KEY;
     public FlickSettings flick = new FlickSettings();
+    public SpearSettings spear = new SpearSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -23,6 +24,8 @@ public final class ModSettings {
     public ModSettings sanitize() {
         if (flick == null) flick = new FlickSettings();
         flick.sanitize();
+        if (spear == null) spear = new SpearSettings();
+        spear.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

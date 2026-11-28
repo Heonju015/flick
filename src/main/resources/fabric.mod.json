@@ -3,11 +3,16 @@
   "id": "bimbimbambam",
   "version": "${version}",
   "name": "bimbimbambam",
-  "description": "Drag-hit helper: knocks the targeted entity toward the nearest cobweb or toward you.",
+  "description": "Client modules: Flick (drag hit) and Spear (wind charge to spear swap).",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.bimbimbambam.client.BimbimbambamClient"]
+    "client": [
+      "dev.bimbimbambam.client.BimbimbambamClient"
+    ]
   },
+  "mixins": [
+    "bimbimbambam.mixins.json"
+  ],
   "depends": {
     "fabricloader": "*",
     "fabric-api": "*",

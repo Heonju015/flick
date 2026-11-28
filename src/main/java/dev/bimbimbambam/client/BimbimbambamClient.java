@@ -4,6 +4,7 @@ import java.util.List;
 
 import dev.bimbimbambam.client.module.FlickModule;
 import dev.bimbimbambam.client.module.Module;
+import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -25,7 +26,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
     public void onInitializeClient() {
         settings = store.load();
         // New modules are registered here, in display order.
-        modules = List.of(new FlickModule(settings, store));
+        modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store));
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
     }
 

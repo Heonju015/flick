@@ -34,5 +34,17 @@
   "bimbimbambam.gui.on": "ON",
   "bimbimbambam.gui.off": "OFF",
   "bimbimbambam.gui.main.hint": "좌클릭 켜기/끄기 · 우클릭 설정 · %s 닫기",
-  "bimbimbambam.gui.sub.hint": "ESC 뒤로 · %s 닫기 · 자동 저장"
+  "bimbimbambam.gui.sub.hint": "ESC 뒤로 · %s 닫기 · 자동 저장",
+  "bimbimbambam.module.spear": "Spear",
+  "bimbimbambam.module.spear.desc": "창 스왑 · 돌풍구 들고 좌클릭",
+  "bimbimbambam.gui.spear.subtitle": "창 스왑 설정",
+  "bimbimbambam.gui.spear.enabled.desc": "돌풍구 들고 좌클릭 → 창으로 공격 → 돌풍구",
+  "bimbimbambam.gui.spear.priority": "창 선택",
+  "bimbimbambam.gui.spear.priority.desc": "핫바에 창이 여러 개일 때",
+  "bimbimbambam.gui.spear.priority.strongest": "가장 강한",
+  "bimbimbambam.gui.spear.priority.first": "앞 칸",
+  "bimbimbambam.gui.spear.preview": "사용될 창",
+  "bimbimbambam.gui.spear.preview.slot": "%s · %s번 칸",
+  "bimbimbambam.gui.spear.preview.none": "핫바에 창 없음",
+  "bimbimbambam.gui.spear.preview.no_world": "월드에 들어가면 표시됨"
 }
