@@ -162,5 +162,12 @@
   "bimbimbambam.gui.crit.subtitle": "Sends a short fall so the server counts a crit",
   "bimbimbambam.gui.crit.enabled.desc": "Force a critical on every attack from the ground",
   "bimbimbambam.gui.crit.note": "Packet based",
-  "bimbimbambam.gui.crit.note.desc": "Anticheat can flag this; only fires while grounded"
+  "bimbimbambam.gui.crit.note.desc": "Anticheat can flag this; only fires while grounded",
+  "bimbimbambam.module.spin": "Spin",
+  "bimbimbambam.module.spin.desc": "Spin your yaw in place",
+  "bimbimbambam.gui.spin.subtitle": "Rotates your view every tick",
+  "bimbimbambam.gui.spin.enabled.desc": "Spin in place; the server sees it too",
+  "bimbimbambam.gui.spin.speed": "Speed",
+  "bimbimbambam.gui.spin.speed.desc": "Degrees added to your yaw each tick",
+  "bimbimbambam.gui.spin.speed.value": "%s°/t"
 }

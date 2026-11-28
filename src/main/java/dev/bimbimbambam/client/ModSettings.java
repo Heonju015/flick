@@ -20,6 +20,7 @@ public final class ModSettings {
     public KnockbackSettings knockback = new KnockbackSettings();
     public AutoMaceSettings automace = new AutoMaceSettings();
     public CritSettings crit = new CritSettings();
+    public SpinSettings spin = new SpinSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -41,6 +42,8 @@ public final class ModSettings {
         automace.sanitize();
         if (crit == null) crit = new CritSettings();
         crit.sanitize();
+        if (spin == null) spin = new SpinSettings();
+        spin.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();
