@@ -12,6 +12,9 @@ class LagSettingsTest {
         ModSettings s = new ModSettings().sanitize();
         assertFalse(s.lag.enabled);
         assertTrue(s.lag.freezePlayers);
+        assertTrue(s.lag.delayOutgoing);
+        assertFalse(s.lag.backtrack);
+        assertEquals(300, s.lag.backtrackLatencyMs);
         assertEquals(200, s.lag.delayMs);
         assertEquals(ModSettings.UNBOUND, s.lag.toggleKey);
     }
@@ -36,5 +39,18 @@ class LagSettingsTest {
         s.sanitize();
         assertEquals(LagSettings.MIN_DELAY_MS, s.lag.delayMs);
         assertEquals(ModSettings.UNBOUND, s.lag.toggleKey);
+    }
+
+    @Test
+    void backtrackSanitize() {
+        ModSettings s = new ModSettings();
+        s.lag.backtrack = true;
+        s.lag.freezePlayers = true;      // can't combine: freeze yields
+        s.lag.backtrackLatencyMs = 5000;
+        s.lag.serverPosColor = 0xAB123456;
+        s.sanitize();
+        assertFalse(s.lag.freezePlayers);
+        assertEquals(LagSettings.MAX_BACKTRACK_MS, s.lag.backtrackLatencyMs);
+        assertEquals(0x123456, s.lag.serverPosColor);
     }
 }

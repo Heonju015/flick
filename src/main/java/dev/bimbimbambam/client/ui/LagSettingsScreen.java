@@ -13,17 +13,18 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-/** Settings of the Lag module, opened by right-clicking its card. */
+/** Settings of the Lag module, opened by right-clicking its card. BackTrack has its own sub-screen. */
 public final class LagSettingsScreen extends BaseScreen {
-    private static final int ROWS = 5;
+    private static final int ROWS = 7;
 
-    private float knobT, freezeKnobT;
-    private Rect rowEnabled, rowDelay, rowFreeze, rowToggle, rowStatus;
-    private Rect switchRect, freezeSwitch, minusRect, plusRect, barRect, toggleKeyBox;
+    private float knobT, outgoingKnobT, freezeKnobT;
+    private Rect rowEnabled, rowOutgoing, rowDelay, rowFreeze, rowToggle, rowBacktrack, rowStatus;
+    private Rect switchRect, outgoingSwitch, freezeSwitch, minusRect, plusRect, barRect, toggleKeyBox;
 
     public LagSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
         super(Text.translatable("bimbimbambam.module.lag"), parent, root, store);
         this.knobT = lag().enabled ? 1f : 0f;
+        this.outgoingKnobT = lag().delayOutgoing ? 1f : 0f;
         this.freezeKnobT = lag().freezePlayers ? 1f : 0f;
     }
 
@@ -43,6 +44,10 @@ public final class LagSettingsScreen extends BaseScreen {
         switchRect = controlAt(rowEnabled, 26, 12);
         y += ROW_H;
 
+        rowOutgoing = rowAt(y);
+        outgoingSwitch = controlAt(rowOutgoing, 26, 12);
+        y += ROW_H;
+
         rowDelay = rowAt(y);
         plusRect = controlAt(rowDelay, 16, 16);
         barRect = new Rect(plusRect.x() - 4 - 70, plusRect.y(), 70, 16);
@@ -57,6 +62,9 @@ public final class LagSettingsScreen extends BaseScreen {
         toggleKeyBox = controlAt(rowToggle, 90, 16);
         y += ROW_H;
 
+        rowBacktrack = rowAt(y);
+        y += ROW_H;
+
         rowStatus = rowAt(y);
     }
 
@@ -67,7 +75,7 @@ public final class LagSettingsScreen extends BaseScreen {
 
     @Override
     protected Text badge() {
-        return Text.translatable("bimbimbambam.gui.lag.delay.value", lag().delayMs);
+        return lag().delayOutgoing ? Text.translatable("bimbimbambam.gui.lag.delay.value", lag().delayMs) : null;
     }
 
     @Override
@@ -79,9 +87,11 @@ public final class LagSettingsScreen extends BaseScreen {
     protected boolean clickContent(double mx, double my, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
 
+        // Flag flips here are picked up by LagModule on the next tick (queue release, unfreeze).
         if (rowEnabled.contains(mx, my)) {
-            // Disabling here is picked up by LagModule on the next tick, which releases the queue.
             lag().enabled = !lag().enabled;
+        } else if (rowOutgoing.contains(mx, my)) {
+            lag().delayOutgoing = !lag().delayOutgoing;
         } else if (minusRect.contains(mx, my)) {
             stepDelay(-1);
         } else if (plusRect.contains(mx, my)) {
@@ -92,8 +102,14 @@ public final class LagSettingsScreen extends BaseScreen {
             lag().delayMs = LagSettings.clampDelay(LagSettings.MIN_DELAY_MS + (int) Math.round(t * span));
         } else if (rowFreeze.contains(mx, my)) {
             lag().freezePlayers = !lag().freezePlayers;
+            if (lag().freezePlayers && lag().backtrack) {
+                lag().backtrack = false;
+                showNotice(Text.translatable("bimbimbambam.gui.lag.notice.backtrack_off"));
+            }
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.LAG_TOGGLE);
+        } else if (rowBacktrack.contains(mx, my)) {
+            open(new BackTrackSettingsScreen(this, root, store));
         } else {
             return false;
         }
@@ -114,34 +130,48 @@ public final class LagSettingsScreen extends BaseScreen {
     @Override
     protected void drawContent(DrawContext ctx, float fade, int mx, int my, float dtMs) {
         knobT = approach(knobT, lag().enabled ? 1f : 0f, dtMs);
+        outgoingKnobT = approach(outgoingKnobT, lag().delayOutgoing ? 1f : 0f, dtMs);
+        freezeKnobT = approach(freezeKnobT, lag().freezePlayers ? 1f : 0f, dtMs);
 
         drawRowBase(ctx, fade, mx, my, rowEnabled, "bimbimbambam.gui.enabled", "bimbimbambam.gui.lag.enabled.desc");
         drawSwitch(ctx, fade, switchRect, knobT);
 
+        drawRowBase(ctx, fade, mx, my, rowOutgoing, "bimbimbambam.gui.lag.outgoing", "bimbimbambam.gui.lag.outgoing.desc");
+        drawSwitch(ctx, fade, outgoingSwitch, outgoingKnobT);
+
         drawDelayRow(ctx, fade, mx, my);
-        freezeKnobT = approach(freezeKnobT, lag().freezePlayers ? 1f : 0f, dtMs);
+
         drawRowBase(ctx, fade, mx, my, rowFreeze, "bimbimbambam.gui.lag.freeze", "bimbimbambam.gui.lag.freeze.desc");
         drawSwitch(ctx, fade, freezeSwitch, freezeKnobT);
+
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.LAG_TOGGLE);
+        drawBacktrackRow(ctx, fade, mx, my);
         drawStatusRow(ctx, fade);
     }
 
     private void drawDelayRow(DrawContext ctx, float fade, int mx, int my) {
         drawRowBase(ctx, fade, mx, my, rowDelay, "bimbimbambam.gui.lag.delay", "bimbimbambam.gui.lag.delay.desc");
         int delay = lag().delayMs;
-        drawStepButton(ctx, fade, mx, my, minusRect, "-", delay > LagSettings.MIN_DELAY_MS);
-        drawStepButton(ctx, fade, mx, my, plusRect, "+", delay < LagSettings.MAX_DELAY_MS);
-
-        Rect b = barRect;
-        roundRect(ctx, b, argb(SURFACE, 0.08f * fade));
+        drawStepper(ctx, fade, mx, my, minusRect, "-", delay > LagSettings.MIN_DELAY_MS);
+        drawStepper(ctx, fade, mx, my, plusRect, "+", delay < LagSettings.MAX_DELAY_MS);
         float t = (delay - LagSettings.MIN_DELAY_MS) / (float) (LagSettings.MAX_DELAY_MS - LagSettings.MIN_DELAY_MS);
-        hGradient(ctx, b.x(), b.y(), Math.max(4, Math.round(t * b.w())), b.h(), ACCENT_2, ACCENT, 0.45f * fade);
-        Text value = Text.translatable("bimbimbambam.gui.lag.delay.value", delay);
-        ctx.drawText(textRenderer, value, b.x() + (b.w() - textRenderer.getWidth(value)) / 2, b.y() + 4,
-                argb(TEXT, fade), true);
+        drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.lag.delay.value", delay));
     }
 
-    /** Live count of packets held right now. */
+    /** Navigation row: current BackTrack state and a chevron into its screen. */
+    private void drawBacktrackRow(DrawContext ctx, float fade, int mx, int my) {
+        drawRowBase(ctx, fade, mx, my, rowBacktrack, "bimbimbambam.gui.backtrack", "bimbimbambam.gui.backtrack.row.desc");
+        boolean hover = rowBacktrack.contains(mx, my);
+        String chevron = "›";
+        int right = px + PANEL_W - PAD;
+        int cw = textRenderer.getWidth(chevron);
+        ctx.drawText(textRenderer, chevron, right - cw, rowBacktrack.y() + 9, argb(hover ? ACCENT : SUBTEXT, fade), false);
+        Text state = Text.translatable(lag().backtrack ? "bimbimbambam.gui.on" : "bimbimbambam.gui.off");
+        ctx.drawText(textRenderer, state, right - cw - 6 - textRenderer.getWidth(state), rowBacktrack.y() + 9,
+                argb(lag().backtrack ? ACCENT : SUBTEXT, fade), false);
+    }
+
+    /** Live count of packets held and players frozen right now. */
     private void drawStatusRow(DrawContext ctx, float fade) {
         ctx.drawText(textRenderer, Text.translatable("bimbimbambam.gui.lag.status"), px + PAD, rowStatus.y() + 5,
                 argb(TEXT, fade), false);
@@ -153,19 +183,13 @@ public final class LagSettingsScreen extends BaseScreen {
         } else if (!lag().enabled) {
             status = Text.translatable("bimbimbambam.gui.lag.status.off");
             color = SUBTEXT;
+        } else if (lag().freezePlayers && !lag().backtrack) {
+            status = Text.translatable("bimbimbambam.gui.lag.status.queued_frozen", LagModule.queuedCount(), LagModule.frozenCount());
+            color = ACCENT;
         } else {
-            status = lag().freezePlayers
-                    ? Text.translatable("bimbimbambam.gui.lag.status.queued_frozen", LagModule.queuedCount(), LagModule.frozenCount())
-                    : Text.translatable("bimbimbambam.gui.lag.status.queued", LagModule.queuedCount());
+            status = Text.translatable("bimbimbambam.gui.lag.status.queued", LagModule.queuedCount());
             color = ACCENT;
         }
         ctx.drawText(textRenderer, status, px + PAD, rowStatus.y() + 15, argb(color, fade), false);
-    }
-
-    private void drawStepButton(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean usable) {
-        float bg = !usable ? 0.04f : r.contains(mx, my) ? 0.18f : 0.08f;
-        roundRect(ctx, r, argb(SURFACE, bg * fade));
-        int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
-        ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2 + 1, r.y() + 4, color, false);
     }
 }

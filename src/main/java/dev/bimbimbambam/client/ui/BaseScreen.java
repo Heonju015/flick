@@ -320,6 +320,22 @@ public abstract class BaseScreen extends Screen {
         roundRect(ctx, knobX, s.y() + 1, 10, 10, argb(0xFFFFFF, fade));
     }
 
+    /** Value bar: gradient fill to {@code t} (0..1) with the value centered on it. */
+    protected void drawValueBar(DrawContext ctx, float fade, Rect b, float t, Text value) {
+        roundRect(ctx, b, argb(SURFACE, 0.08f * fade));
+        hGradient(ctx, b.x(), b.y(), Math.max(4, Math.round(t * b.w())), b.h(), ACCENT_2, ACCENT, 0.45f * fade);
+        ctx.drawText(textRenderer, value, b.x() + (b.w() - textRenderer.getWidth(value)) / 2, b.y() + 4,
+                argb(TEXT, fade), true);
+    }
+
+    /** Small +/- button; dimmed when {@code usable} is false. */
+    protected void drawStepper(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean usable) {
+        float bg = !usable ? 0.04f : r.contains(mx, my) ? 0.18f : 0.08f;
+        roundRect(ctx, r, argb(SURFACE, bg * fade));
+        int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
+        ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2 + 1, r.y() + 4, color, false);
+    }
+
     protected static float approach(float current, float target, float dtMs) {
         return current + (target - current) * Math.min(1f, dtMs / 70f);
     }

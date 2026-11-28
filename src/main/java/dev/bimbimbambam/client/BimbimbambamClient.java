@@ -9,6 +9,7 @@ import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 
@@ -27,8 +28,9 @@ public final class BimbimbambamClient implements ClientModInitializer {
     public void onInitializeClient() {
         settings = store.load();
         // New modules are registered here, in display order.
-        modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store),
-                new LagModule(settings, store));
+        LagModule lag = new LagModule(settings, store);
+        modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store), lag);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(lag.serverPosRenderer()::render);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);

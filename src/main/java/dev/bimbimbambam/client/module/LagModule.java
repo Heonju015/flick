@@ -1,10 +1,12 @@
 package dev.bimbimbambam.client.module;
 
+import dev.bimbimbambam.client.BackTracker;
 import dev.bimbimbambam.client.KeyEdge;
 import dev.bimbimbambam.client.LagSettings;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.PacketDelayQueue;
 import dev.bimbimbambam.client.PlayerFreezer;
+import dev.bimbimbambam.client.ServerPosRenderer;
 import dev.bimbimbambam.client.SettingsStore;
 import dev.bimbimbambam.client.ui.LagSettingsScreen;
 import io.netty.channel.ChannelFutureListener;
@@ -12,6 +14,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.Util;
+import net.minecraft.util.math.Box;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
 import net.minecraft.network.packet.Packet;
@@ -39,6 +44,10 @@ import net.minecraft.text.Text;
  * positions: the hit only lands if the real player is within reach of where the server
  * thinks you are (your delayed position).
  *
+ * BackTrack ({@link LagSettings#backtrack}, {@link BackTracker}): the player you attack is shown
+ * at its delayed server position while it moves away. Works with the outgoing delay off
+ * ({@link LagSettings#delayOutgoing}), so it needs no constant lag.
+ *
  * Timing: queued packets are released at the start of each client tick and whenever a new
  * packet is sent, so the effective delay is the setting rounded up to the next release point
  * (at most one tick, 50 ms, late).
@@ -59,6 +68,8 @@ public final class LagModule implements Module {
     private final KeyEdge toggleEdge = new KeyEdge();
     /** Main thread only. */
     private final PlayerFreezer freezer = new PlayerFreezer();
+    /** Main thread only. */
+    private final BackTracker backTracker = new BackTracker();
 
     private final Object lock = new Object();
     private final PacketDelayQueue<Queued> queue = new PacketDelayQueue<>(MAX_QUEUED);
@@ -69,6 +80,20 @@ public final class LagModule implements Module {
         this.root = root;
         this.store = store;
         instance = this;
+    }
+
+    /** Draws the BackTrack server-position box; register on a world render event. */
+    public ServerPosRenderer serverPosRenderer() {
+        return new ServerPosRenderer(this::serverPosBox, () -> settings().serverPosColor);
+    }
+
+    private Box serverPosBox() {
+        return settings().enabled && settings().backtrack && settings().renderServerPos ? backTracker.serverBox() : null;
+    }
+
+    /** Whether outgoing packets are being delayed right now. */
+    private boolean delaying() {
+        return settings().enabled && settings().delayOutgoing;
     }
 
     private LagSettings settings() {
@@ -94,7 +119,7 @@ public final class LagModule implements Module {
     public void setEnabled(boolean enabled) {
         synchronized (lock) {
             settings().enabled = enabled;
-            if (!enabled) releaseAll();
+            if (!delaying()) releaseAll();
         }
         store.save(root);
     }
@@ -126,14 +151,29 @@ public final class LagModule implements Module {
                 return;
             }
             // The settings screen flips the flag directly, so disabling is also noticed here.
-            if (!settings().enabled) releaseAll();
+            if (!delaying()) releaseAll();
             else releaseDue(System.nanoTime());
         }
     }
 
     @Override
     public void onEndTick(MinecraftClient client) {
-        freezer.update(client, settings().enabled && settings().freezePlayers);
+        LagSettings s = settings();
+        freezer.update(client, s.enabled && s.freezePlayers && !s.backtrack);
+        backTracker.update(client, s.enabled && s.backtrack, s.backtrackLatencyMs, Util.getMeasuringTimeMs());
+    }
+
+    /** Called by the mixin when the local player attacks an entity. Main thread. */
+    public static void onAttack(Entity target) {
+        LagModule module = instance;
+        if (module != null) module.backTracker.onAttack(target, Util.getMeasuringTimeMs());
+    }
+
+    /** Name of the player whose position is delayed right now, or null. For the settings screen. */
+    public static Text backtrackTargetName() {
+        LagModule module = instance;
+        if (module == null || module.backTracker.delayedTarget() == null) return null;
+        return module.backTracker.delayedTarget().getName();
     }
 
     /** Players currently pinned. For the settings screen; main thread only. */
@@ -176,7 +216,7 @@ public final class LagModule implements Module {
         synchronized (lock) {
             if (owner != null && owner != connection) dropQueue();
 
-            if (!settings().enabled) {
+            if (!delaying()) {
                 // Anything still held goes out first so this packet doesn't overtake it.
                 releaseAll();
                 return false;
@@ -200,7 +240,7 @@ public final class LagModule implements Module {
         if (owner == null) return;
         ClientConnection connection = owner;
         if (queue.releaseDue(nowNanos, q -> sendNow(connection, q)) > 0) connection.flush();
-        if (queue.isEmpty() && !settings().enabled) owner = null;
+        if (queue.isEmpty() && !delaying()) owner = null;
     }
 
     private void releaseAll() {
