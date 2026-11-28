@@ -3,7 +3,7 @@
   "id": "bimbimbambam",
   "version": "${version}",
   "name": "bimbimbambam",
-  "description": "Client modules: Flick, Spear, FakeLag, BackTrack, Knockback, AutoMace, Criticals, Reach.",
+  "description": "Client modules: Flick, Spear, FakeLag, BackTrack, Knockback, AutoMace, Criticals, KeepDistance.",
   "environment": "client",
   "entrypoints": {
     "client": [

@@ -20,7 +20,7 @@ public final class ModSettings {
     public KnockbackSettings knockback = new KnockbackSettings();
     public AutoMaceSettings automace = new AutoMaceSettings();
     public CritSettings crit = new CritSettings();
-    public ReachSettings reach = new ReachSettings();
+    public KeepDistanceSettings keepdist = new KeepDistanceSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -42,8 +42,8 @@ public final class ModSettings {
         automace.sanitize();
         if (crit == null) crit = new CritSettings();
         crit.sanitize();
-        if (reach == null) reach = new ReachSettings();
-        reach.sanitize();
+        if (keepdist == null) keepdist = new KeepDistanceSettings();
+        keepdist.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

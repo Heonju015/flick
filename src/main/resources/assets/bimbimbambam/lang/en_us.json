@@ -163,13 +163,13 @@
   "bimbimbambam.gui.crit.enabled.desc": "Force a critical on every attack from the ground",
   "bimbimbambam.gui.crit.note": "Packet based",
   "bimbimbambam.gui.crit.note.desc": "Anticheat can flag this; only fires while grounded",
-  "bimbimbambam.module.reach": "Reach",
-  "bimbimbambam.module.reach.desc": "Attack targets from further away",
-  "bimbimbambam.gui.reach.subtitle": "Extends your entity attack range",
-  "bimbimbambam.gui.reach.enabled.desc": "Target entities up to the set distance",
-  "bimbimbambam.gui.reach.distance": "Distance",
-  "bimbimbambam.gui.reach.distance.desc": "Attack reach in blocks; vanilla is 3.0",
-  "bimbimbambam.gui.reach.distance.value": "%s m",
-  "bimbimbambam.gui.reach.note": "Server limited",
-  "bimbimbambam.gui.reach.note.desc": "Most servers reject much past 3.0 blocks"
+  "bimbimbambam.module.keepdist": "Keep Distance",
+  "bimbimbambam.module.keepdist.desc": "Hold a set gap from the nearest target",
+  "bimbimbambam.gui.keepdist.subtitle": "Moves you to keep a fixed distance",
+  "bimbimbambam.gui.keepdist.enabled.desc": "Back off or close in to hold the gap",
+  "bimbimbambam.gui.keepdist.distance": "Distance",
+  "bimbimbambam.gui.keepdist.distance.desc": "Gap in blocks to hold from the target",
+  "bimbimbambam.gui.keepdist.distance.value": "%s m",
+  "bimbimbambam.gui.keepdist.note": "Moves you, not your reach",
+  "bimbimbambam.gui.keepdist.note.desc": "Automated movement can be flagged by anticheat"
 }

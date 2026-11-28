@@ -8,8 +8,7 @@
     "ClientPlayNetworkHandlerMixin",
     "ClientPlayerInteractionManagerAccessor",
     "ClientPlayerInteractionManagerMixin",
-    "MinecraftClientMixin",
-    "PlayerEntityReachMixin"
+    "MinecraftClientMixin"
   ],
   "injectors": {
     "defaultRequire": 1

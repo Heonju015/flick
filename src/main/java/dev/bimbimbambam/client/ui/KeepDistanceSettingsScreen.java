@@ -4,28 +4,28 @@ import static dev.bimbimbambam.client.ui.Ui.*;
 
 import org.lwjgl.glfw.GLFW;
 
+import dev.bimbimbambam.client.KeepDistanceSettings;
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
-import dev.bimbimbambam.client.ReachSettings;
 import dev.bimbimbambam.client.SettingsStore;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-/** Settings of the Reach module, opened by right-clicking its card. */
-public final class ReachSettingsScreen extends BaseScreen {
+/** Settings of the Keep Distance module, opened by right-clicking its card. */
+public final class KeepDistanceSettingsScreen extends BaseScreen {
     private static final int ROWS = 4;
 
     private float knobT;
     private Rect rowEnabled, rowDistance, rowToggle, rowNote, switchRect, distMinus, distPlus, distBar, toggleKeyBox;
 
-    public ReachSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
-        super(Text.translatable("bimbimbambam.module.reach"), parent, root, store);
-        this.knobT = reach().enabled ? 1f : 0f;
+    public KeepDistanceSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
+        super(Text.translatable("bimbimbambam.module.keepdist"), parent, root, store);
+        this.knobT = kd().enabled ? 1f : 0f;
     }
 
-    private ReachSettings reach() {
-        return root.reach;
+    private KeepDistanceSettings kd() {
+        return root.keepdist;
     }
 
     @Override
@@ -55,7 +55,7 @@ public final class ReachSettingsScreen extends BaseScreen {
 
     @Override
     protected Text subtitle() {
-        return Text.translatable("bimbimbambam.gui.reach.subtitle");
+        return Text.translatable("bimbimbambam.gui.keepdist.subtitle");
     }
 
     @Override
@@ -67,17 +67,17 @@ public final class ReachSettingsScreen extends BaseScreen {
     protected boolean clickContent(double mx, double my, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
         if (rowEnabled.contains(mx, my)) {
-            reach().enabled = !reach().enabled;
+            kd().enabled = !kd().enabled;
         } else if (distMinus.contains(mx, my)) {
             stepDistance(-1);
         } else if (distPlus.contains(mx, my)) {
             stepDistance(1);
         } else if (distBar.contains(mx, my)) {
             double t = (mx - distBar.x()) / (double) distBar.w();
-            double span = ReachSettings.MAX_DISTANCE - ReachSettings.MIN_DISTANCE;
-            reach().distance = ReachSettings.clampDistance(ReachSettings.MIN_DISTANCE + t * span);
+            double span = KeepDistanceSettings.MAX_DISTANCE - KeepDistanceSettings.MIN_DISTANCE;
+            kd().distance = KeepDistanceSettings.clampDistance(KeepDistanceSettings.MIN_DISTANCE + t * span);
         } else if (toggleKeyBox.contains(mx, my)) {
-            listen(KeySlot.REACH_TOGGLE);
+            listen(KeySlot.KEEPDIST_TOGGLE);
         } else {
             return false;
         }
@@ -94,23 +94,24 @@ public final class ReachSettingsScreen extends BaseScreen {
     }
 
     private void stepDistance(int steps) {
-        reach().distance = ReachSettings.clampDistance(reach().distance + steps * ReachSettings.DISTANCE_STEP);
+        kd().distance = KeepDistanceSettings.clampDistance(kd().distance + steps * KeepDistanceSettings.DISTANCE_STEP);
     }
 
     @Override
     protected void drawContent(DrawContext ctx, float fade, int mx, int my, float dtMs) {
-        knobT = approach(knobT, reach().enabled ? 1f : 0f, dtMs);
-        drawRowBase(ctx, fade, mx, my, rowEnabled, "bimbimbambam.gui.enabled", "bimbimbambam.gui.reach.enabled.desc");
+        knobT = approach(knobT, kd().enabled ? 1f : 0f, dtMs);
+        drawRowBase(ctx, fade, mx, my, rowEnabled, "bimbimbambam.gui.enabled", "bimbimbambam.gui.keepdist.enabled.desc");
         drawSwitch(ctx, fade, switchRect, knobT);
 
-        drawRowBase(ctx, fade, mx, my, rowDistance, "bimbimbambam.gui.reach.distance", "bimbimbambam.gui.reach.distance.desc");
-        double dist = reach().distance;
-        drawStepper(ctx, fade, mx, my, distMinus, "-", dist > ReachSettings.MIN_DISTANCE);
-        drawStepper(ctx, fade, mx, my, distPlus, "+", dist < ReachSettings.MAX_DISTANCE);
-        float t = (float) ((dist - ReachSettings.MIN_DISTANCE) / (ReachSettings.MAX_DISTANCE - ReachSettings.MIN_DISTANCE));
-        drawValueBar(ctx, fade, distBar, t, Text.translatable("bimbimbambam.gui.reach.distance.value", String.format("%.1f", dist)));
+        drawRowBase(ctx, fade, mx, my, rowDistance, "bimbimbambam.gui.keepdist.distance", "bimbimbambam.gui.keepdist.distance.desc");
+        double dist = kd().distance;
+        drawStepper(ctx, fade, mx, my, distMinus, "-", dist > KeepDistanceSettings.MIN_DISTANCE);
+        drawStepper(ctx, fade, mx, my, distPlus, "+", dist < KeepDistanceSettings.MAX_DISTANCE);
+        float t = (float) ((dist - KeepDistanceSettings.MIN_DISTANCE)
+                / (KeepDistanceSettings.MAX_DISTANCE - KeepDistanceSettings.MIN_DISTANCE));
+        drawValueBar(ctx, fade, distBar, t, Text.translatable("bimbimbambam.gui.keepdist.distance.value", String.format("%.1f", dist)));
 
-        drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.REACH_TOGGLE);
-        drawRowBase(ctx, fade, mx, my, rowNote, "bimbimbambam.gui.reach.note", "bimbimbambam.gui.reach.note.desc");
+        drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.KEEPDIST_TOGGLE);
+        drawRowBase(ctx, fade, mx, my, rowNote, "bimbimbambam.gui.keepdist.note", "bimbimbambam.gui.keepdist.note.desc");
     }
 }
