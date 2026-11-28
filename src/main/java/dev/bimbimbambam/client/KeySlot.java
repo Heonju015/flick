@@ -27,8 +27,8 @@ public enum KeySlot {
             s -> s.automace.maceTypeKey, (s, k) -> s.automace.maceTypeKey = k),
     CRIT_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.crit.toggleKey, (s, k) -> s.crit.toggleKey = k),
-    SPIN_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.spin.toggleKey, (s, k) -> s.spin.toggleKey = k);
+    REACH_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.reach.toggleKey, (s, k) -> s.reach.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

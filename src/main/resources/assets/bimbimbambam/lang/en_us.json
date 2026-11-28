@@ -163,11 +163,13 @@
   "bimbimbambam.gui.crit.enabled.desc": "Force a critical on every attack from the ground",
   "bimbimbambam.gui.crit.note": "Packet based",
   "bimbimbambam.gui.crit.note.desc": "Anticheat can flag this; only fires while grounded",
-  "bimbimbambam.module.spin": "Spin",
-  "bimbimbambam.module.spin.desc": "Spin your yaw in place",
-  "bimbimbambam.gui.spin.subtitle": "Rotates your view every tick",
-  "bimbimbambam.gui.spin.enabled.desc": "Spin in place; the server sees it too",
-  "bimbimbambam.gui.spin.speed": "Speed",
-  "bimbimbambam.gui.spin.speed.desc": "Degrees added to your yaw each tick",
-  "bimbimbambam.gui.spin.speed.value": "%s°/t"
+  "bimbimbambam.module.reach": "Reach",
+  "bimbimbambam.module.reach.desc": "Attack targets from further away",
+  "bimbimbambam.gui.reach.subtitle": "Extends your entity attack range",
+  "bimbimbambam.gui.reach.enabled.desc": "Target entities up to the set distance",
+  "bimbimbambam.gui.reach.distance": "Distance",
+  "bimbimbambam.gui.reach.distance.desc": "Attack reach in blocks; vanilla is 3.0",
+  "bimbimbambam.gui.reach.distance.value": "%s m",
+  "bimbimbambam.gui.reach.note": "Server limited",
+  "bimbimbambam.gui.reach.note.desc": "Most servers reject much past 3.0 blocks"
 }

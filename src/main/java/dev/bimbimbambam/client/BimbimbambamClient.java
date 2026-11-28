@@ -5,7 +5,7 @@ import java.util.List;
 import dev.bimbimbambam.client.module.AutoMaceModule;
 import dev.bimbimbambam.client.module.BackTrackModule;
 import dev.bimbimbambam.client.module.CritModule;
-import dev.bimbimbambam.client.module.SpinModule;
+import dev.bimbimbambam.client.module.ReachModule;
 import dev.bimbimbambam.client.module.FlickModule;
 import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
@@ -39,7 +39,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
         modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store), lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
-                new CritModule(settings, store), new SpinModule(settings, store));
+                new CritModule(settings, store), new ReachModule(settings, store));
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
