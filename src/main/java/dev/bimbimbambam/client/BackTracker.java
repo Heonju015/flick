@@ -76,6 +76,11 @@ public final class BackTracker {
         delaying = true;
     }
 
+    /** Player in combat (attacked within the timeout), delayed or not; null when none. */
+    public PlayerEntity target() {
+        return target;
+    }
+
     /** Target whose position is being delayed right now, or null. */
     public PlayerEntity delayedTarget() {
         return delaying ? target : null;

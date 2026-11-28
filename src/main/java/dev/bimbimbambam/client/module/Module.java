@@ -1,5 +1,6 @@
 package dev.bimbimbambam.client.module;
 
+import dev.bimbimbambam.client.KeySlot;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -17,6 +18,9 @@ public interface Module {
 
     /** Called from the GUI; implementations persist the change themselves. */
     void setEnabled(boolean enabled);
+
+    /** Key that toggles {@link #setEnabled} in game; may be unbound. */
+    KeySlot toggleKey();
 
     /** @param parent the screen to return to on Back / ESC */
     Screen createSettingsScreen(Screen parent);

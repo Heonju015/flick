@@ -104,6 +104,12 @@ public final class ClickGuiScreen extends BaseScreen {
 
         int tx = card.x() + 10;
         ctx.drawText(textRenderer, module.name(), tx, card.y() + 7, argb(lerpRgb(TEXT, ACCENT, onT), fade), false);
+        int key = module.toggleKey().get(root);
+        if (key != ModSettings.UNBOUND) {
+            Text keyText = Text.literal("[").append(keyName(key)).append("]");
+            ctx.drawText(textRenderer, keyText, tx + textRenderer.getWidth(module.name()) + 5, card.y() + 7,
+                    argb(SUBTEXT, 0.9f * fade), false);
+        }
         ctx.drawText(textRenderer, module.description(), tx, card.y() + 19, argb(SUBTEXT, 0.85f * fade), false);
 
         // Right side: settings chevron, then ON/OFF pill.

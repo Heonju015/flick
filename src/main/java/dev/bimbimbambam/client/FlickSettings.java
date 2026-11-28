@@ -11,6 +11,8 @@ public final class FlickSettings {
     public HitMode mode = HitMode.WEB;
     public int dragHitKey = GLFW.GLFW_KEY_R;
     public int toggleModeKey = GLFW.GLFW_KEY_G;
+    /** Turns the whole module on/off in game. Unbound by default. */
+    public int moduleKey = ModSettings.UNBOUND;
     /** Cube radius around the target searched for cobwebs. 10 → 21³ = 9261 lookups, once per hit. */
     public int webSearchRadius = 6;
 

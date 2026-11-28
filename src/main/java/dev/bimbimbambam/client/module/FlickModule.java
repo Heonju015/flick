@@ -3,6 +3,7 @@ package dev.bimbimbambam.client.module;
 import dev.bimbimbambam.client.DragHitController;
 import dev.bimbimbambam.client.FlickSettings;
 import dev.bimbimbambam.client.KeyEdge;
+import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.SettingsStore;
 import dev.bimbimbambam.client.ui.FlickSettingsScreen;
@@ -48,6 +49,11 @@ public final class FlickModule implements Module {
     public void setEnabled(boolean enabled) {
         settings().enabled = enabled;
         store.save(root);
+    }
+
+    @Override
+    public KeySlot toggleKey() {
+        return KeySlot.FLICK_TOGGLE;
     }
 
     @Override

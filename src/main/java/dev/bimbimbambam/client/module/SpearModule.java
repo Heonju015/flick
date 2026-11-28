@@ -2,6 +2,7 @@ package dev.bimbimbambam.client.module;
 
 import java.util.function.BooleanSupplier;
 
+import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.SettingsStore;
 import dev.bimbimbambam.client.SpearSettings;
@@ -63,6 +64,11 @@ public final class SpearModule implements Module {
     public void setEnabled(boolean enabled) {
         settings().enabled = enabled;
         store.save(root);
+    }
+
+    @Override
+    public KeySlot toggleKey() {
+        return KeySlot.SPEAR_TOGGLE;
     }
 
     @Override

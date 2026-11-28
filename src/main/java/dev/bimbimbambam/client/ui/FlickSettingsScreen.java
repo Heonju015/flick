@@ -15,11 +15,11 @@ import net.minecraft.text.Text;
 
 /** Settings of the Flick module, opened by right-clicking its card. */
 public final class FlickSettingsScreen extends BaseScreen {
-    private static final int ROWS = 5;
+    private static final int ROWS = 6;
 
     private float knobT;
-    private Rect rowEnabled, rowMode, rowDrag, rowToggle, rowRadius;
-    private Rect switchRect, segWeb, segPull, dragKeyBox, toggleKeyBox, minusRect, plusRect, barRect;
+    private Rect rowEnabled, rowMode, rowDrag, rowToggle, rowRadius, rowModuleKey;
+    private Rect switchRect, segWeb, segPull, dragKeyBox, toggleKeyBox, minusRect, plusRect, barRect, moduleKeyBox;
 
     public FlickSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
         super(Text.translatable("bimbimbambam.module.flick"), parent, root, store);
@@ -59,6 +59,10 @@ public final class FlickSettingsScreen extends BaseScreen {
         plusRect = controlAt(rowRadius, 16, 16);
         barRect = new Rect(plusRect.x() - 4 - 70, plusRect.y(), 70, 16);
         minusRect = new Rect(barRect.x() - 4 - 16, plusRect.y(), 16, 16);
+        y += ROW_H;
+
+        rowModuleKey = rowAt(y);
+        moduleKeyBox = controlAt(rowModuleKey, 90, 16);
     }
 
     @Override
@@ -90,6 +94,8 @@ public final class FlickSettingsScreen extends BaseScreen {
             listen(KeySlot.FLICK_DRAG_HIT);
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.FLICK_TOGGLE_MODE);
+        } else if (moduleKeyBox.contains(mx, my)) {
+            listen(KeySlot.FLICK_TOGGLE);
         } else if (minusRect.contains(mx, my)) {
             stepRadius(-1);
         } else if (plusRect.contains(mx, my)) {
@@ -133,6 +139,7 @@ public final class FlickSettingsScreen extends BaseScreen {
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.FLICK_TOGGLE_MODE);
 
         drawRadiusRow(ctx, fade, mx, my);
+        drawKeyRow(ctx, fade, mx, my, rowModuleKey, moduleKeyBox, KeySlot.FLICK_TOGGLE);
     }
 
     private void drawSegment(DrawContext ctx, float fade, int mx, int my, Rect r, String key, boolean selected) {

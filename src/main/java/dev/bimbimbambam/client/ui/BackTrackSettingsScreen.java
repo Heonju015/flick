@@ -4,33 +4,34 @@ import static dev.bimbimbambam.client.ui.Ui.*;
 
 import org.lwjgl.glfw.GLFW;
 
-import dev.bimbimbambam.client.LagSettings;
+import dev.bimbimbambam.client.BackTrackSettings;
+import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.SettingsStore;
-import dev.bimbimbambam.client.module.LagModule;
+import dev.bimbimbambam.client.module.BackTrackModule;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-/** BackTrack settings, opened from the Lag screen. Active only while the Lag module is enabled. */
+/** Settings of the BackTrack module, opened by right-clicking its card. */
 public final class BackTrackSettingsScreen extends BaseScreen {
-    private static final int ROWS = 5;
+    private static final int ROWS = 6;
     private static final int SWATCH = 12;
     private static final int SWATCH_GAP = 3;
 
     private float knobT, renderKnobT;
-    private Rect rowEnabled, rowLatency, rowRender, rowColor, rowStatus;
-    private Rect switchRect, renderSwitch, minusRect, plusRect, barRect;
-    private final Rect[] swatches = new Rect[LagSettings.COLOR_PRESETS.length];
+    private Rect rowEnabled, rowLatency, rowRender, rowColor, rowToggle, rowStatus;
+    private Rect switchRect, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox;
+    private final Rect[] swatches = new Rect[BackTrackSettings.COLOR_PRESETS.length];
 
     public BackTrackSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
-        super(Text.translatable("bimbimbambam.gui.backtrack"), parent, root, store);
-        this.knobT = lag().backtrack ? 1f : 0f;
-        this.renderKnobT = lag().renderServerPos ? 1f : 0f;
+        super(Text.translatable("bimbimbambam.module.backtrack"), parent, root, store);
+        this.knobT = bt().enabled ? 1f : 0f;
+        this.renderKnobT = bt().renderServerPos ? 1f : 0f;
     }
 
-    private LagSettings lag() {
-        return root.lag;
+    private BackTrackSettings bt() {
+        return root.backtrack;
     }
 
     @Override
@@ -63,6 +64,10 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         }
         y += ROW_H;
 
+        rowToggle = rowAt(y);
+        toggleKeyBox = controlAt(rowToggle, 90, 16);
+        y += ROW_H;
+
         rowStatus = rowAt(y);
     }
 
@@ -73,7 +78,7 @@ public final class BackTrackSettingsScreen extends BaseScreen {
 
     @Override
     protected Text badge() {
-        return Text.translatable("bimbimbambam.gui.lag.delay.value", lag().backtrackLatencyMs);
+        return Text.translatable("bimbimbambam.gui.lag.delay.value", bt().latencyMs);
     }
 
     @Override
@@ -86,26 +91,23 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
 
         if (rowEnabled.contains(mx, my)) {
-            lag().backtrack = !lag().backtrack;
-            if (lag().backtrack && lag().freezePlayers) {
-                // Freezing every player would hide the delayed target; the two don't combine.
-                lag().freezePlayers = false;
-                showNotice(Text.translatable("bimbimbambam.gui.backtrack.notice.freeze_off"));
-            }
+            bt().enabled = !bt().enabled;
         } else if (minusRect.contains(mx, my)) {
             stepLatency(-1);
         } else if (plusRect.contains(mx, my)) {
             stepLatency(1);
         } else if (barRect.contains(mx, my)) {
             double t = (mx - barRect.x()) / (double) barRect.w();
-            int span = LagSettings.MAX_BACKTRACK_MS - LagSettings.MIN_BACKTRACK_MS;
-            lag().backtrackLatencyMs = LagSettings.clampBacktrack(LagSettings.MIN_BACKTRACK_MS + (int) Math.round(t * span));
+            int span = BackTrackSettings.MAX_LATENCY_MS - BackTrackSettings.MIN_LATENCY_MS;
+            bt().latencyMs = BackTrackSettings.clampLatency(BackTrackSettings.MIN_LATENCY_MS + (int) Math.round(t * span));
+        } else if (toggleKeyBox.contains(mx, my)) {
+            listen(KeySlot.BACKTRACK_TOGGLE);
         } else if (rowRender.contains(mx, my)) {
-            lag().renderServerPos = !lag().renderServerPos;
+            bt().renderServerPos = !bt().renderServerPos;
         } else {
             for (int i = 0; i < swatches.length; i++) {
                 if (swatches[i].contains(mx, my)) {
-                    lag().serverPosColor = LagSettings.COLOR_PRESETS[i];
+                    bt().serverPosColor = BackTrackSettings.COLOR_PRESETS[i];
                     return true;
                 }
             }
@@ -122,22 +124,22 @@ public final class BackTrackSettingsScreen extends BaseScreen {
     }
 
     private void stepLatency(int steps) {
-        lag().backtrackLatencyMs = LagSettings.clampBacktrack(lag().backtrackLatencyMs + steps * LagSettings.DELAY_STEP_MS);
+        bt().latencyMs = BackTrackSettings.clampLatency(bt().latencyMs + steps * BackTrackSettings.LATENCY_STEP_MS);
     }
 
     @Override
     protected void drawContent(DrawContext ctx, float fade, int mx, int my, float dtMs) {
-        knobT = approach(knobT, lag().backtrack ? 1f : 0f, dtMs);
-        renderKnobT = approach(renderKnobT, lag().renderServerPos ? 1f : 0f, dtMs);
+        knobT = approach(knobT, bt().enabled ? 1f : 0f, dtMs);
+        renderKnobT = approach(renderKnobT, bt().renderServerPos ? 1f : 0f, dtMs);
 
         drawRowBase(ctx, fade, mx, my, rowEnabled, "bimbimbambam.gui.enabled", "bimbimbambam.gui.backtrack.enabled.desc");
         drawSwitch(ctx, fade, switchRect, knobT);
 
         drawRowBase(ctx, fade, mx, my, rowLatency, "bimbimbambam.gui.backtrack.latency", "bimbimbambam.gui.backtrack.latency.desc");
-        int latency = lag().backtrackLatencyMs;
-        drawStepper(ctx, fade, mx, my, minusRect, "-", latency > LagSettings.MIN_BACKTRACK_MS);
-        drawStepper(ctx, fade, mx, my, plusRect, "+", latency < LagSettings.MAX_BACKTRACK_MS);
-        float t = (latency - LagSettings.MIN_BACKTRACK_MS) / (float) (LagSettings.MAX_BACKTRACK_MS - LagSettings.MIN_BACKTRACK_MS);
+        int latency = bt().latencyMs;
+        drawStepper(ctx, fade, mx, my, minusRect, "-", latency > BackTrackSettings.MIN_LATENCY_MS);
+        drawStepper(ctx, fade, mx, my, plusRect, "+", latency < BackTrackSettings.MAX_LATENCY_MS);
+        float t = (latency - BackTrackSettings.MIN_LATENCY_MS) / (float) (BackTrackSettings.MAX_LATENCY_MS - BackTrackSettings.MIN_LATENCY_MS);
         drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.lag.delay.value", latency));
 
         drawRowBase(ctx, fade, mx, my, rowRender, "bimbimbambam.gui.backtrack.render", "bimbimbambam.gui.backtrack.render.desc");
@@ -146,13 +148,14 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         drawRowBase(ctx, fade, mx, my, rowColor, "bimbimbambam.gui.backtrack.color", "bimbimbambam.gui.backtrack.color.desc");
         for (int i = 0; i < swatches.length; i++) {
             Rect r = swatches[i];
-            boolean selected = lag().serverPosColor == LagSettings.COLOR_PRESETS[i];
+            boolean selected = bt().serverPosColor == BackTrackSettings.COLOR_PRESETS[i];
             if (selected || r.contains(mx, my)) {
                 roundRect(ctx, r.x() - 1, r.y() - 1, r.w() + 2, r.h() + 2, argb(TEXT, (selected ? 1f : 0.4f) * fade));
             }
-            roundRect(ctx, r, argb(LagSettings.COLOR_PRESETS[i], fade));
+            roundRect(ctx, r, argb(BackTrackSettings.COLOR_PRESETS[i], fade));
         }
 
+        drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.BACKTRACK_TOGGLE);
         drawStatusRow(ctx, fade);
     }
 
@@ -164,14 +167,11 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         if (client == null || client.player == null) {
             status = Text.translatable("bimbimbambam.gui.lag.status.no_world");
             color = SUBTEXT;
-        } else if (!lag().enabled) {
-            status = Text.translatable("bimbimbambam.gui.backtrack.status.module_off");
-            color = WARN;
-        } else if (!lag().backtrack) {
+        } else if (!bt().enabled) {
             status = Text.translatable("bimbimbambam.gui.backtrack.status.off");
             color = SUBTEXT;
         } else {
-            Text target = LagModule.backtrackTargetName();
+            Text target = BackTrackModule.delayedTargetName();
             status = target == null
                     ? Text.translatable("bimbimbambam.gui.backtrack.status.idle")
                     : Text.translatable("bimbimbambam.gui.backtrack.status.active", target);

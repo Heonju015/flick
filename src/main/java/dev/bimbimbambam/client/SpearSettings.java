@@ -21,6 +21,8 @@ public final class SpearSettings {
 
     public boolean enabled = true;
     public Priority priority = Priority.STRONGEST;
+    /** Turns the module on/off in game. Unbound by default. */
+    public int toggleKey = ModSettings.UNBOUND;
 
     void sanitize() {
         if (priority == null) priority = Priority.STRONGEST;

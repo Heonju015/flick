@@ -13,12 +13,12 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-/** Settings of the Lag module, opened by right-clicking its card. BackTrack has its own sub-screen. */
+/** Settings of the Lag module, opened by right-clicking its card. */
 public final class LagSettingsScreen extends BaseScreen {
-    private static final int ROWS = 7;
+    private static final int ROWS = 6;
 
     private float knobT, outgoingKnobT, freezeKnobT;
-    private Rect rowEnabled, rowOutgoing, rowDelay, rowFreeze, rowToggle, rowBacktrack, rowStatus;
+    private Rect rowEnabled, rowOutgoing, rowDelay, rowFreeze, rowToggle, rowStatus;
     private Rect switchRect, outgoingSwitch, freezeSwitch, minusRect, plusRect, barRect, toggleKeyBox;
 
     public LagSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
@@ -62,9 +62,6 @@ public final class LagSettingsScreen extends BaseScreen {
         toggleKeyBox = controlAt(rowToggle, 90, 16);
         y += ROW_H;
 
-        rowBacktrack = rowAt(y);
-        y += ROW_H;
-
         rowStatus = rowAt(y);
     }
 
@@ -102,14 +99,8 @@ public final class LagSettingsScreen extends BaseScreen {
             lag().delayMs = LagSettings.clampDelay(LagSettings.MIN_DELAY_MS + (int) Math.round(t * span));
         } else if (rowFreeze.contains(mx, my)) {
             lag().freezePlayers = !lag().freezePlayers;
-            if (lag().freezePlayers && lag().backtrack) {
-                lag().backtrack = false;
-                showNotice(Text.translatable("bimbimbambam.gui.lag.notice.backtrack_off"));
-            }
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.LAG_TOGGLE);
-        } else if (rowBacktrack.contains(mx, my)) {
-            open(new BackTrackSettingsScreen(this, root, store));
         } else {
             return false;
         }
@@ -145,7 +136,6 @@ public final class LagSettingsScreen extends BaseScreen {
         drawSwitch(ctx, fade, freezeSwitch, freezeKnobT);
 
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.LAG_TOGGLE);
-        drawBacktrackRow(ctx, fade, mx, my);
         drawStatusRow(ctx, fade);
     }
 
@@ -156,19 +146,6 @@ public final class LagSettingsScreen extends BaseScreen {
         drawStepper(ctx, fade, mx, my, plusRect, "+", delay < LagSettings.MAX_DELAY_MS);
         float t = (delay - LagSettings.MIN_DELAY_MS) / (float) (LagSettings.MAX_DELAY_MS - LagSettings.MIN_DELAY_MS);
         drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.lag.delay.value", delay));
-    }
-
-    /** Navigation row: current BackTrack state and a chevron into its screen. */
-    private void drawBacktrackRow(DrawContext ctx, float fade, int mx, int my) {
-        drawRowBase(ctx, fade, mx, my, rowBacktrack, "bimbimbambam.gui.backtrack", "bimbimbambam.gui.backtrack.row.desc");
-        boolean hover = rowBacktrack.contains(mx, my);
-        String chevron = "›";
-        int right = px + PANEL_W - PAD;
-        int cw = textRenderer.getWidth(chevron);
-        ctx.drawText(textRenderer, chevron, right - cw, rowBacktrack.y() + 9, argb(hover ? ACCENT : SUBTEXT, fade), false);
-        Text state = Text.translatable(lag().backtrack ? "bimbimbambam.gui.on" : "bimbimbambam.gui.off");
-        ctx.drawText(textRenderer, state, right - cw - 6 - textRenderer.getWidth(state), rowBacktrack.y() + 9,
-                argb(lag().backtrack ? ACCENT : SUBTEXT, fade), false);
     }
 
     /** Live count of packets held and players frozen right now. */
@@ -183,7 +160,7 @@ public final class LagSettingsScreen extends BaseScreen {
         } else if (!lag().enabled) {
             status = Text.translatable("bimbimbambam.gui.lag.status.off");
             color = SUBTEXT;
-        } else if (lag().freezePlayers && !lag().backtrack) {
+        } else if (lag().freezePlayers) {
             status = Text.translatable("bimbimbambam.gui.lag.status.queued_frozen", LagModule.queuedCount(), LagModule.frozenCount());
             color = ACCENT;
         } else {

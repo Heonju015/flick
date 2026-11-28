@@ -6,15 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class LagSettingsTest {
+class LagBackTrackSettingsTest {
     @Test
     void defaults() {
         ModSettings s = new ModSettings().sanitize();
         assertFalse(s.lag.enabled);
         assertTrue(s.lag.freezePlayers);
         assertTrue(s.lag.delayOutgoing);
-        assertFalse(s.lag.backtrack);
-        assertEquals(300, s.lag.backtrackLatencyMs);
+        assertFalse(s.backtrack.enabled);
+        assertEquals(300, s.backtrack.latencyMs);
         assertEquals(200, s.lag.delayMs);
         assertEquals(ModSettings.UNBOUND, s.lag.toggleKey);
     }
@@ -44,13 +44,28 @@ class LagSettingsTest {
     @Test
     void backtrackSanitize() {
         ModSettings s = new ModSettings();
-        s.lag.backtrack = true;
-        s.lag.freezePlayers = true;      // can't combine: freeze yields
-        s.lag.backtrackLatencyMs = 5000;
-        s.lag.serverPosColor = 0xAB123456;
+        s.backtrack = null;
         s.sanitize();
-        assertFalse(s.lag.freezePlayers);
-        assertEquals(LagSettings.MAX_BACKTRACK_MS, s.lag.backtrackLatencyMs);
-        assertEquals(0x123456, s.lag.serverPosColor);
+        assertEquals(300, s.backtrack.latencyMs);
+
+        s.backtrack.latencyMs = 5000;
+        s.backtrack.serverPosColor = 0xAB123456;
+        s.sanitize();
+        assertEquals(BackTrackSettings.MAX_LATENCY_MS, s.backtrack.latencyMs);
+        assertEquals(0x123456, s.backtrack.serverPosColor);
+    }
+
+    @Test
+    void moduleKeysUnboundAndConflictFree() {
+        ModSettings s = new ModSettings().sanitize();
+        for (KeySlot slot : new KeySlot[] {KeySlot.FLICK_TOGGLE, KeySlot.SPEAR_TOGGLE, KeySlot.LAG_TOGGLE, KeySlot.BACKTRACK_TOGGLE}) {
+            assertEquals(ModSettings.UNBOUND, slot.get(s));
+        }
+        final int keyK = 75;
+        assertEquals(ModSettings.RebindResult.ASSIGNED, s.rebind(KeySlot.SPEAR_TOGGLE, keyK));
+        // Same key on another module swaps: Spear goes back to unbound.
+        assertEquals(ModSettings.RebindResult.SWAPPED, s.rebind(KeySlot.BACKTRACK_TOGGLE, keyK));
+        assertEquals(keyK, s.backtrack.toggleKey);
+        assertEquals(ModSettings.UNBOUND, s.spear.toggleKey);
     }
 }

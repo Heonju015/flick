@@ -16,6 +16,7 @@ public final class ModSettings {
     public FlickSettings flick = new FlickSettings();
     public SpearSettings spear = new SpearSettings();
     public LagSettings lag = new LagSettings();
+    public BackTrackSettings backtrack = new BackTrackSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -29,6 +30,8 @@ public final class ModSettings {
         spear.sanitize();
         if (lag == null) lag = new LagSettings();
         lag.sanitize();
+        if (backtrack == null) backtrack = new BackTrackSettings();
+        backtrack.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

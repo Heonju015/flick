@@ -4,6 +4,7 @@ import static dev.bimbimbambam.client.ui.Ui.*;
 
 import org.lwjgl.glfw.GLFW;
 
+import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.SettingsStore;
 import dev.bimbimbambam.client.SpearSettings;
@@ -16,11 +17,11 @@ import net.minecraft.text.Text;
 
 /** Settings of the Spear module, opened by right-clicking its card. */
 public final class SpearSettingsScreen extends BaseScreen {
-    private static final int ROWS = 3;
+    private static final int ROWS = 4;
 
     private float knobT;
-    private Rect rowEnabled, rowPriority, rowPreview;
-    private Rect switchRect, segStrongest, segFirst;
+    private Rect rowEnabled, rowPriority, rowPreview, rowToggle;
+    private Rect switchRect, segStrongest, segFirst, toggleKeyBox;
 
     public SpearSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
         super(Text.translatable("bimbimbambam.module.spear"), parent, root, store);
@@ -45,7 +46,10 @@ public final class SpearSettingsScreen extends BaseScreen {
         segFirst = controlAt(rowPriority, 62, 16);
         segStrongest = new Rect(segFirst.x() - 62, segFirst.y(), 62, 16);
 
-        rowPreview = rowAt(top + 2 * ROW_H);
+        rowToggle = rowAt(top + 2 * ROW_H);
+        toggleKeyBox = controlAt(rowToggle, 90, 16);
+
+        rowPreview = rowAt(top + 3 * ROW_H);
     }
 
     @Override
@@ -67,6 +71,8 @@ public final class SpearSettingsScreen extends BaseScreen {
             spear().priority = Priority.STRONGEST;
         } else if (segFirst.contains(mx, my)) {
             spear().priority = Priority.FIRST_SLOT;
+        } else if (toggleKeyBox.contains(mx, my)) {
+            listen(KeySlot.SPEAR_TOGGLE);
         } else {
             return false;
         }
@@ -86,6 +92,7 @@ public final class SpearSettingsScreen extends BaseScreen {
         drawSegment(ctx, fade, mx, my, segStrongest, Priority.STRONGEST);
         drawSegment(ctx, fade, mx, my, segFirst, Priority.FIRST_SLOT);
 
+        drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.SPEAR_TOGGLE);
         drawPreviewRow(ctx, fade);
     }
 
