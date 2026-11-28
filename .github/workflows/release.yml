@@ -1,9 +1,12 @@
 name: Release
 
-# On every push, builds the mod and publishes a GitHub Release tagged
-# v<mod_version> (from gradle.properties) with the jar attached.
-# If that release already exists, the run builds and stops: bump
-# mod_version to publish a new one.
+# Every push publishes a GitHub Release with the built jar attached.
+#
+# Version: mod_version from gradle.properties. If a release for that version
+# already exists (someone pushed without bumping it), the next patch number
+# after the newest existing release is used instead, so a push never goes
+# unreleased. The override is passed to Gradle, so the jar carries the same
+# version as the tag; gradle.properties itself is not rewritten.
 on:
   push:
     branches: ['**']
@@ -12,42 +15,58 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Read version
+      - name: Pick version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           v=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          echo "tag=v$v" >> "$GITHUB_OUTPUT"
-          echo "jar=build/libs/bimbimbambam-$v.jar" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            latest=$(gh release list --limit 100 --json tagName --jq '.[].tagName' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -1)
+            IFS=. read -r major minor patch <<< "$latest"
+            next="$major.$minor.$((patch + 1))"
+            echo "v$v already released; publishing as v$next (bump mod_version in gradle.properties to match)."
+            v=$next
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Build and test
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew build --no-daemon -Pmod_version=${{ steps.version.outputs.version }}
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-          JAR: ${{ steps.version.outputs.jar }}
+          VERSION: ${{ steps.version.outputs.version }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; bump mod_version in gradle.properties to publish a new one."
-            exit 0
-          fi
-          gh release create "$TAG" "$JAR" \
+          {
+            echo "Fabric 1.21.11 client mod. Requires Fabric Loader 0.20.1+ and Fabric API for 1.21.11."
+            echo "Put the jar in your mods folder. Menu key: P (default)."
+            echo
+            echo "### Changes"
+            echo "${COMMIT_MSG:-manual run}" | sed '/^Co-Authored-By:/d; /^Claude-Session:/d'
+          } > notes.md
+          gh release create "v$VERSION" "build/libs/bimbimbambam-$VERSION.jar" \
             --target "$GITHUB_SHA" \
-            --title "bimbimbambam $TAG" \
-            --notes "Fabric 1.21.11 client mod. Requires Fabric Loader 0.20.1+ and Fabric API for 1.21.11. Put the jar in your mods folder. Menu key: P (default).
-
-          Commit: $GITHUB_SHA"
+            --title "bimbimbambam v$VERSION" \
+            --notes-file notes.md
