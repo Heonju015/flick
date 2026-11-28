@@ -11,6 +11,8 @@ public final class LagSettings {
     public boolean enabled = false;
     /** How long each outgoing packet is held before it is sent. */
     public int delayMs = 200;
+    /** While enabled, other players are pinned in place on this client (visual + hitbox only). */
+    public boolean freezePlayers = true;
     /** Toggles {@link #enabled} in game. Unbound by default; the GUI card toggles too. */
     public int toggleKey = ModSettings.UNBOUND;
 

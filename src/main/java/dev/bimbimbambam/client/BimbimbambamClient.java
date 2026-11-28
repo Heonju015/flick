@@ -30,6 +30,9 @@ public final class BimbimbambamClient implements ClientModInitializer {
         modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store),
                 new LagModule(settings, store));
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            for (Module module : modules) module.onEndTick(client);
+        });
     }
 
     private void onStartTick(MinecraftClient client) {

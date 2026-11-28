@@ -27,6 +27,10 @@ public interface Module {
      */
     void onTick(MinecraftClient client, boolean inGame);
 
+    /** Runs at the end of every client tick, after entities have ticked. */
+    default void onEndTick(MinecraftClient client) {
+    }
+
     /** Abort anything in flight; called when the GUI opens. */
     void cancel(MinecraftClient client);
 }

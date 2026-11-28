@@ -4,6 +4,7 @@ import dev.bimbimbambam.client.KeyEdge;
 import dev.bimbimbambam.client.LagSettings;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.PacketDelayQueue;
+import dev.bimbimbambam.client.PlayerFreezer;
 import dev.bimbimbambam.client.SettingsStore;
 import dev.bimbimbambam.client.ui.LagSettingsScreen;
 import io.netty.channel.ChannelFutureListener;
@@ -32,6 +33,12 @@ import net.minecraft.text.Text;
  * the queue and its connection are guarded by {@link #lock}. Releases happen while holding the
  * lock so a packet sent concurrently can't overtake queued ones.
  *
+ * Freeze: with {@link LagSettings#freezePlayers} on, other players are also pinned in place on
+ * this client while Lag is enabled ({@link PlayerFreezer}). Hitting the frozen image sends a
+ * normal attack for that entity, but the server checks reach against its own, current
+ * positions: the hit only lands if the real player is within reach of where the server
+ * thinks you are (your delayed position).
+ *
  * Timing: queued packets are released at the start of each client tick and whenever a new
  * packet is sent, so the effective delay is the setting rounded up to the next release point
  * (at most one tick, 50 ms, late).
@@ -50,6 +57,8 @@ public final class LagModule implements Module {
     private final ModSettings root;
     private final SettingsStore store;
     private final KeyEdge toggleEdge = new KeyEdge();
+    /** Main thread only. */
+    private final PlayerFreezer freezer = new PlayerFreezer();
 
     private final Object lock = new Object();
     private final PacketDelayQueue<Queued> queue = new PacketDelayQueue<>(MAX_QUEUED);
@@ -120,6 +129,17 @@ public final class LagModule implements Module {
             if (!settings().enabled) releaseAll();
             else releaseDue(System.nanoTime());
         }
+    }
+
+    @Override
+    public void onEndTick(MinecraftClient client) {
+        freezer.update(client, settings().enabled && settings().freezePlayers);
+    }
+
+    /** Players currently pinned. For the settings screen; main thread only. */
+    public static int frozenCount() {
+        LagModule module = instance;
+        return module == null ? 0 : module.freezer.frozenCount();
     }
 
     @Override

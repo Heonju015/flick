@@ -2,6 +2,7 @@ package dev.bimbimbambam.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +11,7 @@ class LagSettingsTest {
     void defaults() {
         ModSettings s = new ModSettings().sanitize();
         assertFalse(s.lag.enabled);
+        assertTrue(s.lag.freezePlayers);
         assertEquals(200, s.lag.delayMs);
         assertEquals(ModSettings.UNBOUND, s.lag.toggleKey);
     }

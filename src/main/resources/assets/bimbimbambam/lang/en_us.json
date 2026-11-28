@@ -48,7 +48,7 @@
   "bimbimbambam.gui.spear.preview.none": "No spear in hotbar",
   "bimbimbambam.gui.spear.preview.no_world": "Shown once in a world",
   "bimbimbambam.module.lag": "Lag",
-  "bimbimbambam.module.lag.desc": "Delays packets sent to the server",
+  "bimbimbambam.module.lag.desc": "Delay packets · freeze players",
   "bimbimbambam.gui.lag.subtitle": "Outgoing packet delay",
   "bimbimbambam.gui.lag.enabled.desc": "Hold every outgoing packet, then send in order",
   "bimbimbambam.gui.lag.delay": "Delay",
@@ -61,5 +61,8 @@
   "bimbimbambam.gui.lag.status.off": "Off · sending normally",
   "bimbimbambam.gui.lag.status.no_world": "Shown once in a world",
   "bimbimbambam.msg.lag_on": "Lag ON · %s ms",
-  "bimbimbambam.msg.lag_off": "Lag OFF"
+  "bimbimbambam.msg.lag_off": "Lag OFF",
+  "bimbimbambam.gui.lag.freeze": "Freeze players",
+  "bimbimbambam.gui.lag.freeze.desc": "Others stand still on your screen (hitbox too)",
+  "bimbimbambam.gui.lag.status.queued_frozen": "%s queued · %s frozen"
 }
