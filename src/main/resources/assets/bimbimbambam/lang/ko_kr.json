@@ -98,5 +98,17 @@
   "bimbimbambam.gui.knockback.note.desc": "폭발·낚싯대 넉백은 그대로",
   "bimbimbambam.gui.lag.freeze_target": "때린 상대도 멈춤",
   "bimbimbambam.gui.lag.freeze_target.desc": "때린 상대도 멈춰 보임 (내 화면만)",
-  "bimbimbambam.gui.lag.delay.infinite": "∞"
+  "bimbimbambam.gui.lag.delay.infinite": "∞",
+  "bimbimbambam.gui.lag.blink.open": "Blink ›",
+  "bimbimbambam.gui.lag.blink.title": "FakeLag · Blink",
+  "bimbimbambam.gui.lag.blink.subtitle": "잡아둘 패킷과 보내는 시점",
+  "bimbimbambam.gui.lag.type": "패킷 종류",
+  "bimbimbambam.gui.lag.type.desc": "이동만: 공격·클릭·채팅은 바로 전송",
+  "bimbimbambam.gui.lag.type.all": "전체",
+  "bimbimbambam.gui.lag.type.movement": "이동만",
+  "bimbimbambam.gui.lag.auto_send": "자동 전송",
+  "bimbimbambam.gui.lag.auto_send.desc": "이만큼 쌓이면 한 번에 모두 전송",
+  "bimbimbambam.gui.lag.auto_send.value": "%s개",
+  "bimbimbambam.gui.lag.server_pos": "서버 위치 표시",
+  "bimbimbambam.gui.lag.server_pos.desc": "서버가 마지막으로 본 내 위치에 박스"
 }

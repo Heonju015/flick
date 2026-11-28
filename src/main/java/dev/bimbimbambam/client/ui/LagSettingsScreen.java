@@ -24,7 +24,7 @@ public final class LagSettingsScreen extends BaseScreen {
     private float knobT, outgoingKnobT, freezeKnobT, attackKnobT, targetKnobT;
     private Rect rowEnabled, rowMode, rowOutgoing, rowDelay, rowOffset, rowAttack, rowFreeze, rowTarget, rowToggle, rowStatus;
     private Rect switchRect, outgoingSwitch, attackSwitch, freezeSwitch, minusRect, plusRect, barRect, toggleKeyBox;
-    private Rect offMinus, offPlus, offBar, targetSwitch;
+    private Rect offMinus, offPlus, offBar, targetSwitch, blinkButton;
     private final Rect[] modeSegs = new Rect[FakeLagMode.values().length];
 
     public LagSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
@@ -92,6 +92,7 @@ public final class LagSettingsScreen extends BaseScreen {
         y += ROW_H;
 
         rowStatus = rowAt(y);
+        blinkButton = controlAt(rowStatus, 56, 16);
     }
 
     @Override
@@ -145,6 +146,8 @@ public final class LagSettingsScreen extends BaseScreen {
             lag().freezeTarget = !lag().freezeTarget;
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.LAG_TOGGLE);
+        } else if (blinkButton.contains(mx, my)) {
+            open(new LagBlinkSettingsScreen(this, root, store));
         } else {
             for (int i = 0; i < modeSegs.length; i++) {
                 if (modeSegs[i].contains(mx, my)) {
@@ -218,6 +221,15 @@ public final class LagSettingsScreen extends BaseScreen {
 
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.LAG_TOGGLE);
         drawStatusRow(ctx, fade);
+        drawBlinkButton(ctx, fade, mx, my);
+    }
+
+    private void drawBlinkButton(DrawContext ctx, float fade, int mx, int my) {
+        boolean hover = blinkButton.contains(mx, my);
+        roundRect(ctx, blinkButton, argb(hover ? ACCENT : SURFACE, (hover ? 1f : 0.08f) * fade));
+        Text label = Text.translatable("bimbimbambam.gui.lag.blink.open");
+        ctx.drawText(textRenderer, label, blinkButton.x() + (blinkButton.w() - textRenderer.getWidth(label)) / 2,
+                blinkButton.y() + 4, hover ? argb(ON_ACCENT, fade) : argb(TEXT, fade), false);
     }
 
     private void drawDelayRow(DrawContext ctx, float fade, int mx, int my) {

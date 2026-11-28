@@ -98,5 +98,17 @@
   "bimbimbambam.gui.knockback.note.desc": "Explosions and rods still push you",
   "bimbimbambam.gui.lag.freeze_target": "Freeze hit target",
   "bimbimbambam.gui.lag.freeze_target.desc": "Player you hit stands still too (your screen only)",
-  "bimbimbambam.gui.lag.delay.infinite": "∞"
+  "bimbimbambam.gui.lag.delay.infinite": "∞",
+  "bimbimbambam.gui.lag.blink.open": "Blink ›",
+  "bimbimbambam.gui.lag.blink.title": "FakeLag · Blink",
+  "bimbimbambam.gui.lag.blink.subtitle": "Which packets are held and when they go",
+  "bimbimbambam.gui.lag.type": "Packet type",
+  "bimbimbambam.gui.lag.type.desc": "Movement: hits, clicks, chat go instantly",
+  "bimbimbambam.gui.lag.type.all": "All",
+  "bimbimbambam.gui.lag.type.movement": "Movement",
+  "bimbimbambam.gui.lag.auto_send": "Auto send",
+  "bimbimbambam.gui.lag.auto_send.desc": "Send everything once this many are held",
+  "bimbimbambam.gui.lag.auto_send.value": "%s packets",
+  "bimbimbambam.gui.lag.server_pos": "Show server position",
+  "bimbimbambam.gui.lag.server_pos.desc": "Box where the server last saw you"
 }

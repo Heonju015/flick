@@ -89,4 +89,18 @@ class LagBackTrackTest {
         assertNotNull(missing.lag);
         assertNotNull(missing.backtrack);
     }
+
+    @Test
+    void autoSendThresholdClampsToSteps() {
+        assertEquals(0, LagSettings.clampAutoSend(-5));
+        assertEquals(0, LagSettings.clampAutoSend(4));
+        assertEquals(10, LagSettings.clampAutoSend(6));
+        assertEquals(LagSettings.MAX_AUTO_SEND, LagSettings.clampAutoSend(99999));
+        LagSettings s = new LagSettings();
+        s.autoSendThreshold = 1234;
+        s.sanitize();
+        assertEquals(LagSettings.MAX_AUTO_SEND, s.autoSendThreshold);
+        assertFalse(s.movementOnly);
+        assertFalse(s.showServerPos);
+    }
 }

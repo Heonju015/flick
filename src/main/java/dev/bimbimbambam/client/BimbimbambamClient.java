@@ -40,6 +40,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(backTrack.serverPosRenderer()::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
+                new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);

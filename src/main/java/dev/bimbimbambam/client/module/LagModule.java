@@ -24,8 +24,10 @@ import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -195,6 +197,15 @@ public final class LagModule implements Module {
     public void cancel(MinecraftClient client) {
     }
 
+    /** Your hitbox at the last position the server received, while packets are held; else null. */
+    public Box serverPosBox() {
+        if (!settings().enabled || !settings().showServerPos) return null;
+        ClientPlayerEntity self = MinecraftClient.getInstance().player;
+        Vec3d pos = serverPos;
+        if (self == null || pos == null || queuedCount() == 0) return null;
+        return self.getDimensions(self.getPose()).getBoxAt(pos);
+    }
+
     public static int queuedCount() {
         LagModule module = instance;
         if (module == null) return 0;
@@ -249,6 +260,12 @@ public final class LagModule implements Module {
                 releaseAll();
                 return false;
             }
+            if (settings().movementOnly && !(packet instanceof PlayerMoveC2SPacket)) {
+                // The server ignores moves until it gets the teleport confirm, then expects moves from the
+                // new position; held pre-teleport moves after the confirm would rubber-band you.
+                if (packet instanceof TeleportConfirmC2SPacket) releaseAll();
+                return false;
+            }
             // Held keep-alive replies get you kicked for timing out (~15 s), so they skip an infinite hold.
             if (settings().infiniteDelay && packet instanceof KeepAliveC2SPacket) return false;
             long now = System.nanoTime();
@@ -262,6 +279,8 @@ public final class LagModule implements Module {
                 sendNow(connection, evicted);
                 connection.flush();
             }
+            int threshold = settings().autoSendThreshold;
+            if (threshold > 0 && queue.size() >= threshold) releaseAll();
             return true;
         }
     }
