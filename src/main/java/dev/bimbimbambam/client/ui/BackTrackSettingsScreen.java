@@ -171,6 +171,9 @@ public final class BackTrackSettingsScreen extends BaseScreen {
         } else if (!bt().enabled) {
             status = Text.translatable("bimbimbambam.gui.backtrack.status.off");
             color = SUBTEXT;
+        } else if (BackTrackModule.overriddenByFreeze()) {
+            status = Text.translatable("bimbimbambam.gui.backtrack.status.frozen");
+            color = WARN;
         } else {
             Text target = BackTrackModule.delayedTargetName();
             status = target == null

@@ -1,5 +1,7 @@
 package dev.bimbimbambam.client.module;
 
+import java.util.function.BooleanSupplier;
+
 import dev.bimbimbambam.client.BackTrackSettings;
 import dev.bimbimbambam.client.BackTracker;
 import dev.bimbimbambam.client.KeySlot;
@@ -18,7 +20,8 @@ import net.minecraft.util.math.Box;
 /**
  * BackTrack: the player you attack is shown (and its hitbox placed) at its server position from
  * {@link BackTrackSettings#latencyMs} ago while it moves away from you. See {@link BackTracker}.
- * Independent of the Lag module: no outgoing packets are delayed.
+ * Independent of the Lag module: no outgoing packets are delayed. When Lag is freezing players,
+ * the freeze wins and BackTrack stands down (the target stays frozen).
  *
  * Attacks are reported by {@code ClientPlayerInteractionManagerMixin}. Main thread only.
  */
@@ -29,10 +32,13 @@ public final class BackTrackModule implements Module {
     private final ModSettings root;
     private final SettingsStore store;
     private final BackTracker tracker = new BackTracker();
+    /** True while Lag freezes other players; BackTrack then leaves them alone. */
+    private final BooleanSupplier playersFrozen;
 
-    public BackTrackModule(ModSettings root, SettingsStore store) {
+    public BackTrackModule(ModSettings root, SettingsStore store, BooleanSupplier playersFrozen) {
         this.root = root;
         this.store = store;
+        this.playersFrozen = playersFrozen;
         instance = this;
     }
 
@@ -78,7 +84,17 @@ public final class BackTrackModule implements Module {
 
     @Override
     public void onEndTick(MinecraftClient client) {
-        tracker.update(client, settings().enabled, settings().latencyMs, Util.getMeasuringTimeMs());
+        tracker.update(client, active(), settings().latencyMs, Util.getMeasuringTimeMs());
+    }
+
+    private boolean active() {
+        return settings().enabled && !playersFrozen.getAsBoolean();
+    }
+
+    /** True when BackTrack is on but Lag's freeze is taking precedence. For the settings screen. */
+    public static boolean overriddenByFreeze() {
+        BackTrackModule module = instance;
+        return module != null && module.settings().enabled && module.playersFrozen.getAsBoolean();
     }
 
     @Override
@@ -92,18 +108,13 @@ public final class BackTrackModule implements Module {
     }
 
     private Box serverPosBox() {
-        return settings().enabled && settings().renderServerPos ? tracker.serverBox() : null;
-    }
-
-    /** Player currently in combat with BackTrack (delayed or not), or null. Lag's freeze skips it. */
-    public Entity combatTarget() {
-        return settings().enabled ? tracker.target() : null;
+        return active() && settings().renderServerPos ? tracker.serverBox() : null;
     }
 
     /** Called by the mixin when the local player attacks an entity. */
     public static void onAttack(Entity target) {
         BackTrackModule module = instance;
-        if (module != null && module.settings().enabled) module.tracker.onAttack(target, Util.getMeasuringTimeMs());
+        if (module != null && module.active()) module.tracker.onAttack(target, Util.getMeasuringTimeMs());
     }
 
     /** Name of the player whose position is delayed right now, or null. For the settings screen. */

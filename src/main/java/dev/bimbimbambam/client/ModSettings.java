@@ -19,6 +19,7 @@ public final class ModSettings {
     public SpearSettings spear = new SpearSettings();
     public LagSettings lag = new LagSettings();
     public BackTrackSettings backtrack = new BackTrackSettings();
+    public KnockbackSettings knockback = new KnockbackSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -34,6 +35,8 @@ public final class ModSettings {
         lag.sanitize();
         if (backtrack == null) backtrack = new BackTrackSettings();
         backtrack.sanitize();
+        if (knockback == null) knockback = new KnockbackSettings();
+        knockback.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

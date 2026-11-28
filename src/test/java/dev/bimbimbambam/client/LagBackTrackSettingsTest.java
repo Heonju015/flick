@@ -59,7 +59,7 @@ class LagBackTrackSettingsTest {
     @Test
     void moduleKeysUnboundAndConflictFree() {
         ModSettings s = new ModSettings().sanitize();
-        for (KeySlot slot : new KeySlot[] {KeySlot.FLICK_TOGGLE, KeySlot.SPEAR_TOGGLE, KeySlot.LAG_TOGGLE, KeySlot.BACKTRACK_TOGGLE}) {
+        for (KeySlot slot : new KeySlot[] {KeySlot.FLICK_TOGGLE, KeySlot.SPEAR_TOGGLE, KeySlot.LAG_TOGGLE, KeySlot.BACKTRACK_TOGGLE, KeySlot.KNOCKBACK_TOGGLE}) {
             assertEquals(ModSettings.UNBOUND, slot.get(s));
         }
         final int keyK = 75;

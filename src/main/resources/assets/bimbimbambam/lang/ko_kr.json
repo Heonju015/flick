@@ -83,5 +83,12 @@
   "bimbimbambam.gui.lag.attack": "공격 즉시 전송",
   "bimbimbambam.gui.lag.attack.desc": "잡아둔 패킷을 보낸 뒤 공격을 바로 전송",
   "bimbimbambam.gui.smooth_font": "부드러운 폰트",
-  "bimbimbambam.gui.smooth_font.desc": "픽셀 폰트 대신 Pretendard 사용"
+  "bimbimbambam.gui.smooth_font.desc": "픽셀 폰트 대신 Pretendard 사용",
+  "bimbimbambam.module.knockback": "Knockback",
+  "bimbimbambam.module.knockback.desc": "맞았을 때 넉백 0",
+  "bimbimbambam.gui.knockback.subtitle": "맞았을 때 밀려나지 않음",
+  "bimbimbambam.gui.knockback.enabled.desc": "맞아도 제자리에 있음",
+  "bimbimbambam.gui.knockback.note": "데미지는 그대로 들어감",
+  "bimbimbambam.gui.knockback.note.desc": "폭발·낚싯대 넉백은 그대로",
+  "bimbimbambam.gui.backtrack.status.frozen": "일시 정지 · Lag 상대 멈춤이 우선"
 }

@@ -22,7 +22,9 @@ public enum KeySlot {
     SPEAR_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.spear.toggleKey, (s, k) -> s.spear.toggleKey = k),
     BACKTRACK_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.backtrack.toggleKey, (s, k) -> s.backtrack.toggleKey = k);
+            s -> s.backtrack.toggleKey, (s, k) -> s.backtrack.toggleKey = k),
+    KNOCKBACK_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.knockback.toggleKey, (s, k) -> s.knockback.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;
