@@ -12,8 +12,6 @@ base {
 configurations {
     // Shaded into agentJar; kept off the mod's compile/runtime classpath to avoid an ASM clash.
     agentLibs
-    // launch4j core + its transitive deps (xstream etc.), resolved for the CLI exe bind.
-    launch4jCli
 }
 
 dependencies {
@@ -26,16 +24,8 @@ dependencies {
     compileOnly "org.ow2.asm:asm:${project.asm_version}"
     agentLibs "org.ow2.asm:asm:${project.asm_version}"
 
-    launch4jCli "net.sf.launch4j:launch4j:${project.launch4j_version}"
-
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-// Prints the launch4j CLI classpath (core + xstream + transitive deps) so the release
-// workflow can bind the exe without guessing dependency versions.
-tasks.register('launch4jClasspath') {
-    doLast { println 'LAUNCH4J_CP=' + configurations.launch4jCli.asPath }
 }
 
 processResources {
