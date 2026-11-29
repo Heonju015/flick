@@ -12,13 +12,14 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-/** Settings of the View Model module: first-person item offset / scale and swing speed. */
+/** Settings of the View Model module: per-hand first-person item offset / scale and swing speed. */
 public final class ViewModelSettingsScreen extends BaseScreen {
-    private static final int ROWS = 9;
+    private static final int ROWS = 10;
 
     private float knobT, positionT, swingT;
-    private Rect rowEnabled, rowPosition, rowOffX, rowOffY, rowOffZ, rowScale, rowSwing, rowTicks, rowToggle;
-    private Rect switchRect, positionSwitch, swingSwitch, toggleKeyBox;
+    private boolean editLeft;
+    private Rect rowEnabled, rowPosition, rowHand, rowOffX, rowOffY, rowOffZ, rowScale, rowSwing, rowTicks, rowToggle;
+    private Rect switchRect, positionSwitch, swingSwitch, toggleKeyBox, handRight, handLeft;
     private Rect xMinus, xBar, xPlus, yMinus, yBar, yPlus, zMinus, zBar, zPlus;
     private Rect sMinus, sBar, sPlus, tMinus, tBar, tPlus;
 
@@ -31,6 +32,10 @@ public final class ViewModelSettingsScreen extends BaseScreen {
 
     private ViewModelSettings vm() {
         return root.viewmodel;
+    }
+
+    private ViewModelSettings.HandOffset hand() {
+        return editLeft ? vm().left : vm().right;
     }
 
     @Override
@@ -51,6 +56,10 @@ public final class ViewModelSettingsScreen extends BaseScreen {
         int y = top;
         rowEnabled = rowAt(y); switchRect = controlAt(rowEnabled, 24, 12); y += ROW_H;
         rowPosition = rowAt(y); positionSwitch = controlAt(rowPosition, 24, 12); y += ROW_H;
+        rowHand = rowAt(y);
+        handRight = new Rect(px + PANEL_W - PAD - 2 * 44 - 4, rowHand.y() + (ROW_H - 16) / 2, 44, 16);
+        handLeft = new Rect(px + PANEL_W - PAD - 44, rowHand.y() + (ROW_H - 16) / 2, 44, 16);
+        y += ROW_H;
         Rect[] rx = stepperRow(y); rowOffX = rx[0]; xMinus = rx[1]; xBar = rx[2]; xPlus = rx[3]; y += ROW_H;
         Rect[] ry = stepperRow(y); rowOffY = ry[0]; yMinus = ry[1]; yBar = ry[2]; yPlus = ry[3]; y += ROW_H;
         Rect[] rz = stepperRow(y); rowOffZ = rz[0]; zMinus = rz[1]; zBar = rz[2]; zPlus = rz[3]; y += ROW_H;
@@ -74,19 +83,21 @@ public final class ViewModelSettingsScreen extends BaseScreen {
     protected boolean clickContent(double mx, double my, int button) {
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
         if (rowEnabled.contains(mx, my)) vm().enabled = !vm().enabled;
-        else if (rowPosition.contains(mx, my)) vm().position = !vm().position;
+        else if (rowPosition.contains(mx, my) && !rowHand.contains(mx, my)) vm().position = !vm().position;
+        else if (handRight.contains(mx, my)) editLeft = false;
+        else if (handLeft.contains(mx, my)) editLeft = true;
         else if (rowSwing.contains(mx, my)) vm().swing = !vm().swing;
-        else if (xMinus.contains(mx, my)) setOffX(vm().offX - ViewModelSettings.OFFSET_STEP);
-        else if (xPlus.contains(mx, my)) setOffX(vm().offX + ViewModelSettings.OFFSET_STEP);
+        else if (xMinus.contains(mx, my)) setOffX(hand().offX - ViewModelSettings.OFFSET_STEP);
+        else if (xPlus.contains(mx, my)) setOffX(hand().offX + ViewModelSettings.OFFSET_STEP);
         else if (xBar.contains(mx, my)) setOffX(offsetAt(xBar, mx));
-        else if (yMinus.contains(mx, my)) setOffY(vm().offY - ViewModelSettings.OFFSET_STEP);
-        else if (yPlus.contains(mx, my)) setOffY(vm().offY + ViewModelSettings.OFFSET_STEP);
+        else if (yMinus.contains(mx, my)) setOffY(hand().offY - ViewModelSettings.OFFSET_STEP);
+        else if (yPlus.contains(mx, my)) setOffY(hand().offY + ViewModelSettings.OFFSET_STEP);
         else if (yBar.contains(mx, my)) setOffY(offsetAt(yBar, mx));
-        else if (zMinus.contains(mx, my)) setOffZ(vm().offZ - ViewModelSettings.OFFSET_STEP);
-        else if (zPlus.contains(mx, my)) setOffZ(vm().offZ + ViewModelSettings.OFFSET_STEP);
+        else if (zMinus.contains(mx, my)) setOffZ(hand().offZ - ViewModelSettings.OFFSET_STEP);
+        else if (zPlus.contains(mx, my)) setOffZ(hand().offZ + ViewModelSettings.OFFSET_STEP);
         else if (zBar.contains(mx, my)) setOffZ(offsetAt(zBar, mx));
-        else if (sMinus.contains(mx, my)) setScale(vm().scale - ViewModelSettings.SCALE_STEP);
-        else if (sPlus.contains(mx, my)) setScale(vm().scale + ViewModelSettings.SCALE_STEP);
+        else if (sMinus.contains(mx, my)) setScale(hand().scale - ViewModelSettings.SCALE_STEP);
+        else if (sPlus.contains(mx, my)) setScale(hand().scale + ViewModelSettings.SCALE_STEP);
         else if (sBar.contains(mx, my)) setScale(scaleAt(sBar, mx));
         else if (tMinus.contains(mx, my)) setTicks(vm().swingTicks - 1);
         else if (tPlus.contains(mx, my)) setTicks(vm().swingTicks + 1);
@@ -99,10 +110,10 @@ public final class ViewModelSettingsScreen extends BaseScreen {
     @Override
     protected boolean scrollContent(double mx, double my, double vertical) {
         int d = vertical > 0 ? 1 : -1;
-        if (rowOffX.contains(mx, my)) setOffX(vm().offX + d * ViewModelSettings.OFFSET_STEP);
-        else if (rowOffY.contains(mx, my)) setOffY(vm().offY + d * ViewModelSettings.OFFSET_STEP);
-        else if (rowOffZ.contains(mx, my)) setOffZ(vm().offZ + d * ViewModelSettings.OFFSET_STEP);
-        else if (rowScale.contains(mx, my)) setScale(vm().scale + d * ViewModelSettings.SCALE_STEP);
+        if (rowOffX.contains(mx, my)) setOffX(hand().offX + d * ViewModelSettings.OFFSET_STEP);
+        else if (rowOffY.contains(mx, my)) setOffY(hand().offY + d * ViewModelSettings.OFFSET_STEP);
+        else if (rowOffZ.contains(mx, my)) setOffZ(hand().offZ + d * ViewModelSettings.OFFSET_STEP);
+        else if (rowScale.contains(mx, my)) setScale(hand().scale + d * ViewModelSettings.SCALE_STEP);
         else if (rowTicks.contains(mx, my)) setTicks(vm().swingTicks + d);
         else return false;
         return true;
@@ -126,10 +137,10 @@ public final class ViewModelSettingsScreen extends BaseScreen {
         return ViewModelSettings.MIN_SWING + (int) Math.round(t * span);
     }
 
-    private void setOffX(int v) { vm().offX = ViewModelSettings.clampOffset(v); }
-    private void setOffY(int v) { vm().offY = ViewModelSettings.clampOffset(v); }
-    private void setOffZ(int v) { vm().offZ = ViewModelSettings.clampOffset(v); }
-    private void setScale(int v) { vm().scale = ViewModelSettings.clampScale(v); }
+    private void setOffX(int v) { hand().offX = ViewModelSettings.clampOffset(v); }
+    private void setOffY(int v) { hand().offY = ViewModelSettings.clampOffset(v); }
+    private void setOffZ(int v) { hand().offZ = ViewModelSettings.clampOffset(v); }
+    private void setScale(int v) { hand().scale = ViewModelSettings.clampScale(v); }
     private void setTicks(int v) { vm().swingTicks = ViewModelSettings.clampSwing(v); }
 
     private static String offsetText(int v) {
@@ -145,6 +156,14 @@ public final class ViewModelSettingsScreen extends BaseScreen {
         drawValueBar(ctx, fade, bar, t, Text.literal(offsetText(value)));
     }
 
+    private void drawHandTab(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean selected) {
+        boolean hover = r.contains(mx, my);
+        roundRect(ctx, r, argb(selected ? ACCENT : SURFACE, (selected ? 0.5f : hover ? 0.12f : 0.06f) * fade));
+        int color = selected ? TEXT : SUBTEXT;
+        String s = Text.translatable(label).getString();
+        ctx.drawText(textRenderer, f(s), r.x() + (r.w() - width(textRenderer, s)) / 2, r.y() + 4, argb(color, fade), false);
+    }
+
     @Override
     protected void drawContent(DrawContext ctx, float fade, int mx, int my, float dtMs) {
         knobT = approach(knobT, vm().enabled ? 1f : 0f, dtMs);
@@ -157,12 +176,17 @@ public final class ViewModelSettingsScreen extends BaseScreen {
         drawRowBase(ctx, fade, mx, my, rowPosition, "bimbimbambam.gui.viewmodel.position", "bimbimbambam.gui.viewmodel.position.desc");
         drawSwitch(ctx, fade, positionSwitch, positionT);
 
-        drawOffsetRow(ctx, fade, mx, my, rowOffX, xMinus, xBar, xPlus, "bimbimbambam.gui.viewmodel.offx", "bimbimbambam.gui.viewmodel.offx.desc", vm().offX);
-        drawOffsetRow(ctx, fade, mx, my, rowOffY, yMinus, yBar, yPlus, "bimbimbambam.gui.viewmodel.offy", "bimbimbambam.gui.viewmodel.offy.desc", vm().offY);
-        drawOffsetRow(ctx, fade, mx, my, rowOffZ, zMinus, zBar, zPlus, "bimbimbambam.gui.viewmodel.offz", "bimbimbambam.gui.viewmodel.offz.desc", vm().offZ);
+        drawRowBase(ctx, fade, mx, my, rowHand, "bimbimbambam.gui.viewmodel.hand", "bimbimbambam.gui.viewmodel.hand.desc");
+        drawHandTab(ctx, fade, mx, my, handRight, "bimbimbambam.gui.viewmodel.hand.right", !editLeft);
+        drawHandTab(ctx, fade, mx, my, handLeft, "bimbimbambam.gui.viewmodel.hand.left", editLeft);
+
+        ViewModelSettings.HandOffset h = hand();
+        drawOffsetRow(ctx, fade, mx, my, rowOffX, xMinus, xBar, xPlus, "bimbimbambam.gui.viewmodel.offx", "bimbimbambam.gui.viewmodel.offx.desc", h.offX);
+        drawOffsetRow(ctx, fade, mx, my, rowOffY, yMinus, yBar, yPlus, "bimbimbambam.gui.viewmodel.offy", "bimbimbambam.gui.viewmodel.offy.desc", h.offY);
+        drawOffsetRow(ctx, fade, mx, my, rowOffZ, zMinus, zBar, zPlus, "bimbimbambam.gui.viewmodel.offz", "bimbimbambam.gui.viewmodel.offz.desc", h.offZ);
 
         drawRowBase(ctx, fade, mx, my, rowScale, "bimbimbambam.gui.viewmodel.scale", "bimbimbambam.gui.viewmodel.scale.desc");
-        int sc = vm().scale;
+        int sc = h.scale;
         drawStepper(ctx, fade, mx, my, sMinus, "-", sc > ViewModelSettings.MIN_SCALE);
         drawStepper(ctx, fade, mx, my, sPlus, "+", sc < ViewModelSettings.MAX_SCALE);
         float st = (sc - ViewModelSettings.MIN_SCALE) / (float) (ViewModelSettings.MAX_SCALE - ViewModelSettings.MIN_SCALE);

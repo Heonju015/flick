@@ -27,12 +27,16 @@ class ViewModelSettingsTest {
     }
 
     @Test
-    void sanitizeRepairsBadValues() {
+    void sanitizeRepairsEachHandIndependently() {
         ViewModelSettings s = new ViewModelSettings();
-        s.offX = 9999; s.scale = 9999; s.swingTicks = 99;
+        s.right.offX = 9999;
+        s.left.scale = -3;
+        s.swingTicks = 99;
         s.sanitize();
-        assertEquals(100, s.offX);
-        assertEquals(ViewModelSettings.MAX_SCALE, s.scale);
+        assertEquals(100, s.right.offX);
+        assertEquals(ViewModelSettings.MIN_SCALE, s.left.scale);
+        assertEquals(0, s.left.offX);           // untouched hand stays default
+        assertEquals(100, s.right.scale);        // default scale preserved
         assertEquals(ViewModelSettings.MAX_SWING, s.swingTicks);
     }
 }

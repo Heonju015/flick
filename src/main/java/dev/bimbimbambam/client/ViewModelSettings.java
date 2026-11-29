@@ -1,9 +1,10 @@
 package dev.bimbimbambam.client;
 
 /**
- * View Model: first-person held-item offset and scale, plus a fixed swing speed. Nested under
- * "viewmodel" in the config file. Offsets are stored in hundredths of a block and scale in percent so
- * the integer stepper/slider widgets can edit them directly.
+ * View Model: per-hand first-person item offset and scale, plus a fixed swing speed. Nested under
+ * "viewmodel". Offsets are hundredths of a block, scale is percent, so the integer slider widgets edit
+ * them directly. The right and left hand keep independent {@link HandOffset}s so each can be tuned on its
+ * own (the hand shown on each side follows the player's main-hand option).
  */
 public final class ViewModelSettings {
     public static final int MIN_OFFSET = -100; // -1.00 block
@@ -16,23 +17,36 @@ public final class ViewModelSettings {
     public static final int MIN_SWING = 1;
     public static final int MAX_SWING = 12;
 
+    /** Offset and scale for one hand. */
+    public static final class HandOffset {
+        public int offX;
+        public int offY;
+        public int offZ;
+        public int scale = 100;
+
+        void sanitize() {
+            offX = clampOffset(offX);
+            offY = clampOffset(offY);
+            offZ = clampOffset(offZ);
+            scale = clampScale(scale);
+        }
+    }
+
     public boolean enabled = false;
     public int toggleKey = ModSettings.UNBOUND;
     /** Apply the offset and scale to the first-person item. */
     public boolean position = true;
-    public int offX;
-    public int offY;
-    public int offZ;
-    public int scale = 100;
+    public HandOffset right = new HandOffset();
+    public HandOffset left = new HandOffset();
     /** Override the local player's swing duration with {@link #swingTicks}. */
     public boolean swing = false;
     public int swingTicks = 6;
 
     void sanitize() {
-        offX = clampOffset(offX);
-        offY = clampOffset(offY);
-        offZ = clampOffset(offZ);
-        scale = clampScale(scale);
+        if (right == null) right = new HandOffset();
+        if (left == null) left = new HandOffset();
+        right.sanitize();
+        left.sanitize();
         swingTicks = clampSwing(swingTicks);
     }
 

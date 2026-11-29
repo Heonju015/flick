@@ -85,13 +85,17 @@ public final class ViewModelModule implements Module {
         return m != null && m.settings().enabled && m.settings().position;
     }
 
-    /** Applies the configured offset and scale to the top matrix entry (caller pushed it). */
-    public static void applyViewModel(MatrixStack matrices) {
+    /**
+     * Applies the configured offset and scale for one hand to the top matrix entry (caller pushed it).
+     *
+     * @param right true for the right-hand set, false for the left-hand set
+     */
+    public static void applyViewModel(MatrixStack matrices, boolean right) {
         ViewModelModule m = instance;
         if (m == null) return;
-        ViewModelSettings s = m.settings();
-        matrices.translate(s.offX / 100f, s.offY / 100f, s.offZ / 100f);
-        float scale = s.scale / 100f;
+        ViewModelSettings.HandOffset h = right ? m.settings().right : m.settings().left;
+        matrices.translate(h.offX / 100f, h.offY / 100f, h.offZ / 100f);
+        float scale = h.scale / 100f;
         matrices.scale(scale, scale, scale);
     }
 

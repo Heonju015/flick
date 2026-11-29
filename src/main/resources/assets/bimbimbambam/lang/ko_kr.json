@@ -202,5 +202,21 @@
   "bimbimbambam.gui.viewmodel.swing.desc": "휘두르기 틱 고정 · 기본 6틱",
   "bimbimbambam.gui.viewmodel.ticks": "휘두르기 틱",
   "bimbimbambam.gui.viewmodel.ticks.desc": "낮을수록 빠름 · 본인만 적용",
-  "bimbimbambam.gui.viewmodel.ticks.value": "%s틱"
+  "bimbimbambam.gui.viewmodel.ticks.value": "%s틱",
+  "bimbimbambam.gui.viewmodel.hand": "손",
+  "bimbimbambam.gui.viewmodel.hand.desc": "아래 슬라이더가 적용될 손",
+  "bimbimbambam.gui.viewmodel.hand.right": "오른손",
+  "bimbimbambam.gui.viewmodel.hand.left": "왼손",
+  "bimbimbambam.module.animations": "Animations",
+  "bimbimbambam.module.animations.desc": "좌클릭 시 휘두르는 모션 변경",
+  "bimbimbambam.gui.animations.subtitle": "1인칭 휘두르기 스타일",
+  "bimbimbambam.gui.animations.enabled.desc": "바닐라 휘두르기 모션 교체",
+  "bimbimbambam.gui.animations.swing": "휘두르기",
+  "bimbimbambam.gui.animations.swing.desc": "공격할 때 나오는 모션",
+  "bimbimbambam.gui.animations.style.vanilla": "바닐라",
+  "bimbimbambam.gui.animations.style.spin": "360 회전",
+  "bimbimbambam.gui.animations.style.stab": "찌르기",
+  "bimbimbambam.gui.animations.style.slash": "크게 베기",
+  "bimbimbambam.gui.animations.note": "시각 효과만",
+  "bimbimbambam.gui.animations.note.desc": "클라이언트 전용 · 공격·리치는 안 변함"
 }

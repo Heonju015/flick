@@ -5,18 +5,25 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import dev.bimbimbambam.client.module.AnimationModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
 
 /**
- * View Model: wraps the first-person item render in a matrix push/transform/pop so the configured
- * offset and scale are applied to the held item. The push at HEAD and pop at every RETURN keep the
- * matrix stack balanced across the method's early exits; both guards read the same render-thread state.
+ * View Model and Animations render hooks on the first-person item renderer.
+ *
+ * <ul>
+ *   <li>View Model: wraps {@code renderFirstPersonItem} in a matrix push / transform / pop so the
+ *       per-hand offset and scale apply. The push at HEAD and pop at every RETURN keep the stack
+ *       balanced across early exits; both guards read the same render-thread state.</li>
+ *   <li>Animations: cancels {@code applySwingOffset} and substitutes a custom swing motion.</li>
+ * </ul>
  */
 @Mixin(HeldItemRenderer.class)
 public abstract class HeldItemRendererMixin {
@@ -26,7 +33,7 @@ public abstract class HeldItemRendererMixin {
             OrderedRenderCommandQueue queue, int light, CallbackInfo ci) {
         if (ViewModelModule.positionActive()) {
             matrices.push();
-            ViewModelModule.applyViewModel(matrices);
+            ViewModelModule.applyViewModel(matrices, bimbimbambam$rightSide(player, hand));
         }
     }
 
@@ -37,5 +44,20 @@ public abstract class HeldItemRendererMixin {
         if (ViewModelModule.positionActive()) {
             matrices.pop();
         }
+    }
+
+    @Inject(method = "applySwingOffset", at = @At("HEAD"), cancellable = true)
+    private void bimbimbambam$swingAnimation(MatrixStack matrices, Arm arm, float swingProgress, CallbackInfo ci) {
+        if (AnimationModule.customSwing()) {
+            AnimationModule.applySwing(matrices, arm, swingProgress);
+            ci.cancel();
+        }
+    }
+
+    /** The on-screen side of the item: the player's main arm, flipped for the off hand. */
+    private static boolean bimbimbambam$rightSide(AbstractClientPlayerEntity player, Hand hand) {
+        Arm arm = player.getMainArm();
+        if (hand == Hand.OFF_HAND) arm = arm.getOpposite();
+        return arm == Arm.RIGHT;
     }
 }

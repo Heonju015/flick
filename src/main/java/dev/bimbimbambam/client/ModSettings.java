@@ -26,6 +26,7 @@ public final class ModSettings {
     public EspSettings esp = new EspSettings();
     public BaseFinderSettings basefinder = new BaseFinderSettings();
     public ViewModelSettings viewmodel = new ViewModelSettings();
+    public AnimationSettings animations = new AnimationSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -51,6 +52,8 @@ public final class ModSettings {
         basefinder.sanitize();
         if (viewmodel == null) viewmodel = new ViewModelSettings();
         viewmodel.sanitize();
+        if (animations == null) animations = new AnimationSettings();
+        animations.sanitize();
         if (crit == null) crit = new CritSettings();
         crit.sanitize();
         if (keepdist == null) keepdist = new KeepDistanceSettings();

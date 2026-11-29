@@ -13,6 +13,7 @@ import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
 import dev.bimbimbambam.client.module.Module;
 import dev.bimbimbambam.client.module.SpearModule;
+import dev.bimbimbambam.client.module.AnimationModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -49,7 +50,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), new KeepDistanceModule(settings, store), esp, baseFinder,
-                new ViewModelModule(settings, store));
+                new ViewModelModule(settings, store),
+                new AnimationModule(settings, store));
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 

@@ -258,5 +258,21 @@
   "bimbimbambam.gui.viewmodel.swing.desc": "Force your swing duration; vanilla is 6 ticks",
   "bimbimbambam.gui.viewmodel.ticks": "Swing ticks",
   "bimbimbambam.gui.viewmodel.ticks.desc": "Lower is faster; only affects you",
-  "bimbimbambam.gui.viewmodel.ticks.value": "%s ticks"
+  "bimbimbambam.gui.viewmodel.ticks.value": "%s ticks",
+  "bimbimbambam.gui.viewmodel.hand": "Hand",
+  "bimbimbambam.gui.viewmodel.hand.desc": "Which hand the sliders below edit",
+  "bimbimbambam.gui.viewmodel.hand.right": "Right",
+  "bimbimbambam.gui.viewmodel.hand.left": "Left",
+  "bimbimbambam.module.animations": "Animations",
+  "bimbimbambam.module.animations.desc": "Custom swing motion on left-click",
+  "bimbimbambam.gui.animations.subtitle": "First-person swing style",
+  "bimbimbambam.gui.animations.enabled.desc": "Replace the vanilla swing motion",
+  "bimbimbambam.gui.animations.swing": "Swing",
+  "bimbimbambam.gui.animations.swing.desc": "Motion played when you attack",
+  "bimbimbambam.gui.animations.style.vanilla": "Vanilla",
+  "bimbimbambam.gui.animations.style.spin": "360 Spin",
+  "bimbimbambam.gui.animations.style.stab": "Stab",
+  "bimbimbambam.gui.animations.style.slash": "Big Slash",
+  "bimbimbambam.gui.animations.note": "Visual only",
+  "bimbimbambam.gui.animations.note.desc": "Client-side; does not change hits or reach"
 }
