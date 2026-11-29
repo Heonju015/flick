@@ -57,8 +57,6 @@ class LagBackTrackTest {
         assertEquals(0, LagSettings.clampOffset(-10));
         assertEquals(500, LagSettings.clampOffset(900));
         assertEquals(125, LagSettings.clampOffset(130));
-        assertEquals(30, BackTrackSettings.clampReach(10));
-        assertEquals(500, BackTrackSettings.clampReach(9999));
     }
 
     @Test
@@ -90,5 +88,49 @@ class LagBackTrackTest {
         missing.sanitize();
         assertNotNull(missing.lag);
         assertNotNull(missing.backtrack);
+    }
+
+    @Test
+    void autoSendThresholdClampsToSteps() {
+        assertEquals(0, LagSettings.clampAutoSend(-5));
+        assertEquals(0, LagSettings.clampAutoSend(4));
+        assertEquals(10, LagSettings.clampAutoSend(6));
+        assertEquals(LagSettings.MAX_AUTO_SEND, LagSettings.clampAutoSend(99999));
+        LagSettings s = new LagSettings();
+        s.autoSendThreshold = 1234;
+        s.sanitize();
+        assertEquals(LagSettings.MAX_AUTO_SEND, s.autoSendThreshold);
+        assertFalse(s.movementOnly);
+        assertFalse(s.showServerPos);
+    }
+
+    @Test
+    void tickHistoryKeepsNewestAndRaycastsPastBoxes() {
+        TickHistory h = new TickHistory();
+        for (int i = 0; i < 5; i++) h.record(7, new net.minecraft.util.math.Box(i, 0, 0, i + 0.6, 1.8, 0.6), 3);
+        int[] count = {0};
+        h.forEach((id, b) -> count[0]++);
+        assertEquals(3, count[0]);
+        // Boxes kept: x=2,3,4 (newest). A ray along x at y=1 enters x=2 first.
+        var from = new net.minecraft.util.math.Vec3d(-1, 1, 0.3);
+        var to = new net.minecraft.util.math.Vec3d(10, 1, 0.3);
+        TickHistory.Hit hit = h.raycast(from, to, false);
+        assertNotNull(hit);
+        assertEquals(7, hit.entityId());
+        assertEquals(2, hit.ticksAgo());
+        assertEquals(2.0, hit.pos().x, 1e-9);
+        // A ray that only crosses the dropped x=0 box misses.
+        assertNull(h.raycast(new net.minecraft.util.math.Vec3d(0.3, 1, -1),
+                new net.minecraft.util.math.Vec3d(0.3, 1, 2), false));
+        h.retain(java.util.Set.of());
+        assertTrue(h.isEmpty());
+    }
+
+    @Test
+    void tickSettingClamps() {
+        assertEquals(0, BackTrackSettings.clampTicks(-3));
+        assertEquals(BackTrackSettings.MAX_TICKS, BackTrackSettings.clampTicks(99));
+        BackTrackSettings s = new BackTrackSettings();
+        assertEquals(0, s.ticks);
     }
 }

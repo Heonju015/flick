@@ -2,7 +2,10 @@ package dev.bimbimbambam.client;
 
 import java.util.List;
 
+import dev.bimbimbambam.client.module.AutoMaceModule;
 import dev.bimbimbambam.client.module.BackTrackModule;
+import dev.bimbimbambam.client.module.CritModule;
+import dev.bimbimbambam.client.module.KeepDistanceModule;
 import dev.bimbimbambam.client.module.FlickModule;
 import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
@@ -35,11 +38,15 @@ public final class BimbimbambamClient implements ClientModInitializer {
         LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
         modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store), lag, backTrack,
-                new KnockbackModule(settings, store));
+                new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
+                new CritModule(settings, store), new KeepDistanceModule(settings, store));
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(backTrack.serverPosRenderer()::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(backTrack::renderTicks);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
+                new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);
