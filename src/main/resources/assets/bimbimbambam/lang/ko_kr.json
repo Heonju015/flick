@@ -150,7 +150,7 @@
   "bimbimbambam.gui.basefinder.badge": "%s곳 발견",
   "bimbimbambam.gui.basefinder.enabled.desc": "주변 청크 검사",
   "bimbimbambam.gui.basefinder.threshold": "기준 개수",
-  "bimbimbambam.gui.basefinder.threshold.desc": "청크당 이만큼 있으면 표시",
+  "bimbimbambam.gui.basefinder.threshold.desc": "청크당 보관함(+액자/거치대)이 이만큼 있으면 표시",
   "bimbimbambam.gui.basefinder.threshold.value": "%s개",
   "bimbimbambam.gui.basefinder.notify": "채팅 알림",
   "bimbimbambam.gui.basefinder.notify.desc": "찾으면 좌표 표시",
@@ -161,8 +161,17 @@
   "bimbimbambam.gui.basefinder.status": "가장 가까운 기지",
   "bimbimbambam.gui.basefinder.status.none": "불러온 청크에 없음",
   "bimbimbambam.gui.basefinder.status.nearest": "%s개 · %s, %s, %s",
-  "bimbimbambam.msg.basefinder.found": "[Base Finder] 보관함 %s개: %s, %s, %s",
+  "bimbimbambam.msg.basefinder.found": "[Base Finder] 점수 %s: %s, %s, %s",
   "bimbimbambam.gui.basefinder.miny": "최소 Y",
   "bimbimbambam.gui.basefinder.miny.desc": "이 높이 아래 블록은 무시",
-  "bimbimbambam.gui.basefinder.miny.value": "Y %s"
+  "bimbimbambam.gui.basefinder.miny.value": "Y %s",
+  "bimbimbambam.gui.basefinder.remember": "찾은 곳 기억",
+  "bimbimbambam.gui.basefinder.remember.desc": "시야 밖으로 나가도 유지",
+  "bimbimbambam.gui.basefinder.entities": "엔티티 포함",
+  "bimbimbambam.gui.basefinder.entities.desc": "아이템 액자, 갑옷 거치대",
+  "bimbimbambam.gui.basefinder.hud": "HUD 표시",
+  "bimbimbambam.gui.basefinder.hud.desc": "가장 가까운 곳 방향과 거리",
+  "bimbimbambam.gui.basefinder.log": "파일로 저장",
+  "bimbimbambam.gui.basefinder.log.desc": "config/bimbimbambam-bases.txt",
+  "bimbimbambam.hud.basefinder": "기지 %s %sm · 점수 %s · %s, %s, %s · %s곳"
 }

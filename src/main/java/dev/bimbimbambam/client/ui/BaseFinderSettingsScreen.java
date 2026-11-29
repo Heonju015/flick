@@ -17,12 +17,13 @@ import net.minecraft.util.math.BlockPos;
 
 /** Settings of the Base Finder module. */
 public final class BaseFinderSettingsScreen extends BaseScreen {
-    private static final int ROWS = 8;
+    private static final int ROWS = 12;
     private static final int SWATCH = 12;
     private static final int SWATCH_GAP = 3;
 
-    private float knobT, notifyT, renderT;
+    private float knobT, notifyT, renderT, rememberT, entitiesT, hudT, logT;
     private Rect rowEnabled, rowThreshold, rowMinY, rowNotify, rowRender, rowColor, rowToggle, rowStatus;
+    private Rect rowRemember, rowEntities, rowHud, rowLog, rememberSwitch, entitiesSwitch, hudSwitch, logSwitch;
     private Rect switchRect, notifySwitch, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox, yMinus, yPlus, yBar;
     private final Rect[] swatches = new Rect[BackTrackSettings.COLOR_PRESETS.length];
 
@@ -31,6 +32,10 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         knobT = bf().enabled ? 1f : 0f;
         notifyT = bf().notify ? 1f : 0f;
         renderT = bf().render ? 1f : 0f;
+        rememberT = bf().remember ? 1f : 0f;
+        entitiesT = bf().entities ? 1f : 0f;
+        hudT = bf().hud ? 1f : 0f;
+        logT = bf().log ? 1f : 0f;
     }
 
     private BaseFinderSettings bf() {
@@ -58,6 +63,10 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         y += ROW_H;
         rowNotify = rowAt(y); notifySwitch = controlAt(rowNotify, 24, 12); y += ROW_H;
         rowRender = rowAt(y); renderSwitch = controlAt(rowRender, 24, 12); y += ROW_H;
+        rowRemember = rowAt(y); rememberSwitch = controlAt(rowRemember, 24, 12); y += ROW_H;
+        rowEntities = rowAt(y); entitiesSwitch = controlAt(rowEntities, 24, 12); y += ROW_H;
+        rowHud = rowAt(y); hudSwitch = controlAt(rowHud, 24, 12); y += ROW_H;
+        rowLog = rowAt(y); logSwitch = controlAt(rowLog, 24, 12); y += ROW_H;
         rowColor = rowAt(y);
         int total = swatches.length * SWATCH + (swatches.length - 1) * SWATCH_GAP;
         Rect area = controlAt(rowColor, total, SWATCH);
@@ -100,6 +109,10 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
             bf().minY = BaseFinderSettings.clampMinY(BaseFinderSettings.MIN_Y_LOW + (int) Math.round(t * span));
         } else if (rowNotify.contains(mx, my)) bf().notify = !bf().notify;
         else if (rowRender.contains(mx, my)) bf().render = !bf().render;
+        else if (rowRemember.contains(mx, my)) bf().remember = !bf().remember;
+        else if (rowEntities.contains(mx, my)) bf().entities = !bf().entities;
+        else if (rowHud.contains(mx, my)) bf().hud = !bf().hud;
+        else if (rowLog.contains(mx, my)) bf().log = !bf().log;
         else if (toggleKeyBox.contains(mx, my)) listen(KeySlot.BASEFINDER_TOGGLE);
         else {
             for (int i = 0; i < swatches.length; i++) {
@@ -135,6 +148,10 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         knobT = approach(knobT, bf().enabled ? 1f : 0f, dtMs);
         notifyT = approach(notifyT, bf().notify ? 1f : 0f, dtMs);
         renderT = approach(renderT, bf().render ? 1f : 0f, dtMs);
+        rememberT = approach(rememberT, bf().remember ? 1f : 0f, dtMs);
+        entitiesT = approach(entitiesT, bf().entities ? 1f : 0f, dtMs);
+        hudT = approach(hudT, bf().hud ? 1f : 0f, dtMs);
+        logT = approach(logT, bf().log ? 1f : 0f, dtMs);
 
         drawRowBase(ctx, fade, mx, my, rowEnabled, "bimbimbambam.gui.enabled", "bimbimbambam.gui.basefinder.enabled.desc");
         drawSwitch(ctx, fade, switchRect, knobT);
@@ -157,6 +174,14 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         drawSwitch(ctx, fade, notifySwitch, notifyT);
         drawRowBase(ctx, fade, mx, my, rowRender, "bimbimbambam.gui.basefinder.render", "bimbimbambam.gui.basefinder.render.desc");
         drawSwitch(ctx, fade, renderSwitch, renderT);
+        drawRowBase(ctx, fade, mx, my, rowRemember, "bimbimbambam.gui.basefinder.remember", "bimbimbambam.gui.basefinder.remember.desc");
+        drawSwitch(ctx, fade, rememberSwitch, rememberT);
+        drawRowBase(ctx, fade, mx, my, rowEntities, "bimbimbambam.gui.basefinder.entities", "bimbimbambam.gui.basefinder.entities.desc");
+        drawSwitch(ctx, fade, entitiesSwitch, entitiesT);
+        drawRowBase(ctx, fade, mx, my, rowHud, "bimbimbambam.gui.basefinder.hud", "bimbimbambam.gui.basefinder.hud.desc");
+        drawSwitch(ctx, fade, hudSwitch, hudT);
+        drawRowBase(ctx, fade, mx, my, rowLog, "bimbimbambam.gui.basefinder.log", "bimbimbambam.gui.basefinder.log.desc");
+        drawSwitch(ctx, fade, logSwitch, logT);
 
         drawRowBase(ctx, fade, mx, my, rowColor, "bimbimbambam.gui.basefinder.color", "bimbimbambam.gui.basefinder.color.desc");
         for (int i = 0; i < swatches.length; i++) {

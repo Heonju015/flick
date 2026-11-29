@@ -10,7 +10,7 @@ public final class BaseFinderSettings {
 
     public boolean enabled = false;
     public int toggleKey = ModSettings.UNBOUND;
-    /** Matching blocks in one chunk needed to flag it. */
+    /** Matching blocks (plus entities when {@link #entities} is on) in one chunk needed to flag it. */
     public int threshold = 5;
     /**
      * Block entities below this Y are ignored. Default 0 for servers that don't send the world below
@@ -23,6 +23,14 @@ public final class BaseFinderSettings {
     public boolean render = true;
     /** RGB, from {@link BackTrackSettings#COLOR_PRESETS}. */
     public int color = 0xFFAA00;
+    /** Keep flagged chunks after they leave view distance (until disconnect), for elytra runs. */
+    public boolean remember = true;
+    /** Also count item frames and armor stands, for bases without storage. */
+    public boolean entities = true;
+    /** HUD line with the nearest flagged chunk: distance and direction arrow. */
+    public boolean hud = true;
+    /** Append each new find to {@code config/bimbimbambam-bases.txt}. */
+    public boolean log = true;
 
     void sanitize() {
         threshold = clampThreshold(threshold);

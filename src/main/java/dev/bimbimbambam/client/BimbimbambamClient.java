@@ -15,6 +15,7 @@ import dev.bimbimbambam.client.module.Module;
 import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.ui.ModMenuScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -55,6 +56,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(baseFinder::render);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
+        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "basefinder"), baseFinder::renderHud);
+        ClientChunkEvents.CHUNK_LOAD.register(baseFinder::onChunkLoad);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);

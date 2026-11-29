@@ -206,7 +206,7 @@
   "bimbimbambam.gui.basefinder.badge": "%s found",
   "bimbimbambam.gui.basefinder.enabled.desc": "Scan chunks around you",
   "bimbimbambam.gui.basefinder.threshold": "Threshold",
-  "bimbimbambam.gui.basefinder.threshold.desc": "Storage blocks per chunk to flag",
+  "bimbimbambam.gui.basefinder.threshold.desc": "Storage blocks (+ frames / stands) per chunk to flag",
   "bimbimbambam.gui.basefinder.threshold.value": "%s blocks",
   "bimbimbambam.gui.basefinder.notify": "Chat notify",
   "bimbimbambam.gui.basefinder.notify.desc": "Coordinates when a base is found",
@@ -217,8 +217,17 @@
   "bimbimbambam.gui.basefinder.status": "Nearest base",
   "bimbimbambam.gui.basefinder.status.none": "None in loaded chunks",
   "bimbimbambam.gui.basefinder.status.nearest": "%s blocks · %s, %s, %s",
-  "bimbimbambam.msg.basefinder.found": "[Base Finder] %s storage blocks at %s, %s, %s",
+  "bimbimbambam.msg.basefinder.found": "[Base Finder] score %s at %s, %s, %s",
   "bimbimbambam.gui.basefinder.miny": "Min Y",
   "bimbimbambam.gui.basefinder.miny.desc": "Ignore blocks below this height",
-  "bimbimbambam.gui.basefinder.miny.value": "Y %s"
+  "bimbimbambam.gui.basefinder.miny.value": "Y %s",
+  "bimbimbambam.gui.basefinder.remember": "Remember finds",
+  "bimbimbambam.gui.basefinder.remember.desc": "Keep them after they leave view distance",
+  "bimbimbambam.gui.basefinder.entities": "Count entities",
+  "bimbimbambam.gui.basefinder.entities.desc": "Item frames and armor stands",
+  "bimbimbambam.gui.basefinder.hud": "HUD pointer",
+  "bimbimbambam.gui.basefinder.hud.desc": "Direction and distance to the nearest find",
+  "bimbimbambam.gui.basefinder.log": "Save to file",
+  "bimbimbambam.gui.basefinder.log.desc": "config/bimbimbambam-bases.txt",
+  "bimbimbambam.hud.basefinder": "Base %s %sm · score %s · %s, %s, %s · %s found"
 }
