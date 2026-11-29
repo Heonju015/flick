@@ -24,6 +24,7 @@ public final class ModSettings {
     public CritSettings crit = new CritSettings();
     public KeepDistanceSettings keepdist = new KeepDistanceSettings();
     public EspSettings esp = new EspSettings();
+    public BaseFinderSettings basefinder = new BaseFinderSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -45,6 +46,8 @@ public final class ModSettings {
         automace.sanitize();
         if (esp == null) esp = new EspSettings();
         esp.sanitize();
+        if (basefinder == null) basefinder = new BaseFinderSettings();
+        basefinder.sanitize();
         if (crit == null) crit = new CritSettings();
         crit.sanitize();
         if (keepdist == null) keepdist = new KeepDistanceSettings();
