@@ -36,8 +36,8 @@ public final class SpearModule implements Module {
     /** Read by the mixin; set once at client init. */
     private static SpearModule instance;
 
-    public static final long MIN_HOLD_MS = 100;
-    public static final long MAX_HOLD_MS = 200;
+    public static final long MIN_HOLD_MS = 50;
+    public static final long MAX_HOLD_MS = 100;
 
     private final ModSettings root;
     private final SettingsStore store;
