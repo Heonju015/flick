@@ -79,4 +79,15 @@ class BaseScoreTest {
         int own = BaseScore.score(t, false);
         assertTrue(BaseScore.flagged(t, own, own, 50));
     }
+
+    @Test
+    void peakKeepsDataTheServerHidLater() {
+        BaseScore.Tally seenUpClose = tally("minecraft:shulker_box", "minecraft:chest");
+        seenUpClose.span(-40);
+        BaseScore.Tally resentHidden = tally("minecraft:chest");
+        resentHidden.keepPeak(seenUpClose);
+        assertEquals(1, resentHidden.certain);
+        assertEquals(-40, resentHidden.minY);
+        assertTrue(resentHidden.certain());
+    }
 }

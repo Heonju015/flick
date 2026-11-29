@@ -96,6 +96,21 @@ public final class BaseScore {
             maxY = Math.max(maxY, y);
         }
 
+        /**
+         * Keeps the highest count of each signal seen in either tally. Used with "remember" so data a server
+         * only sends while you are close (e.g. below y0 on anti-freecam servers) is kept after it hides it again.
+         */
+        public void keepPeak(Tally earlier) {
+            weak = Math.max(weak, earlier.weak);
+            strong = Math.max(strong, earlier.strong);
+            certain = Math.max(certain, earlier.certain);
+            entities = Math.max(entities, earlier.entities);
+            spawners = Math.max(spawners, earlier.spawners);
+            marker |= earlier.marker;
+            minY = Math.min(minY, earlier.minY);
+            maxY = Math.max(maxY, earlier.maxY);
+        }
+
         /** Player-only evidence: a never-natural block or a player-placed spawner. */
         public boolean certain() {
             return certain > 0 || spawners > 0;

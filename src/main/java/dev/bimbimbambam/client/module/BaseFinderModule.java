@@ -68,6 +68,10 @@ import net.minecraft.world.chunk.WorldChunk;
  * disconnect. Only chunks the server sends can be seen; it scans from {@code scanFromY} (default -64)
  * up, and server anti-xray can hide buried storage. Dungeon / village chests can trip a low threshold.
  *
+ * Below-y0 data on anti-freecam servers: the client only scans what the server sends. Such servers
+ * typically send real blocks below y0 only while you are near or below them; every rescan picks that up,
+ * and with "remember" the peak counts of a chunk are kept, so a find survives the server hiding it again.
+ *
  * A mob spawner that looks player-placed ({@link SpawnerOrigin}) flags its chunk on its own; spawners in
  * dungeons, mineshafts, strongholds, fortresses and bastions are skipped.
  */
@@ -283,7 +287,10 @@ public final class BaseFinderModule implements Module {
         }
 
         long pos = ChunkPos.toLong(cx, cz);
-        tallies.remove(pos); // re-insert at the end: most recently seen
+        BaseScore.Tally earlier = tallies.remove(pos); // re-insert at the end: most recently seen
+        // Servers that hide terrain until you are close (anti-freecam below y0) resend the chunk without
+        // it once you leave; with "remember", what was seen once stays counted.
+        if (earlier != null && settings().remember) t.keepPeak(earlier);
         tallies.put(pos, t);
         if (tallies.size() > MAX_TALLIES) {
             Iterator<Long> it = tallies.keySet().iterator();
