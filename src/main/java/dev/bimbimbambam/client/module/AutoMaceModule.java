@@ -10,6 +10,7 @@ import dev.bimbimbambam.client.MaceType;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.Rotations;
 import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.SwapGate;
 import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
 import dev.bimbimbambam.client.ui.AutoMaceSettingsScreen;
 import net.minecraft.client.MinecraftClient;
@@ -33,6 +34,7 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Util;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -137,7 +139,7 @@ public final class AutoMaceModule implements Module {
 
         // Continue an in-flight stun slam: swap back to a mace and land the follow-up hit.
         if (stunStage == 1) {
-            finishStunSlam(player, im, inv);
+            if (swapAllowed()) finishStunSlam(player, im, inv); // else hold the axe until the gap passes
             return;
         }
 
@@ -190,7 +192,7 @@ public final class AutoMaceModule implements Module {
             return;
         }
 
-        if (!attackReady(player, smash)) {
+        if (!attackReady(player, smash) || !swapAllowed()) {
             if (settings().aim && !settings().silentAim) aimAt(player, target);
             return;
         }
@@ -213,6 +215,14 @@ public final class AutoMaceModule implements Module {
             restoreStunSlot(client.player.getInventory(), client.interactionManager);
         }
         resetSequence();
+    }
+
+    /** True when no Spear swap happened within the last 100-200 ms; records this module's swap. */
+    private static boolean swapAllowed() {
+        long now = Util.getMeasuringTimeMs();
+        if (!SwapGate.SHARED.canSwap(SwapGate.Source.AUTOMACE, now)) return false;
+        SwapGate.SHARED.record(SwapGate.Source.AUTOMACE, now);
+        return true;
     }
 
     private void resetSequence() {

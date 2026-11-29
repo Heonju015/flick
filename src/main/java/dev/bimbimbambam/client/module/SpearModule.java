@@ -5,6 +5,7 @@ import java.util.function.BooleanSupplier;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.SettingsStore;
 import dev.bimbimbambam.client.SpearSettings;
+import dev.bimbimbambam.client.SwapGate;
 import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
 import dev.bimbimbambam.client.ui.SpearSettingsScreen;
 import net.minecraft.client.MinecraftClient;
@@ -16,6 +17,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.text.Text;
+import net.minecraft.util.Util;
 
 /**
  * Spear swap: left-click while holding a wind charge → select a hotbar spear,
@@ -99,6 +101,11 @@ public final class SpearModule implements Module {
         PlayerInventory inventory = player.getInventory();
         int spearSlot = findSpearSlot(inventory, module.settings().priority);
         if (spearSlot < 0) return null; // no spear: plain wind-charge left-click
+
+        // AutoMace swapped moments ago: swallow this click instead of swapping again too soon.
+        long now = Util.getMeasuringTimeMs();
+        if (!SwapGate.SHARED.canSwap(SwapGate.Source.SPEAR, now)) return Boolean.FALSE;
+        SwapGate.SHARED.record(SwapGate.Source.SPEAR, now);
 
         int windSlot = inventory.getSelectedSlot();
         inventory.setSelectedSlot(spearSlot);
