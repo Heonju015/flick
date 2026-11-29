@@ -21,7 +21,12 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    # launch4j binds the injector exe with its native Windows binder here; its Linux binder
+    # fails to expand the launch4j-*-workdir-linux64.jar under Gradle 9 on ubuntu runners.
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
