@@ -9,20 +9,11 @@ base {
     archivesName = project.archives_base_name
 }
 
-configurations {
-    // Shaded into agentJar; kept off the mod's compile/runtime classpath to avoid an ASM clash.
-    agentLibs
-}
-
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-
-    // Injector/agent (dev.bimbimbambam.inject.*): ASM for the runtime transform. jdk.attach is in the JDK.
-    compileOnly "org.ow2.asm:asm:${project.asm_version}"
-    agentLibs "org.ow2.asm:asm:${project.asm_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -47,59 +38,3 @@ java {
 test {
     useJUnitPlatform()
 }
-
-// ---------------------------------------------------------------- injector artifacts
-//
-// Two plain (non-remapped) jars built from the named compile output:
-//   bimbimbambam-agent-<ver>.jar     the Java agent (ASM transform), ASM shaded in
-//   bimbimbambam-injector-<ver>.jar  the Attach-API launcher
-//
-// Named output targets a named runtime (loom dev client / deobf launch). For an intermediary
-// client, build from the remapped output and supply intermediary names in HookTransformer.
-
-tasks.register('agentJar', Jar) {
-    dependsOn tasks.named('classes')
-    archiveBaseName = 'bimbimbambam-agent'
-    archiveVersion = project.version
-    destinationDirectory = layout.buildDirectory.dir('libs')
-
-    from(sourceSets.main.output) {
-        include 'dev/bimbimbambam/inject/**'
-        include 'dev/bimbimbambam/client/**'
-    }
-    from(configurations.agentLibs.collect { it.isDirectory() ? it : zipTree(it) }) {
-        include 'org/objectweb/asm/**'
-    }
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-
-    manifest {
-        attributes(
-            'Agent-Class': 'dev.bimbimbambam.inject.Agent',
-            'Premain-Class': 'dev.bimbimbambam.inject.Agent',
-            'Can-Retransform-Classes': 'true',
-            'Can-Redefine-Classes': 'true'
-        )
-    }
-}
-
-tasks.register('injectorJar', Jar) {
-    dependsOn tasks.named('classes')
-    archiveBaseName = 'bimbimbambam-injector'
-    archiveVersion = project.version
-    destinationDirectory = layout.buildDirectory.dir('libs')
-
-    from(sourceSets.main.output) {
-        include 'dev/bimbimbambam/inject/**'
-    }
-    manifest {
-        attributes('Main-Class': 'dev.bimbimbambam.inject.Injector')
-    }
-}
-
-tasks.named('build') {
-    dependsOn 'agentJar', 'injectorJar'
-}
-
-// The injector .exe is bound from injectorJar by launch4j's CLI in the release workflow,
-// not a Gradle plugin: the launch4j plugin can't expand its workdir jar under Gradle 9,
-// which loom 1.14.10 requires. Output: build/libs/bimbimbambam-injector-<ver>.exe

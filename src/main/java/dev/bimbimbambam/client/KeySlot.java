@@ -14,7 +14,25 @@ public enum KeySlot {
     FLICK_DRAG_HIT("bimbimbambam.gui.drag_key", "bimbimbambam.gui.drag_key.desc", false,
             s -> s.flick.dragHitKey, (s, k) -> s.flick.dragHitKey = k),
     FLICK_TOGGLE_MODE("bimbimbambam.gui.toggle_key", "bimbimbambam.gui.toggle_key.desc", false,
-            s -> s.flick.toggleModeKey, (s, k) -> s.flick.toggleModeKey = k);
+            s -> s.flick.toggleModeKey, (s, k) -> s.flick.toggleModeKey = k),
+    LAG_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.lag.toggleKey, (s, k) -> s.lag.toggleKey = k),
+    BACKTRACK_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.backtrack.toggleKey, (s, k) -> s.backtrack.toggleKey = k),
+    KNOCKBACK_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.knockback.toggleKey, (s, k) -> s.knockback.toggleKey = k),
+    AUTOMACE_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.automace.toggleKey, (s, k) -> s.automace.toggleKey = k),
+    AUTOMACE_TYPE("bimbimbambam.gui.automace.type_key", "bimbimbambam.gui.automace.type_key.desc", false,
+            s -> s.automace.maceTypeKey, (s, k) -> s.automace.maceTypeKey = k),
+    CRIT_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.crit.toggleKey, (s, k) -> s.crit.toggleKey = k),
+    KEEPDIST_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.keepdist.toggleKey, (s, k) -> s.keepdist.toggleKey = k),
+    ESP_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.esp.toggleKey, (s, k) -> s.esp.toggleKey = k),
+    BASEFINDER_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.basefinder.toggleKey, (s, k) -> s.basefinder.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

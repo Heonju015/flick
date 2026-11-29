@@ -37,14 +37,6 @@ public final class SettingsStore {
         this.file = file;
     }
 
-    /**
-     * Store rooted at {@code configDir/bimbimbambam.json}, without touching FabricLoader.
-     * Used by the injector, which runs with no Fabric on the classpath.
-     */
-    public static SettingsStore forDirectory(Path configDir) {
-        return new SettingsStore(configDir.resolve("bimbimbambam.json"));
-    }
-
     public ModSettings load() {
         if (!Files.exists(file)) return new ModSettings();
         try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {

@@ -61,14 +61,12 @@ jobs:
         run: |
           {
             echo "Fabric 1.21.11 client mod. Requires Fabric Loader 0.20.1+ and Fabric API for 1.21.11."
-            echo "Put the jar in your mods folder (Prism, MekiksClient, or any Fabric 1.21.11 setup)."
-            echo "Menu key: P (default)."
+            echo "Put the jar in your mods folder. Menu key: P (default)."
             echo
             echo "### Changes"
             echo "${COMMIT_MSG:-manual run}" | sed '/^Co-Authored-By:/d; /^Claude-Session:/d'
           } > notes.md
-          gh release create "v$VERSION" \
-            "build/libs/bimbimbambam-$VERSION.jar" \
+          gh release create "v$VERSION" "build/libs/bimbimbambam-$VERSION.jar" \
             --target "$GITHUB_SHA" \
             --title "bimbimbambam v$VERSION" \
             --notes-file notes.md

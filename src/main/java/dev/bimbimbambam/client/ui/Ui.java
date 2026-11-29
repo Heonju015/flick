@@ -1,21 +1,58 @@
 package dev.bimbimbambam.client.ui;
 
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.StyleSpriteSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /** Shared palette and texture-free drawing helpers for the mod's screens. */
 public final class Ui {
     private Ui() {}
 
     // Palette (RGB; alpha applied at draw time so panels can fade in).
-    public static final int ACCENT = 0x7FD67F;
-    public static final int ACCENT_2 = 0x4FB3A8;
-    public static final int PANEL = 0x14151B;
-    public static final int SURFACE = 0xFFFFFF; // drawn at low alpha
-    public static final int TEXT = 0xECECF1;
-    public static final int SUBTEXT = 0x8B8D98;
-    public static final int TRACK_OFF = 0x3A3C46;
-    public static final int ON_ACCENT = 0x0F1A12;
-    public static final int WARN = 0xFF6B6B;
+    public static final int ACCENT = 0x8C7CFF;    // violet
+    public static final int ACCENT_2 = 0x5AC8FA;  // cyan, end of accent gradients
+    public static final int PANEL = 0x12131A;     // main window
+    public static final int SIDEBAR = 0x0C0D12;   // module list column
+    public static final int SURFACE = 0xFFFFFF;   // drawn at low alpha for hovers / fields
+    public static final int TEXT = 0xEDEEF3;
+    public static final int SUBTEXT = 0x868A9E;
+    public static final int TRACK_OFF = 0x2C2E3C;
+    public static final int ON_ACCENT = 0x16122E;
+    public static final int GOOD = 0x5EE3A1;
+    public static final int WARN = 0xFF6B81;
+
+    /** Pretendard Medium (assets/bimbimbambam/font/smooth.json), falls back to the vanilla font per glyph. */
+    private static final StyleSpriteSource SMOOTH_FONT =
+            new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "smooth"));
+    /** Set by the menu each frame from {@code ModSettings.smoothFont}. */
+    public static volatile boolean smoothFont = true;
+
+    /** Text in the GUI font. */
+    public static Text f(Text text) {
+        return smoothFont ? text.copy().styled(s -> s.withFont(SMOOTH_FONT)) : text;
+    }
+
+    public static Text f(String text) {
+        return f(Text.literal(text));
+    }
+
+    /** Width of {@code text} in the GUI font. */
+    public static int width(TextRenderer tr, Text text) {
+        return tr.getWidth(f(text));
+    }
+
+    public static int width(TextRenderer tr, String text) {
+        return tr.getWidth(f(text));
+    }
+
+    /** Cuts {@code text} so it fits {@code maxWidth} in the GUI font. */
+    public static String trim(TextRenderer tr, String text, int maxWidth) {
+        String s = text;
+        while (!s.isEmpty() && width(tr, s) > maxWidth) s = s.substring(0, s.length() - 1);
+        return s;
+    }
 
     public record Rect(int x, int y, int w, int h) {
         public boolean contains(double px, double py) {
@@ -23,21 +60,36 @@ public final class Ui {
         }
     }
 
-    /** Rectangle with 2px-cut corners: reads as rounded at GUI scale without textures. */
-    public static void roundRect(DrawContext ctx, int x, int y, int w, int h, int color) {
-        if (w < 4 || h < 4) {
+    /** Rounded rectangle built from horizontal fills; radius shrinks for small rects. */
+    public static void roundRect(DrawContext ctx, int x, int y, int w, int h, int radius, int color) {
+        if (w <= 0 || h <= 0) return;
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        if (r <= 0) {
             ctx.fill(x, y, x + w, y + h, color);
             return;
         }
-        ctx.fill(x + 2, y, x + w - 2, y + h, color);
-        ctx.fill(x + 1, y + 1, x + 2, y + h - 1, color);
-        ctx.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, color);
-        ctx.fill(x, y + 2, x + 1, y + h - 2, color);
-        ctx.fill(x + w - 1, y + 2, x + w, y + h - 2, color);
+        ctx.fill(x, y + r, x + w, y + h - r, color);
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            int inset = r - (int) Math.round(Math.sqrt(r * r - dy * dy));
+            ctx.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
+            ctx.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
+        }
+    }
+
+    public static void roundRect(DrawContext ctx, int x, int y, int w, int h, int color) {
+        roundRect(ctx, x, y, w, h, 3, color);
     }
 
     public static void roundRect(DrawContext ctx, Rect r, int color) {
-        roundRect(ctx, r.x(), r.y(), r.w(), r.h(), color);
+        roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 3, color);
+    }
+
+    /** Soft drop shadow: a few expanding translucent rounded rects. */
+    public static void shadow(DrawContext ctx, int x, int y, int w, int h, float alpha) {
+        for (int i = 1; i <= 4; i++) {
+            roundRect(ctx, x - i, y - i + 2, w + 2 * i, h + 2 * i, 4 + i, argb(0x000000, alpha * 0.09f));
+        }
     }
 
     /** Left-to-right gradient built from 2px vertical slices (DrawContext only has vertical gradients). */
