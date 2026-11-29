@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -19,6 +20,7 @@ import org.slf4j.LoggerFactory;
 
 import dev.bimbimbambam.client.BaseDirection;
 import dev.bimbimbambam.client.BaseFinderSettings;
+import dev.bimbimbambam.client.BaseScore;
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.Rotations;
@@ -27,6 +29,7 @@ import dev.bimbimbambam.client.SpawnerOrigin;
 import dev.bimbimbambam.client.ui.BaseFinderSettingsScreen;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.block.entity.MobSpawnerBlockEntity;
@@ -49,13 +52,16 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.chunk.ChunkSection;
 import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.WorldChunk;
 
 /**
- * Counts block entities that natural generation rarely clusters (storage, furnaces, beds, hoppers…)
- * and, optionally, item frames and armor stands, per chunk. A chunk at or above the threshold is
- * flagged: one chat line with its coordinates, an outline, a HUD pointer and a log line.
+ * Scores every loaded chunk with {@link BaseScore}: block entities, never-natural blocks found in the chunk
+ * sections' palettes (concrete, lit portals), item frames / armor stands and player-placed spawners.
+ * Common loot blocks near a natural structure marker are ignored, and neighbouring chunks are summed so a
+ * base split over chunk borders still reaches the threshold. A flagged chunk gets an outline, and one chat
+ * line, HUD pointer and log line per base (finds within {@link #ANNOUNCE_RADIUS} chunks share one message).
  *
  * Built for elytra runs: each chunk is scanned the moment the server sends it (plus a slow rolling
  * rescan for changes), and flagged chunks are remembered after they leave view distance until you
@@ -73,19 +79,19 @@ public final class BaseFinderModule implements Module {
     private static final int ENTITY_SCAN_TICKS = 10;
     /** Remembered finds are capped; the oldest are dropped first. */
     private static final int MAX_REMEMBERED = 2000;
-    private static final Set<BlockEntityType<?>> BASE_BLOCKS = Set.of(
-            BlockEntityType.CHEST, BlockEntityType.TRAPPED_CHEST, BlockEntityType.BARREL,
-            BlockEntityType.SHULKER_BOX, BlockEntityType.ENDER_CHEST, BlockEntityType.BED,
-            BlockEntityType.FURNACE, BlockEntityType.BLAST_FURNACE, BlockEntityType.SMOKER,
-            BlockEntityType.HOPPER, BlockEntityType.DISPENSER, BlockEntityType.DROPPER,
-            BlockEntityType.BREWING_STAND, BlockEntityType.ENCHANTING_TABLE, BlockEntityType.BEACON,
-            BlockEntityType.CRAFTER);
+    /** Per-chunk tallies kept for neighbour sums; the oldest are dropped first. */
+    private static final int MAX_TALLIES = 40000;
+    /** A new find this close (in chunks) to an announced one is the same base: no second message. */
+    private static final int ANNOUNCE_RADIUS = 2;
+    /** Weights by type, filled lazily from the registry ids. */
+    private static final Map<BlockEntityType<?>, Integer> BE_WEIGHTS = new IdentityHashMap<>();
+    private static final Map<Block, Integer> BLOCK_WEIGHTS = new IdentityHashMap<>();
 
-    /** A flagged chunk: match counts and the Y span of the matches. */
+    /** A flagged chunk: match counts, its 3×3 cluster score and the Y span of the matches. */
     public record Found(String dimension, int chunkX, int chunkZ, int blocks, int entities, int spawners,
-            int minY, int maxY) {
+            int score, boolean certain, int minY, int maxY) {
         public int count() {
-            return blocks + entities + spawners;
+            return score;
         }
 
         public BlockPos center() {
@@ -97,6 +103,8 @@ public final class BaseFinderModule implements Module {
 
     /** Per-chunk entity tally from the last census: {count, minY, maxY}. */
     private Map<Long, int[]> entityCounts = new HashMap<>();
+    /** Tallies of scanned chunks in the current dimension, insertion ordered for the cap. */
+    private final Map<Long, BaseScore.Tally> tallies = new LinkedHashMap<>();
 
     private static BaseFinderModule instance;
 
@@ -168,6 +176,7 @@ public final class BaseFinderModule implements Module {
         found.clear();
         announced.clear();
         entityCounts = new HashMap<>();
+        tallies.clear();
         cursor = 0;
     }
 
@@ -190,6 +199,7 @@ public final class BaseFinderModule implements Module {
             world = w;
             dimension = w.getRegistryKey().getValue().toString();
             entityCounts = new HashMap<>();
+            tallies.clear();
             cursor = 0;
             if (!settings().remember) {
                 found.clear();
@@ -217,7 +227,10 @@ public final class BaseFinderModule implements Module {
             int cz = center.z - radius + i / side;
             WorldChunk chunk = w.getChunkManager().getChunk(cx, cz, ChunkStatus.FULL, false);
             if (chunk != null) scan(client, chunk, cx, cz);
-            else if (!settings().remember) found.remove(new Key(dimension, ChunkPos.toLong(cx, cz)));
+            else if (!settings().remember) {
+                found.remove(new Key(dimension, ChunkPos.toLong(cx, cz)));
+                tallies.remove(ChunkPos.toLong(cx, cz));
+            }
         }
         if (!settings().remember) {
             // Forget chunks that left view distance.
@@ -246,43 +259,125 @@ public final class BaseFinderModule implements Module {
     }
 
     private void scan(MinecraftClient client, WorldChunk chunk, int cx, int cz) {
-        long pos = ChunkPos.toLong(cx, cz);
-        Key key = new Key(dimension, pos);
-        int blocks = 0, spawners = 0, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        BaseScore.Tally t = new BaseScore.Tally();
         int floor = settings().scanFromY;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             int y = be.getPos().getY();
             if (y < floor) continue; // below the configured scan floor
             if (be instanceof MobSpawnerBlockEntity spawner) {
-                if (!settings().spawners || !playerSpawner(spawner)) continue;
-                spawners++;
-            } else if (BASE_BLOCKS.contains(be.getType())) {
-                blocks++;
-            } else {
+                if (settings().spawners && playerSpawner(spawner)) {
+                    t.spawners++;
+                    t.span(y);
+                }
                 continue;
             }
-            minY = Math.min(minY, y);
-            maxY = Math.max(maxY, y);
+            t.add(BE_WEIGHTS.computeIfAbsent(be.getType(),
+                    type -> BaseScore.blockEntityWeight(Registries.BLOCK_ENTITY_TYPE.getId(type).toString())), y);
         }
-        int entities = 0;
-        int[] ec = settings().entities ? entityCounts.get(pos) : null;
+        scanPalettes(chunk, floor, t);
+        int[] ec = settings().entities ? entityCounts.get(ChunkPos.toLong(cx, cz)) : null;
         if (ec != null) {
-            entities = ec[0];
-            minY = Math.min(minY, ec[1]);
-            maxY = Math.max(maxY, ec[2]);
+            t.entities = ec[0];
+            t.span(ec[1]);
+            t.span(ec[2]);
         }
-        if (spawners == 0 && blocks + entities < settings().threshold) {
-            found.remove(key); // loaded and below threshold now: the base is gone or never was
+
+        long pos = ChunkPos.toLong(cx, cz);
+        tallies.remove(pos); // re-insert at the end: most recently seen
+        tallies.put(pos, t);
+        if (tallies.size() > MAX_TALLIES) {
+            Iterator<Long> it = tallies.keySet().iterator();
+            it.next();
+            it.remove();
+        }
+
+        // A marker here changes the scores of the 3×3 around it, which changes the clusters of the 5×5.
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) rescore(cx + dx, cz + dz);
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) evaluate(client, cx + dx, cz + dz);
+    }
+
+    /**
+     * Never-natural blocks and structure markers from each section's palette, without walking blocks.
+     * A section stored with the global palette answers {@code hasAny} with true without testing entries;
+     * the predicate records what it actually saw, so such a section just contributes nothing.
+     */
+    private static void scanPalettes(WorldChunk chunk, int floor, BaseScore.Tally t) {
+        ChunkSection[] sections = chunk.getSectionArray();
+        for (int i = 0; i < sections.length; i++) {
+            ChunkSection section = sections[i];
+            if (section == null || section.isEmpty()) continue;
+            int bottom = chunk.sectionIndexToCoord(i) << 4;
+            if (bottom + 15 < floor) continue;
+            int[] seen = new int[3]; // certain, strong, marker
+            section.hasAny(state -> {
+                int w = BLOCK_WEIGHTS.computeIfAbsent(state.getBlock(),
+                        b -> BaseScore.blockWeight(Registries.BLOCK.getId(b).toString()));
+                if (w == BaseScore.CERTAIN) seen[0] = 1;
+                else if (w == BaseScore.STRONG) seen[1] = 1;
+                else if (w == BaseScore.MARKER) seen[2] = 1;
+                return false; // visit every palette entry
+            });
+            int y = Math.max(bottom, floor);
+            // One count per section that holds the block: palettes say "present", not how many.
+            if (seen[0] != 0) t.add(BaseScore.CERTAIN, y);
+            if (seen[1] != 0) t.add(BaseScore.STRONG, y);
+            if (seen[2] != 0) t.marker = true;
+        }
+    }
+
+    private boolean nearMarker(int cx, int cz) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BaseScore.Tally n = tallies.get(ChunkPos.toLong(cx + dx, cz + dz));
+                if (n != null && n.marker) return true;
+            }
+        }
+        return false;
+    }
+
+    private void rescore(int cx, int cz) {
+        BaseScore.Tally t = tallies.get(ChunkPos.toLong(cx, cz));
+        if (t != null) t.score = BaseScore.score(t, nearMarker(cx, cz));
+    }
+
+    private void evaluate(MinecraftClient client, int cx, int cz) {
+        long pos = ChunkPos.toLong(cx, cz);
+        BaseScore.Tally t = tallies.get(pos);
+        if (t == null) return;
+        Key key = new Key(dimension, pos);
+        int cluster = 0;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BaseScore.Tally n = tallies.get(ChunkPos.toLong(cx + dx, cz + dz));
+                if (n != null) cluster += n.score;
+            }
+        }
+        if (!BaseScore.flagged(t, t.score, cluster, settings().threshold)) {
+            found.remove(key); // scanned and below threshold now: the base is gone or never was
             return;
         }
-        Found f = new Found(dimension, cx, cz, blocks, entities, spawners, minY, maxY);
+        int blocks = t.weak + t.strong + t.certain;
+        Found f = new Found(dimension, cx, cz, blocks, t.entities, t.spawners, cluster, t.certain(),
+                t.minY == Integer.MAX_VALUE ? 64 : t.minY, t.maxY == Integer.MIN_VALUE ? 64 : t.maxY);
         found.put(key, f);
         if (found.size() > MAX_REMEMBERED) {
             Iterator<Key> it = found.keySet().iterator();
             it.next();
             it.remove();
         }
-        if (announced.add(key)) announce(client, f);
+        if (!announced.contains(key) && !announcedNear(cx, cz)) {
+            announced.add(key);
+            announce(client, f);
+        }
+    }
+
+    private boolean announcedNear(int cx, int cz) {
+        for (int dx = -ANNOUNCE_RADIUS; dx <= ANNOUNCE_RADIUS; dx++) {
+            for (int dz = -ANNOUNCE_RADIUS; dz <= ANNOUNCE_RADIUS; dz++) {
+                if (announced.contains(new Key(dimension, ChunkPos.toLong(cx + dx, cz + dz)))) return true;
+            }
+        }
+        return false;
     }
 
     /** Spawner context box: 2 blocks each way horizontally, 1 below to 1 above. */
