@@ -53,55 +53,6 @@ jobs:
           chmod +x gradlew
           ./gradlew build --no-daemon -Pmod_version=${{ steps.version.outputs.version }}
 
-      - name: Bind injector exe
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          L4J: '3.50'
-        run: |
-          set -euo pipefail
-          # The launch4j Gradle plugin can't run under Gradle 9 (which loom requires), so bind
-          # the exe with launch4j's own distribution: a self-contained tree with the native
-          # binder (bin/, head/, w32api/) and its Java deps (lib/, incl. xstream). Running the
-          # bundled launch4j.jar is launch4j's supported headless CLI -- no hand-assembled
-          # classpath, no assumptions about internal jar layout.
-          work="$RUNNER_TEMP/l4j"
-          mkdir -p "$work"
-          curl -sSLf --retry 5 --retry-all-errors \
-            -o "$work/l4j.tgz" \
-            "https://downloads.sourceforge.net/project/launch4j/launch4j-3/$L4J/launch4j-$L4J-linux-x64.tgz"
-          tar -xzf "$work/l4j.tgz" -C "$work"
-          home=$(find "$work" -maxdepth 1 -type d -name 'launch4j*' | head -1)
-          test -n "$home"
-          test -f "$home/launch4j.jar"
-          chmod -R +x "$home/bin" 2>/dev/null || true
-
-          # Explicit classpath: launch4j.jar plus any bundled lib jars (xstream etc.), so the
-          # bind works whether the dist ships deps in lib/ or shaded into launch4j.jar.
-          cp="$home/launch4j.jar"
-          for j in "$home"/lib/*.jar; do [ -f "$j" ] && cp="$cp:$j"; done
-
-          jar="$PWD/build/libs/bimbimbambam-injector-$VERSION.jar"
-          exe="$PWD/build/libs/bimbimbambam-injector-$VERSION.exe"
-          test -f "$jar"
-          # Wrap the runnable injector jar; launch4j takes Main-Class from its manifest.
-          cat > "$work/config.xml" <<XML
-          <launch4jConfig>
-            <dontWrapJar>false</dontWrapJar>
-            <headerType>console</headerType>
-            <jar>$jar</jar>
-            <outfile>$exe</outfile>
-            <errTitle>bimbimbambam injector</errTitle>
-            <downloadUrl>https://adoptium.net/temurin/releases/?version=21</downloadUrl>
-            <jre>
-              <path></path>
-              <minVersion>21.0.0</minVersion>
-            </jre>
-          </launch4jConfig>
-          XML
-          ( cd "$home" && java -Djava.awt.headless=true -cp "$cp" net.sf.launch4j.Main "$work/config.xml" )
-          test -f "$exe"
-          ls -l "$exe"
-
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,18 +61,14 @@ jobs:
         run: |
           {
             echo "Fabric 1.21.11 client mod. Requires Fabric Loader 0.20.1+ and Fabric API for 1.21.11."
-            echo "Put the jar in your mods folder. Menu key: P (default)."
-            echo
-            echo "Injector form (no mods folder): drop bimbimbambam-agent-$VERSION.jar next to"
-            echo "bimbimbambam-injector-$VERSION.exe, launch the client, then run the exe. Needs a JDK 21."
+            echo "Put the jar in your mods folder (Prism, MekiksClient, or any Fabric 1.21.11 setup)."
+            echo "Menu key: P (default)."
             echo
             echo "### Changes"
             echo "${COMMIT_MSG:-manual run}" | sed '/^Co-Authored-By:/d; /^Claude-Session:/d'
           } > notes.md
           gh release create "v$VERSION" \
             "build/libs/bimbimbambam-$VERSION.jar" \
-            "build/libs/bimbimbambam-agent-$VERSION.jar" \
-            "build/libs/bimbimbambam-injector-$VERSION.exe" \
             --target "$GITHUB_SHA" \
             --title "bimbimbambam v$VERSION" \
             --notes-file notes.md
