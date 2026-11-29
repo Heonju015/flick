@@ -31,6 +31,22 @@ public final class SpearModule implements Module {
     /** Read by the mixin; set once at client init. */
     private static SpearModule instance;
 
+    /** How the held slot is re-synced after the swap. Swappable so the injector can drop the mixin. */
+    public interface SlotSync {
+        void sync(Object interactionManager);
+    }
+
+    /**
+     * Default (Fabric mod) path: the loom-remapped accessor invoker. The injector replaces this
+     * with a reflective call via {@code SpearModule.setSlotSync}, since no mixin is applied there.
+     */
+    private static volatile SlotSync slotSync = interactionManager ->
+            ((ClientPlayerInteractionManagerAccessor) interactionManager).bimbimbambam$syncSelectedSlot();
+
+    public static void setSlotSync(SlotSync sync) {
+        slotSync = sync;
+    }
+
     private final ModSettings root;
     private final SettingsStore store;
 
@@ -106,7 +122,7 @@ public final class SpearModule implements Module {
             return vanillaAttack.getAsBoolean();
         } finally {
             inventory.setSelectedSlot(windSlot);
-            ((ClientPlayerInteractionManagerAccessor) client.interactionManager).bimbimbambam$syncSelectedSlot();
+            slotSync.sync(client.interactionManager);
         }
     }
 
