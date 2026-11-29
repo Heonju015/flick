@@ -13,6 +13,7 @@ import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
 import dev.bimbimbambam.client.module.Module;
 import dev.bimbimbambam.client.module.SpearModule;
+import dev.bimbimbambam.client.module.SusChunkModule;
 import dev.bimbimbambam.client.module.AnimationModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
@@ -44,6 +45,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         // New modules are registered here, in display order.
         EspModule esp = new EspModule(settings, store);
         BaseFinderModule baseFinder = new BaseFinderModule(settings, store);
+        SusChunkModule susChunk = new SusChunkModule(settings, store);
         LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
         SpearModule spear = new SpearModule(settings, store);
@@ -51,7 +53,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), new KeepDistanceModule(settings, store), esp, baseFinder,
                 new ViewModelModule(settings, store),
-                new AnimationModule(settings, store));
+                new AnimationModule(settings, store), susChunk);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
@@ -60,10 +62,13 @@ public final class BimbimbambamClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
                 new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(baseFinder::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(susChunk::render);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> spear.onFrame(MinecraftClient.getInstance()));
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "basefinder"), baseFinder::renderHud);
+        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "suschunk"), susChunk::renderHud);
         ClientChunkEvents.CHUNK_LOAD.register(baseFinder::onChunkLoad);
+        ClientChunkEvents.CHUNK_LOAD.register(susChunk::onChunkLoad);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);
