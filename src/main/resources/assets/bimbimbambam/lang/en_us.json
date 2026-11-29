@@ -217,5 +217,8 @@
   "bimbimbambam.gui.basefinder.status": "Nearest base",
   "bimbimbambam.gui.basefinder.status.none": "None in loaded chunks",
   "bimbimbambam.gui.basefinder.status.nearest": "%s blocks · %s, %s, %s",
-  "bimbimbambam.msg.basefinder.found": "[Base Finder] %s storage blocks at %s, %s, %s"
+  "bimbimbambam.msg.basefinder.found": "[Base Finder] %s storage blocks at %s, %s, %s",
+  "bimbimbambam.gui.basefinder.miny": "Min Y",
+  "bimbimbambam.gui.basefinder.miny.desc": "Ignore blocks below this height",
+  "bimbimbambam.gui.basefinder.miny.value": "Y %s"
 }

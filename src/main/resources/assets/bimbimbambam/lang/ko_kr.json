@@ -161,5 +161,8 @@
   "bimbimbambam.gui.basefinder.status": "가장 가까운 기지",
   "bimbimbambam.gui.basefinder.status.none": "불러온 청크에 없음",
   "bimbimbambam.gui.basefinder.status.nearest": "%s개 · %s, %s, %s",
-  "bimbimbambam.msg.basefinder.found": "[Base Finder] 보관함 %s개: %s, %s, %s"
+  "bimbimbambam.msg.basefinder.found": "[Base Finder] 보관함 %s개: %s, %s, %s",
+  "bimbimbambam.gui.basefinder.miny": "최소 Y",
+  "bimbimbambam.gui.basefinder.miny.desc": "이 높이 아래 블록은 무시",
+  "bimbimbambam.gui.basefinder.miny.value": "Y %s"
 }

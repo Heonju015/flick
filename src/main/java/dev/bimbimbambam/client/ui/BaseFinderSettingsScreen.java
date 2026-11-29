@@ -17,13 +17,13 @@ import net.minecraft.util.math.BlockPos;
 
 /** Settings of the Base Finder module. */
 public final class BaseFinderSettingsScreen extends BaseScreen {
-    private static final int ROWS = 7;
+    private static final int ROWS = 8;
     private static final int SWATCH = 12;
     private static final int SWATCH_GAP = 3;
 
     private float knobT, notifyT, renderT;
-    private Rect rowEnabled, rowThreshold, rowNotify, rowRender, rowColor, rowToggle, rowStatus;
-    private Rect switchRect, notifySwitch, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox;
+    private Rect rowEnabled, rowThreshold, rowMinY, rowNotify, rowRender, rowColor, rowToggle, rowStatus;
+    private Rect switchRect, notifySwitch, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox, yMinus, yPlus, yBar;
     private final Rect[] swatches = new Rect[BackTrackSettings.COLOR_PRESETS.length];
 
     public BaseFinderSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
@@ -50,6 +50,11 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         plusRect = controlAt(rowThreshold, 16, 16);
         barRect = new Rect(plusRect.x() - 4 - 70, plusRect.y(), 70, 16);
         minusRect = new Rect(barRect.x() - 4 - 16, plusRect.y(), 16, 16);
+        y += ROW_H;
+        rowMinY = rowAt(y);
+        yPlus = controlAt(rowMinY, 16, 16);
+        yBar = new Rect(yPlus.x() - 4 - 70, yPlus.y(), 70, 16);
+        yMinus = new Rect(yBar.x() - 4 - 16, yPlus.y(), 16, 16);
         y += ROW_H;
         rowNotify = rowAt(y); notifySwitch = controlAt(rowNotify, 24, 12); y += ROW_H;
         rowRender = rowAt(y); renderSwitch = controlAt(rowRender, 24, 12); y += ROW_H;
@@ -87,6 +92,12 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
             double t = (mx - barRect.x()) / (double) barRect.w();
             int span = BaseFinderSettings.MAX_THRESHOLD - BaseFinderSettings.MIN_THRESHOLD;
             bf().threshold = BaseFinderSettings.clampThreshold(BaseFinderSettings.MIN_THRESHOLD + (int) Math.round(t * span));
+        } else if (yMinus.contains(mx, my)) stepY(-1);
+        else if (yPlus.contains(mx, my)) stepY(1);
+        else if (yBar.contains(mx, my)) {
+            double t = (mx - yBar.x()) / (double) yBar.w();
+            int span = BaseFinderSettings.MIN_Y_HIGH - BaseFinderSettings.MIN_Y_LOW;
+            bf().minY = BaseFinderSettings.clampMinY(BaseFinderSettings.MIN_Y_LOW + (int) Math.round(t * span));
         } else if (rowNotify.contains(mx, my)) bf().notify = !bf().notify;
         else if (rowRender.contains(mx, my)) bf().render = !bf().render;
         else if (toggleKeyBox.contains(mx, my)) listen(KeySlot.BASEFINDER_TOGGLE);
@@ -104,9 +115,15 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
 
     @Override
     protected boolean scrollContent(double mx, double my, double vertical) {
-        if (!rowThreshold.contains(mx, my)) return false;
-        step(vertical > 0 ? 1 : -1);
+        int d = vertical > 0 ? 1 : -1;
+        if (rowThreshold.contains(mx, my)) step(d);
+        else if (rowMinY.contains(mx, my)) stepY(d);
+        else return false;
         return true;
+    }
+
+    private void stepY(int d) {
+        bf().minY = BaseFinderSettings.clampMinY(bf().minY + d * BaseFinderSettings.MIN_Y_STEP);
     }
 
     private void step(int d) {
@@ -128,6 +145,13 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         drawStepper(ctx, fade, mx, my, plusRect, "+", n < BaseFinderSettings.MAX_THRESHOLD);
         float t = (n - BaseFinderSettings.MIN_THRESHOLD) / (float) (BaseFinderSettings.MAX_THRESHOLD - BaseFinderSettings.MIN_THRESHOLD);
         drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.basefinder.threshold.value", n));
+
+        drawRowBase(ctx, fade, mx, my, rowMinY, "bimbimbambam.gui.basefinder.miny", "bimbimbambam.gui.basefinder.miny.desc");
+        int my0 = bf().minY;
+        drawStepper(ctx, fade, mx, my, yMinus, "-", my0 > BaseFinderSettings.MIN_Y_LOW);
+        drawStepper(ctx, fade, mx, my, yPlus, "+", my0 < BaseFinderSettings.MIN_Y_HIGH);
+        float ty = (my0 - BaseFinderSettings.MIN_Y_LOW) / (float) (BaseFinderSettings.MIN_Y_HIGH - BaseFinderSettings.MIN_Y_LOW);
+        drawValueBar(ctx, fade, yBar, ty, Text.translatable("bimbimbambam.gui.basefinder.miny.value", my0));
 
         drawRowBase(ctx, fade, mx, my, rowNotify, "bimbimbambam.gui.basefinder.notify", "bimbimbambam.gui.basefinder.notify.desc");
         drawSwitch(ctx, fade, notifySwitch, notifyT);

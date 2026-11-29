@@ -33,7 +33,8 @@ import net.minecraft.world.chunk.WorldChunk;
  * Scans loaded chunks around you a few per tick and counts block entities that natural generation
  * rarely clusters (storage, furnaces, beds, hoppers…). A chunk at or above the threshold is flagged:
  * one chat line with its coordinates, and an outline over the Y range of the matching blocks.
- * Works only on chunks the server has sent you; dungeon and village chests can trip a low threshold.
+ * Works only on chunks the server has sent you; block entities below {@code minY} (default 0) are
+ * ignored. Dungeon and village chests can trip a low threshold.
  */
 public final class BaseFinderModule implements Module {
     /** Chunks rescanned per tick; a full view-distance pass takes a few seconds. */
@@ -152,10 +153,12 @@ public final class BaseFinderModule implements Module {
             return;
         }
         int count = 0, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        int floor = settings().minY;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             if (!BASE_BLOCKS.contains(be.getType())) continue;
-            count++;
             int y = be.getPos().getY();
+            if (y < floor) continue; // below the configured floor (e.g. unsent world under y0)
+            count++;
             minY = Math.min(minY, y);
             maxY = Math.max(maxY, y);
         }
