@@ -23,6 +23,7 @@ public final class ModSettings {
     public AutoMaceSettings automace = new AutoMaceSettings();
     public CritSettings crit = new CritSettings();
     public KeepDistanceSettings keepdist = new KeepDistanceSettings();
+    public EspSettings esp = new EspSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -42,6 +43,8 @@ public final class ModSettings {
         knockback.sanitize();
         if (automace == null) automace = new AutoMaceSettings();
         automace.sanitize();
+        if (esp == null) esp = new EspSettings();
+        esp.sanitize();
         if (crit == null) crit = new CritSettings();
         crit.sanitize();
         if (keepdist == null) keepdist = new KeepDistanceSettings();

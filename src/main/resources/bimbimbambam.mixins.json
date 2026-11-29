@@ -8,6 +8,9 @@
     "ClientPlayNetworkHandlerMixin",
     "ClientPlayerInteractionManagerAccessor",
     "ClientPlayerInteractionManagerMixin",
+    "EntityTeamColorMixin",
+    "EspOutlineMixin",
+    "GameRendererAccessor",
     "MinecraftClientMixin"
   ],
   "injectors": {

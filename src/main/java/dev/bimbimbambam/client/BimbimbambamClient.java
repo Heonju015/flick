@@ -6,6 +6,7 @@ import dev.bimbimbambam.client.module.AutoMaceModule;
 import dev.bimbimbambam.client.module.BackTrackModule;
 import dev.bimbimbambam.client.module.CritModule;
 import dev.bimbimbambam.client.module.KeepDistanceModule;
+import dev.bimbimbambam.client.module.EspModule;
 import dev.bimbimbambam.client.module.FlickModule;
 import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
@@ -14,10 +15,12 @@ import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.ui.ModMenuScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /**
  * Keys are polled directly instead of registered as vanilla KeyBindings, so they
@@ -35,11 +38,12 @@ public final class BimbimbambamClient implements ClientModInitializer {
     public void onInitializeClient() {
         settings = store.load();
         // New modules are registered here, in display order.
+        EspModule esp = new EspModule(settings, store);
         LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
         modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store), lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
-                new CritModule(settings, store), new KeepDistanceModule(settings, store));
+                new CritModule(settings, store), new KeepDistanceModule(settings, store), esp);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
@@ -47,6 +51,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(backTrack::renderTicks);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
                 new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
+        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);
