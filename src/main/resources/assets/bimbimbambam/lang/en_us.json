@@ -229,5 +229,8 @@
   "bimbimbambam.gui.basefinder.hud.desc": "Direction and distance to the nearest find",
   "bimbimbambam.gui.basefinder.log": "Save to file",
   "bimbimbambam.gui.basefinder.log.desc": "config/bimbimbambam-bases.txt",
-  "bimbimbambam.hud.basefinder": "Base %s %sm · score %s · %s, %s, %s · %s found"
+  "bimbimbambam.hud.basefinder": "Base %s %sm · score %s · %s, %s, %s · %s found",
+  "bimbimbambam.gui.basefinder.spawners": "Player spawners",
+  "bimbimbambam.gui.basefinder.spawners.desc": "Spawners not in dungeons / structures",
+  "bimbimbambam.msg.basefinder.found_spawner": "[Base Finder] %s player spawner(s), score %s at %s, %s, %s"
 }

@@ -23,11 +23,13 @@ import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.Rotations;
 import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.SpawnerOrigin;
 import dev.bimbimbambam.client.ui.BaseFinderSettingsScreen;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.block.entity.MobSpawnerBlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -41,6 +43,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.entity.decoration.ItemFrameEntity;
+import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
@@ -58,6 +61,9 @@ import net.minecraft.world.chunk.WorldChunk;
  * rescan for changes), and flagged chunks are remembered after they leave view distance until you
  * disconnect. Only chunks the server sends can be seen; it scans from {@code scanFromY} (default -64)
  * up, and server anti-xray can hide buried storage. Dungeon / village chests can trip a low threshold.
+ *
+ * A mob spawner that looks player-placed ({@link SpawnerOrigin}) flags its chunk on its own; spawners in
+ * dungeons, mineshafts, strongholds, fortresses and bastions are skipped.
  */
 public final class BaseFinderModule implements Module {
     private static final Logger LOG = LoggerFactory.getLogger("bimbimbambam");
@@ -76,9 +82,10 @@ public final class BaseFinderModule implements Module {
             BlockEntityType.CRAFTER);
 
     /** A flagged chunk: match counts and the Y span of the matches. */
-    public record Found(String dimension, int chunkX, int chunkZ, int blocks, int entities, int minY, int maxY) {
+    public record Found(String dimension, int chunkX, int chunkZ, int blocks, int entities, int spawners,
+            int minY, int maxY) {
         public int count() {
-            return blocks + entities;
+            return blocks + entities + spawners;
         }
 
         public BlockPos center() {
@@ -236,13 +243,19 @@ public final class BaseFinderModule implements Module {
     private void scan(MinecraftClient client, WorldChunk chunk, int cx, int cz) {
         long pos = ChunkPos.toLong(cx, cz);
         Key key = new Key(dimension, pos);
-        int blocks = 0, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        int blocks = 0, spawners = 0, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
         int floor = settings().scanFromY;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
-            if (!BASE_BLOCKS.contains(be.getType())) continue;
             int y = be.getPos().getY();
             if (y < floor) continue; // below the configured scan floor
-            blocks++;
+            if (be instanceof MobSpawnerBlockEntity spawner) {
+                if (!settings().spawners || !playerSpawner(spawner)) continue;
+                spawners++;
+            } else if (BASE_BLOCKS.contains(be.getType())) {
+                blocks++;
+            } else {
+                continue;
+            }
             minY = Math.min(minY, y);
             maxY = Math.max(maxY, y);
         }
@@ -253,11 +266,11 @@ public final class BaseFinderModule implements Module {
             minY = Math.min(minY, ec[1]);
             maxY = Math.max(maxY, ec[2]);
         }
-        if (blocks + entities < settings().threshold) {
+        if (spawners == 0 && blocks + entities < settings().threshold) {
             found.remove(key); // loaded and below threshold now: the base is gone or never was
             return;
         }
-        Found f = new Found(dimension, cx, cz, blocks, entities, minY, maxY);
+        Found f = new Found(dimension, cx, cz, blocks, entities, spawners, minY, maxY);
         found.put(key, f);
         if (found.size() > MAX_REMEMBERED) {
             Iterator<Key> it = found.keySet().iterator();
@@ -267,17 +280,53 @@ public final class BaseFinderModule implements Module {
         if (announced.add(key)) announce(client, f);
     }
 
+    /** Spawner context box: 2 blocks each way horizontally, 1 below to 1 above. */
+    private static final int CONTEXT_XZ = 2;
+
+    /**
+     * True when the spawner looks player-placed. Returns false while a neighbouring chunk of the context
+     * box isn't loaded, so a half-visible dungeon isn't misread; the rolling rescan retries it.
+     */
+    private boolean playerSpawner(MobSpawnerBlockEntity spawner) {
+        ClientWorld w = world;
+        if (w == null) return false;
+        BlockPos p = spawner.getPos();
+        for (int dx = -CONTEXT_XZ; dx <= CONTEXT_XZ; dx += 2 * CONTEXT_XZ) {
+            for (int dz = -CONTEXT_XZ; dz <= CONTEXT_XZ; dz += 2 * CONTEXT_XZ) {
+                if (w.getChunkManager().getChunk((p.getX() + dx) >> 4, (p.getZ() + dz) >> 4, ChunkStatus.FULL, false) == null) {
+                    return false;
+                }
+            }
+        }
+        // unverified: relies on the server sending the spawner's SpawnData (vanilla does, so the mob renders).
+        Entity mob = spawner.getLogic().getRenderedEntity(w, p);
+        String id = mob == null ? "" : Registries.ENTITY_TYPE.getId(mob.getType()).toString();
+        Set<String> nearby = new HashSet<>();
+        BlockPos.Mutable q = new BlockPos.Mutable();
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -CONTEXT_XZ; dx <= CONTEXT_XZ; dx++) {
+                for (int dz = -CONTEXT_XZ; dz <= CONTEXT_XZ; dz++) {
+                    q.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                    nearby.add(Registries.BLOCK.getId(w.getBlockState(q).getBlock()).toString());
+                }
+            }
+        }
+        return SpawnerOrigin.isPlayerPlaced(id, dimension, nearby);
+    }
+
     private void announce(MinecraftClient client, Found f) {
         BlockPos c = f.center();
         if (settings().notify && client.player != null) {
-            client.player.sendMessage(Text.translatable("bimbimbambam.msg.basefinder.found",
-                    f.count(), c.getX(), c.getY(), c.getZ()), false);
+            Text msg = f.spawners() > 0
+                    ? Text.translatable("bimbimbambam.msg.basefinder.found_spawner", f.spawners(), f.count(), c.getX(), c.getY(), c.getZ())
+                    : Text.translatable("bimbimbambam.msg.basefinder.found", f.count(), c.getX(), c.getY(), c.getZ());
+            client.player.sendMessage(msg, false);
         }
         if (settings().log && !logFailed) {
             ServerInfo server = client.getCurrentServerEntry();
             String name = client.isInSingleplayer() ? "singleplayer" : server != null ? server.address : "unknown";
             String line = BaseDirection.logLine(Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(), name,
-                    f.dimension(), c.getX(), c.getY(), c.getZ(), f.blocks(), f.entities()) + System.lineSeparator();
+                    f.dimension(), c.getX(), c.getY(), c.getZ(), f.blocks(), f.entities(), f.spawners()) + System.lineSeparator();
             try {
                 Files.writeString(logFile, line, StandardCharsets.UTF_8,
                         StandardOpenOption.CREATE, StandardOpenOption.APPEND);

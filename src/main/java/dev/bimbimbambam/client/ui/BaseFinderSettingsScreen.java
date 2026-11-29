@@ -17,13 +17,14 @@ import net.minecraft.util.math.BlockPos;
 
 /** Settings of the Base Finder module. */
 public final class BaseFinderSettingsScreen extends BaseScreen {
-    private static final int ROWS = 12;
+    private static final int ROWS = 13;
     private static final int SWATCH = 12;
     private static final int SWATCH_GAP = 3;
 
-    private float knobT, notifyT, renderT, rememberT, entitiesT, hudT, logT;
+    private float knobT, notifyT, renderT, rememberT, entitiesT, spawnersT, hudT, logT;
     private Rect rowEnabled, rowThreshold, rowMinY, rowNotify, rowRender, rowColor, rowToggle, rowStatus;
     private Rect rowRemember, rowEntities, rowHud, rowLog, rememberSwitch, entitiesSwitch, hudSwitch, logSwitch;
+    private Rect rowSpawners, spawnersSwitch;
     private Rect switchRect, notifySwitch, renderSwitch, minusRect, plusRect, barRect, toggleKeyBox, yMinus, yPlus, yBar;
     private final Rect[] swatches = new Rect[BackTrackSettings.COLOR_PRESETS.length];
 
@@ -34,6 +35,7 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         renderT = bf().render ? 1f : 0f;
         rememberT = bf().remember ? 1f : 0f;
         entitiesT = bf().entities ? 1f : 0f;
+        spawnersT = bf().spawners ? 1f : 0f;
         hudT = bf().hud ? 1f : 0f;
         logT = bf().log ? 1f : 0f;
     }
@@ -65,6 +67,7 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         rowRender = rowAt(y); renderSwitch = controlAt(rowRender, 24, 12); y += ROW_H;
         rowRemember = rowAt(y); rememberSwitch = controlAt(rowRemember, 24, 12); y += ROW_H;
         rowEntities = rowAt(y); entitiesSwitch = controlAt(rowEntities, 24, 12); y += ROW_H;
+        rowSpawners = rowAt(y); spawnersSwitch = controlAt(rowSpawners, 24, 12); y += ROW_H;
         rowHud = rowAt(y); hudSwitch = controlAt(rowHud, 24, 12); y += ROW_H;
         rowLog = rowAt(y); logSwitch = controlAt(rowLog, 24, 12); y += ROW_H;
         rowColor = rowAt(y);
@@ -111,6 +114,7 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         else if (rowRender.contains(mx, my)) bf().render = !bf().render;
         else if (rowRemember.contains(mx, my)) bf().remember = !bf().remember;
         else if (rowEntities.contains(mx, my)) bf().entities = !bf().entities;
+        else if (rowSpawners.contains(mx, my)) bf().spawners = !bf().spawners;
         else if (rowHud.contains(mx, my)) bf().hud = !bf().hud;
         else if (rowLog.contains(mx, my)) bf().log = !bf().log;
         else if (toggleKeyBox.contains(mx, my)) listen(KeySlot.BASEFINDER_TOGGLE);
@@ -150,6 +154,7 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         renderT = approach(renderT, bf().render ? 1f : 0f, dtMs);
         rememberT = approach(rememberT, bf().remember ? 1f : 0f, dtMs);
         entitiesT = approach(entitiesT, bf().entities ? 1f : 0f, dtMs);
+        spawnersT = approach(spawnersT, bf().spawners ? 1f : 0f, dtMs);
         hudT = approach(hudT, bf().hud ? 1f : 0f, dtMs);
         logT = approach(logT, bf().log ? 1f : 0f, dtMs);
 
@@ -178,6 +183,8 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         drawSwitch(ctx, fade, rememberSwitch, rememberT);
         drawRowBase(ctx, fade, mx, my, rowEntities, "bimbimbambam.gui.basefinder.entities", "bimbimbambam.gui.basefinder.entities.desc");
         drawSwitch(ctx, fade, entitiesSwitch, entitiesT);
+        drawRowBase(ctx, fade, mx, my, rowSpawners, "bimbimbambam.gui.basefinder.spawners", "bimbimbambam.gui.basefinder.spawners.desc");
+        drawSwitch(ctx, fade, spawnersSwitch, spawnersT);
         drawRowBase(ctx, fade, mx, my, rowHud, "bimbimbambam.gui.basefinder.hud", "bimbimbambam.gui.basefinder.hud.desc");
         drawSwitch(ctx, fade, hudSwitch, hudT);
         drawRowBase(ctx, fade, mx, my, rowLog, "bimbimbambam.gui.basefinder.log", "bimbimbambam.gui.basefinder.log.desc");

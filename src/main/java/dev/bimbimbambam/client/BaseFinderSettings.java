@@ -28,6 +28,8 @@ public final class BaseFinderSettings {
     public boolean remember = true;
     /** Also count item frames and armor stands, for bases without storage. */
     public boolean entities = true;
+    /** Flag chunks with a mob spawner that looks player-placed; generated ones are skipped. */
+    public boolean spawners = true;
     /** HUD line with the nearest flagged chunk: distance and direction arrow. */
     public boolean hud = true;
     /** Append each new find to {@code config/bimbimbambam-bases.txt}. */

@@ -32,7 +32,7 @@ class BaseDirectionTest {
 
     @Test
     void logLineFormat() {
-        assertEquals("2026-11-29T12:00:00Z server=play.example dim=minecraft:overworld pos=8,64,-24 blocks=6 entities=2",
-                BaseDirection.logLine("2026-11-29T12:00:00Z", "play.example", "minecraft:overworld", 8, 64, -24, 6, 2));
+        assertEquals("2026-11-29T12:00:00Z server=play.example dim=minecraft:overworld pos=8,64,-24 blocks=6 entities=2 spawners=1",
+                BaseDirection.logLine("2026-11-29T12:00:00Z", "play.example", "minecraft:overworld", 8, 64, -24, 6, 2, 1));
     }
 }

@@ -173,5 +173,8 @@
   "bimbimbambam.gui.basefinder.hud.desc": "가장 가까운 곳 방향과 거리",
   "bimbimbambam.gui.basefinder.log": "파일로 저장",
   "bimbimbambam.gui.basefinder.log.desc": "config/bimbimbambam-bases.txt",
-  "bimbimbambam.hud.basefinder": "기지 %s %sm · 점수 %s · %s, %s, %s · %s곳"
+  "bimbimbambam.hud.basefinder": "기지 %s %sm · 점수 %s · %s, %s, %s · %s곳",
+  "bimbimbambam.gui.basefinder.spawners": "플레이어 스포너",
+  "bimbimbambam.gui.basefinder.spawners.desc": "던전·구조물이 아닌 곳의 스포너",
+  "bimbimbambam.msg.basefinder.found_spawner": "[Base Finder] 플레이어 스포너 %s개, 점수 %s: %s, %s, %s"
 }

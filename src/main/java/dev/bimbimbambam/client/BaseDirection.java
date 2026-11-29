@@ -18,8 +18,8 @@ public final class BaseDirection {
 
     /** One line of {@code bimbimbambam-bases.txt}. */
     public static String logLine(String isoTime, String server, String dimension, int x, int y, int z,
-            int blocks, int entities) {
+            int blocks, int entities, int spawners) {
         return isoTime + " server=" + server + " dim=" + dimension + " pos=" + x + "," + y + "," + z
-                + " blocks=" + blocks + " entities=" + entities;
+                + " blocks=" + blocks + " entities=" + entities + " spawners=" + spawners;
     }
 }
