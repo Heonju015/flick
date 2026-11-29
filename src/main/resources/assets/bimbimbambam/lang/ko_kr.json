@@ -182,21 +182,5 @@
   "bimbimbambam.hud.basefinder": "기지 %s %sm · 점수 %s · %s, %s, %s · %s곳",
   "bimbimbambam.gui.basefinder.spawners": "플레이어 스포너",
   "bimbimbambam.gui.basefinder.spawners.desc": "던전·구조물이 아닌 곳의 스포너",
-  "bimbimbambam.msg.basefinder.found_spawner": "[Base Finder] 플레이어 스포너 %s개, 점수 %s: %s, %s, %s",
-  "bimbimbambam.module.pieray": "PieRay",
-  "bimbimbambam.module.pieray.desc": "불러온 보관함을 벽 너머로 표시",
-  "bimbimbambam.gui.pieray.subtitle": "서버가 보낸 블록 엔티티",
-  "bimbimbambam.gui.pieray.enabled.desc": "불러온 블록 엔티티 표시·목록",
-  "bimbimbambam.gui.pieray.radius": "범위",
-  "bimbimbambam.gui.pieray.radius.desc": "찾을 거리 (블록)",
-  "bimbimbambam.gui.pieray.radius.value": "%sm",
-  "bimbimbambam.gui.pieray.boxes": "박스",
-  "bimbimbambam.gui.pieray.boxes.desc": "빨강: 자연생성 없음 · 주황: 드묾 · 노랑: 흔함",
-  "bimbimbambam.gui.pieray.hud": "HUD 목록",
-  "bimbimbambam.gui.pieray.hud.desc": "종류별 개수, 오른쪽 위",
-  "bimbimbambam.gui.pieray.below": "y0 아래만",
-  "bimbimbambam.gui.pieray.below.desc": "y0 이상은 숨김",
-  "bimbimbambam.gui.pieray.note": "서버가 보낸 것만 보임",
-  "bimbimbambam.gui.pieray.note.desc": "서버가 숨긴 블록(프리캠·엑스레이 방지)은 못 봄",
-  "bimbimbambam.hud.pieray": "PieRay %s개 · y0 아래: %s개"
+  "bimbimbambam.msg.basefinder.found_spawner": "[Base Finder] 플레이어 스포너 %s개, 점수 %s: %s, %s, %s"
 }

@@ -238,21 +238,5 @@
   "bimbimbambam.hud.basefinder": "Base %s %sm · score %s · %s, %s, %s · %s found",
   "bimbimbambam.gui.basefinder.spawners": "Player spawners",
   "bimbimbambam.gui.basefinder.spawners.desc": "Spawners not in dungeons / structures",
-  "bimbimbambam.msg.basefinder.found_spawner": "[Base Finder] %s player spawner(s), score %s at %s, %s, %s",
-  "bimbimbambam.module.pieray": "PieRay",
-  "bimbimbambam.module.pieray.desc": "Boxes storage the client has loaded, through walls",
-  "bimbimbambam.gui.pieray.subtitle": "Block entities the server sent you",
-  "bimbimbambam.gui.pieray.enabled.desc": "Box and list loaded block entities",
-  "bimbimbambam.gui.pieray.radius": "Range",
-  "bimbimbambam.gui.pieray.radius.desc": "How far to look, in blocks",
-  "bimbimbambam.gui.pieray.radius.value": "%s m",
-  "bimbimbambam.gui.pieray.boxes": "Boxes",
-  "bimbimbambam.gui.pieray.boxes.desc": "Red: never natural · orange: rare · yellow: common",
-  "bimbimbambam.gui.pieray.hud": "HUD list",
-  "bimbimbambam.gui.pieray.hud.desc": "Counts per type, top right",
-  "bimbimbambam.gui.pieray.below": "Below y0 only",
-  "bimbimbambam.gui.pieray.below.desc": "Hide everything at y0 and above",
-  "bimbimbambam.gui.pieray.note": "Only what the server sends",
-  "bimbimbambam.gui.pieray.note.desc": "Withheld blocks (anti-freecam, anti-xray) can't show",
-  "bimbimbambam.hud.pieray": "PieRay %s · below y0: %s"
+  "bimbimbambam.msg.basefinder.found_spawner": "[Base Finder] %s player spawner(s), score %s at %s, %s, %s"
 }
