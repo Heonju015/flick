@@ -29,15 +29,17 @@ import net.minecraft.util.Util;
  * The client normally syncs the held slot in {@code ClientPlayerInteractionManager.tick()},
  * which runs before input handling.
  *
- * After the jab the spear stays selected for a random {@link #MIN_HOLD_MS}..{@link #MAX_HOLD_MS} ms so
- * the swap is visible, then the wind charge is selected again and synced explicitly.
+ * After the jab the spear stays selected for a random {@link #MIN_HOLD_MS}..{@link #MAX_HOLD_MS} ms, then
+ * the wind charge is selected again and synced explicitly. The hold is shorter than a client tick (50 ms),
+ * so the return is checked every rendered frame ({@link #onFrame}); {@link #onTick} is the fallback when
+ * no world frame is drawn. The actual hold is therefore rounded up to the next frame.
  */
 public final class SpearModule implements Module {
     /** Read by the mixin; set once at client init. */
     private static SpearModule instance;
 
-    public static final long MIN_HOLD_MS = 50;
-    public static final long MAX_HOLD_MS = 100;
+    public static final long MIN_HOLD_MS = 20;
+    public static final long MAX_HOLD_MS = 30;
 
     private final ModSettings root;
     private final SettingsStore store;
@@ -92,6 +94,13 @@ public final class SpearModule implements Module {
     @Override
     public void onTick(MinecraftClient client, boolean inGame) {
         if (returnSlot < 0) return;
+        if (Util.getMeasuringTimeMs() >= returnAtMs || !inGame) swapBack(client);
+    }
+
+    /** Per-frame check so a sub-tick hold is honoured; registered on a world render event. */
+    public void onFrame(MinecraftClient client) {
+        if (returnSlot < 0) return;
+        boolean inGame = client.player != null && client.currentScreen == null && client.isWindowFocused();
         if (Util.getMeasuringTimeMs() >= returnAtMs || !inGame) swapBack(client);
     }
 

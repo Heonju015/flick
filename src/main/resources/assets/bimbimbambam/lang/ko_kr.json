@@ -35,6 +35,8 @@
   "bimbimbambam.gui.category.movement": "이동",
   "bimbimbambam.gui.category.render": "렌더",
   "bimbimbambam.gui.category.misc": "기타",
+  "bimbimbambam.gui.category.client": "클라이언트",
+  "bimbimbambam.gui.click.hint": "좌클릭: 켜기/끄기  ·  우클릭: 설정  ·  헤더 드래그로 이동",
   "bimbimbambam.gui.on": "ON",
   "bimbimbambam.gui.off": "OFF",
   "bimbimbambam.gui.main.hint": "좌클릭 설정 · 우클릭 켜기/끄기 · %s 닫기",

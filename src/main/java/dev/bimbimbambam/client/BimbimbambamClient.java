@@ -13,7 +13,7 @@ import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
 import dev.bimbimbambam.client.module.Module;
 import dev.bimbimbambam.client.module.SpearModule;
-import dev.bimbimbambam.client.ui.ModMenuScreen;
+import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -44,7 +44,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
         BaseFinderModule baseFinder = new BaseFinderModule(settings, store);
         LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
-        modules = List.of(new FlickModule(settings, store), new SpearModule(settings, store), lag, backTrack,
+        SpearModule spear = new SpearModule(settings, store);
+        modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), new KeepDistanceModule(settings, store), esp, baseFinder);
         toggleEdges = new KeyEdge[modules.size()];
@@ -55,6 +56,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
                 new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(baseFinder::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> spear.onFrame(MinecraftClient.getInstance()));
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "basefinder"), baseFinder::renderHud);
         ClientChunkEvents.CHUNK_LOAD.register(baseFinder::onChunkLoad);
@@ -80,7 +82,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         boolean menu = menuEdge.update(isDown(client, settings.menuKey));
         if (inGame && menu) {
             for (Module module : modules) module.cancel(client);
-            client.setScreen(new ModMenuScreen(modules, settings, store));
+            client.setScreen(new ClickGuiScreen(modules, settings, store));
         }
     }
 

@@ -35,6 +35,8 @@
   "bimbimbambam.gui.category.movement": "MOVEMENT",
   "bimbimbambam.gui.category.render": "RENDER",
   "bimbimbambam.gui.category.misc": "MISC",
+  "bimbimbambam.gui.category.client": "CLIENT",
+  "bimbimbambam.gui.click.hint": "Left-click: on/off  ·  Right-click: settings  ·  Drag header to move",
   "bimbimbambam.gui.on": "ON",
   "bimbimbambam.gui.off": "OFF",
   "bimbimbambam.gui.main.hint": "Left-click: settings · Right-click: on/off · %s: close",

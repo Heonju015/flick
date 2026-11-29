@@ -19,7 +19,7 @@ import net.minecraft.util.Util;
  * Panel chrome shared by every mod screen: header (with Back when there is a parent), footer
  * hint/notice line, key-binding fields, and navigation.
  *
- * <p>A screen is normally shown as a pane inside {@link ModMenuScreen} ({@link #embed}); the host
+ * <p>A screen is normally shown as a pane inside {@link ClickGuiScreen} ({@link #embed}); the host
  * forwards input and draws it with {@link #renderPane}. It still works standalone as a centered panel.
  *
  * ESC goes back one level; the menu key closes everything. Settings are saved on every exit.
