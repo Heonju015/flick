@@ -49,13 +49,22 @@ import net.minecraft.util.math.Vec3d;
  * <p>Driven from START_CLIENT_TICK so a rotation set here goes out with the player's own
  * movement packet later in the same tick, the same order a manual hit produces.
  *
- * <p>The mace is never held while falling: each hit swaps to it, attacks and swaps back to the slot you
- * had, all in one tick. {@code attackEntity} sends the slot change before the attack packet, and the
- * return slot is synced right after, so the server sees mace → attack → original in order.
+ * <p>The mace is never held while falling: each hit swaps to it and attacks ({@code attackEntity} sends
+ * the slot change before the attack packet), keeps the mace in hand for a random
+ * {@link #MIN_HOLD_MS}..{@link #MAX_HOLD_MS} ms so the swap is visible, then selects and syncs the slot
+ * you had before.
  */
 public final class AutoMaceModule implements Module {
     /** Chest armor slot index in the player screen handler (0 craft-out, 1-4 craft, 5-8 armor). */
     private static final int CHEST_SLOT = 6;
+    public static final long MIN_HOLD_MS = 100;
+    public static final long MAX_HOLD_MS = 200;
+
+    /** Slot to return to after the hold, or -1 when no return is pending. */
+    private int pendingReturn = -1;
+    /** Slot being held (mace); a manual slot change cancels the return. */
+    private int heldSlot = -1;
+    private long returnAtMs;
 
     private final ModSettings root;
     private final SettingsStore store;
@@ -124,7 +133,10 @@ public final class AutoMaceModule implements Module {
         ClientWorld world = client.world;
         ClientPlayerInteractionManager im = client.interactionManager;
         if (!inGame || !settings().enabled || player == null || world == null || im == null) {
-            if (player != null && im != null) restoreStunSlot(player.getInventory(), im);
+            if (player != null && im != null) {
+                restoreStunSlot(player.getInventory(), im);
+                returnNow(player.getInventory(), im);
+            }
             resetSequence();
             return;
         }
@@ -136,6 +148,7 @@ public final class AutoMaceModule implements Module {
         }
 
         PlayerInventory inv = player.getInventory();
+        if (pendingReturn >= 0 && Util.getMeasuringTimeMs() >= returnAtMs) returnNow(inv, im);
 
         // Continue an in-flight stun slam: swap back to a mace and land the follow-up hit.
         if (stunStage == 1) {
@@ -213,6 +226,7 @@ public final class AutoMaceModule implements Module {
     public void cancel(MinecraftClient client) {
         if (client.player != null && client.interactionManager != null) {
             restoreStunSlot(client.player.getInventory(), client.interactionManager);
+            returnNow(client.player.getInventory(), client.interactionManager);
         }
         resetSequence();
     }
@@ -260,18 +274,18 @@ public final class AutoMaceModule implements Module {
 
     // ---------------------------------------------------------------- aim / attack
 
-    /** Swap to {@code maceSlot}, hit, swap back to the slot held before, all this tick. */
+    /** Swap to {@code maceSlot} and hit; the slot held before comes back after the hold. */
     private void smashAttack(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv,
                              PlayerEntity target, int maceSlot, boolean smash) {
         float yaw = player.getYaw();
         float pitch = player.getPitch();
         if (settings().aim) aimAt(player, target);
 
-        int original = inv.getSelectedSlot();
+        int original = beginSwap(inv);
         inv.setSelectedSlot(maceSlot);
         im.attackEntity(player, target); // syncs the mace slot before the attack packet
         player.swingHand(Hand.MAIN_HAND);
-        swapBack(inv, im, original);
+        scheduleReturn(original, maceSlot);
         if (smash) attackedThisFall = true;
 
         // Silent: snap the view back the same tick (brief server-side flick). Otherwise keep the lock.
@@ -369,7 +383,7 @@ public final class AutoMaceModule implements Module {
                                PlayerEntity target, int axe) {
         float yaw = player.getYaw();
         float pitch = player.getPitch();
-        stunReturnSlot = inv.getSelectedSlot();
+        stunReturnSlot = beginSwap(inv);
         inv.setSelectedSlot(axe);
         if (settings().aim) aimAt(player, target);
         im.attackEntity(player, target); // syncs the axe slot before the attack packet
@@ -399,9 +413,38 @@ public final class AutoMaceModule implements Module {
             }
             attackedThisFall = true;
         }
-        restoreStunSlot(inv, im);
+        // Hold whatever is in hand now (the mace, or the axe if the follow-up didn't fire), then return.
+        if (stunReturnSlot >= 0) scheduleReturn(stunReturnSlot, inv.getSelectedSlot());
+        stunReturnSlot = -1;
         stunStage = 0;
         stunTarget = null;
+    }
+
+    /**
+     * Slot to return to after this swap. A swap made during a pending hold keeps the original slot
+     * from before the first swap, and the pending return is superseded.
+     */
+    private int beginSwap(PlayerInventory inv) {
+        int original = pendingReturn >= 0 ? pendingReturn : inv.getSelectedSlot();
+        pendingReturn = -1;
+        return original;
+    }
+
+    private void scheduleReturn(int original, int held) {
+        if (original == held) return; // was already holding it: nothing to undo
+        pendingReturn = original;
+        heldSlot = held;
+        returnAtMs = Util.getMeasuringTimeMs() + ThreadLocalRandom.current().nextLong(MIN_HOLD_MS, MAX_HOLD_MS + 1);
+    }
+
+    /** Ends a pending hold now: selects the original slot unless the player picked another one. */
+    private void returnNow(PlayerInventory inv, ClientPlayerInteractionManager im) {
+        if (pendingReturn < 0) return;
+        int slot = pendingReturn;
+        pendingReturn = -1;
+        if (inv.getSelectedSlot() != heldSlot) return; // player switched slots themselves
+        swapBack(inv, im, slot);
+        SwapGate.SHARED.record(SwapGate.Source.AUTOMACE, Util.getMeasuringTimeMs());
     }
 
     /** Puts back the slot held before a stun slam, if one is in flight. */
