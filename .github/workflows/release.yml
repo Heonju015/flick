@@ -56,31 +56,46 @@ jobs:
       - name: Bind injector exe
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          L4J: '3.50'
         run: |
           set -euo pipefail
-          # launch4j's Gradle plugin can't run under Gradle 9 (loom needs it), so assemble
-          # launch4j from Maven Central and drive its CLI directly. The workdir jar holds the
-          # binder binaries; extracting it beside launch4j.jar reconstructs a full install.
-          L4J=3.50
-          base="https://repo1.maven.org/maven2/net/sf/launch4j/launch4j/$L4J"
+          # The launch4j Gradle plugin can't run under Gradle 9 (loom requires it), so drive
+          # launch4j's CLI by hand. Gradle resolves the exact classpath (core + xstream + its
+          # transitive deps) via the launch4j POM -- no hand-picked dependency versions. Only
+          # the native binder (the workdir jar) is unpacked manually, which is the one step the
+          # plugin fails at under Gradle 9.
+          CP=$(./gradlew -q launch4jClasspath --no-daemon -Pmod_version="$VERSION" | sed -n 's/^LAUNCH4J_CP=//p')
+          test -n "$CP"
+          CORE=$(printf '%s\n' "$CP" | tr ':' '\n' | grep "/launch4j-$L4J\.jar$" | head -1)
+          REST=$(printf '%s\n' "$CP" | tr ':' '\n' | grep -v "/launch4j-$L4J\.jar$" | paste -sd: -)
+
           mkdir -p l4j
-          curl -sSLf -o l4j/launch4j.jar "$base/launch4j-$L4J.jar"
-          curl -sSLf -o l4j/workdir.jar  "$base/launch4j-$L4J-workdir-linux64.jar"
-          ( cd l4j && unzip -oq workdir.jar && chmod -R +x bin 2>/dev/null || true )
+          # launch4j resolves its binder home from the launch4j.jar location, so the core jar
+          # must sit beside the unpacked bin/ head/ w32api/ dirs.
+          cp "$CORE" l4j/launch4j.jar
+          curl -sSLf --retry 5 --retry-all-errors \
+            -o l4j/workdir.jar \
+            "https://repo1.maven.org/maven2/net/sf/launch4j/launch4j/$L4J/launch4j-$L4J-workdir-linux64.jar"
+          ( cd l4j && unzip -oq workdir.jar && chmod -R +x bin )
+
           # Wrap the runnable injector jar; launch4j takes Main-Class from its manifest.
           cat > l4j/config.xml <<XML
           <launch4jConfig>
+            <dontWrapJar>false</dontWrapJar>
             <headerType>console</headerType>
             <jar>$PWD/build/libs/bimbimbambam-injector-$VERSION.jar</jar>
             <outfile>$PWD/build/libs/bimbimbambam-injector-$VERSION.exe</outfile>
+            <errTitle>bimbimbambam injector</errTitle>
+            <downloadUrl>https://adoptium.net/temurin/releases/?version=21</downloadUrl>
             <jre>
               <path></path>
               <minVersion>21.0.0</minVersion>
             </jre>
           </launch4jConfig>
           XML
-          ( cd l4j && java -Djava.awt.headless=true -jar launch4j.jar config.xml )
+          java -Djava.awt.headless=true -cp "l4j/launch4j.jar:$REST" net.sf.launch4j.Main l4j/config.xml
           test -f "build/libs/bimbimbambam-injector-$VERSION.exe"
+          ls -l "build/libs/bimbimbambam-injector-$VERSION.exe"
 
       - name: Publish release
         env:
