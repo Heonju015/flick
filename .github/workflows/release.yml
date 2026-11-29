@@ -53,6 +53,35 @@ jobs:
           chmod +x gradlew
           ./gradlew build --no-daemon -Pmod_version=${{ steps.version.outputs.version }}
 
+      - name: Bind injector exe
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          # launch4j's Gradle plugin can't run under Gradle 9 (loom needs it), so assemble
+          # launch4j from Maven Central and drive its CLI directly. The workdir jar holds the
+          # binder binaries; extracting it beside launch4j.jar reconstructs a full install.
+          L4J=3.50
+          base="https://repo1.maven.org/maven2/net/sf/launch4j/launch4j/$L4J"
+          mkdir -p l4j
+          curl -sSLf -o l4j/launch4j.jar "$base/launch4j-$L4J.jar"
+          curl -sSLf -o l4j/workdir.jar  "$base/launch4j-$L4J-workdir-linux64.jar"
+          ( cd l4j && unzip -oq workdir.jar && chmod -R +x bin 2>/dev/null || true )
+          # Wrap the runnable injector jar; launch4j takes Main-Class from its manifest.
+          cat > l4j/config.xml <<XML
+          <launch4jConfig>
+            <headerType>console</headerType>
+            <jar>$PWD/build/libs/bimbimbambam-injector-$VERSION.jar</jar>
+            <outfile>$PWD/build/libs/bimbimbambam-injector-$VERSION.exe</outfile>
+            <jre>
+              <path></path>
+              <minVersion>21.0.0</minVersion>
+            </jre>
+          </launch4jConfig>
+          XML
+          ( cd l4j && java -Djava.awt.headless=true -jar launch4j.jar config.xml )
+          test -f "build/libs/bimbimbambam-injector-$VERSION.exe"
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,7 +101,7 @@ jobs:
           gh release create "v$VERSION" \
             "build/libs/bimbimbambam-$VERSION.jar" \
             "build/libs/bimbimbambam-agent-$VERSION.jar" \
-            "build/launch4j/bimbimbambam-injector-$VERSION.exe" \
+            "build/libs/bimbimbambam-injector-$VERSION.exe" \
             --target "$GITHUB_SHA" \
             --title "bimbimbambam v$VERSION" \
             --notes-file notes.md
