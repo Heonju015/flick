@@ -1,5 +1,6 @@
 plugins {
     id 'fabric-loom' version "${loom_version}"
+    id 'edu.sc.seis.launch4j' version "${launch4j_version}"
 }
 
 version = project.mod_version
@@ -98,4 +99,29 @@ tasks.register('injectorJar', Jar) {
 
 tasks.named('build') {
     dependsOn 'agentJar', 'injectorJar'
+}
+
+// ---------------------------------------------------------------- native exe
+//
+// Wraps the injector jar into a self-contained Windows console exe (the jar is bound into
+// the exe; the agent jar still ships beside it). launch4j binds headlessly on Linux CI.
+//
+// requiresJdk: the Attach API lives in the jdk.attach module, absent from a JRE, so the exe
+// must find a JDK >= 21. Output: build/launch4j/bimbimbambam-injector-<ver>.exe
+
+launch4j {
+    mainClassName = 'dev.bimbimbambam.inject.Injector'
+    jarTask = tasks.named('injectorJar').get()
+    outfile = "bimbimbambam-injector-${project.version}.exe"
+    headerType = 'console'
+    jreMinVersion = '21'
+    requiresJdk = true
+}
+
+tasks.named('createExe') {
+    dependsOn 'injectorJar'
+}
+
+tasks.named('build') {
+    dependsOn 'createExe'
 }
