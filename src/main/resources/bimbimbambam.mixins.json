@@ -11,6 +11,8 @@
     "EntityTeamColorMixin",
     "EspOutlineMixin",
     "GameRendererAccessor",
+    "HeldItemRendererMixin",
+    "LivingEntitySwingMixin",
     "MinecraftClientMixin"
   ],
   "injectors": {

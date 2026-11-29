@@ -32,7 +32,9 @@ public enum KeySlot {
     ESP_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.esp.toggleKey, (s, k) -> s.esp.toggleKey = k),
     BASEFINDER_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.basefinder.toggleKey, (s, k) -> s.basefinder.toggleKey = k);
+            s -> s.basefinder.toggleKey, (s, k) -> s.basefinder.toggleKey = k),
+    VIEWMODEL_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.viewmodel.toggleKey, (s, k) -> s.viewmodel.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;
