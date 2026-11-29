@@ -33,7 +33,7 @@
   "bimbimbambam.gui.section.general": "GENERAL",
   "bimbimbambam.gui.on": "ON",
   "bimbimbambam.gui.off": "OFF",
-  "bimbimbambam.gui.main.hint": "Left: toggle · Right: settings · %s: close",
+  "bimbimbambam.gui.main.hint": "Left-click: settings · Right-click: on/off · %s: close",
   "bimbimbambam.gui.sub.hint": "ESC back · %s close · saved automatically",
   "bimbimbambam.module.spear": "Spear",
   "bimbimbambam.module.spear.desc": "Spear swap · left-click with wind charge",
@@ -171,5 +171,7 @@
   "bimbimbambam.gui.keepdist.distance.desc": "Gap in blocks to hold from the target",
   "bimbimbambam.gui.keepdist.distance.value": "%s m",
   "bimbimbambam.gui.keepdist.note": "Moves you, not your reach",
-  "bimbimbambam.gui.keepdist.note.desc": "Automated movement can be flagged by anticheat"
+  "bimbimbambam.gui.keepdist.note.desc": "Automated movement can be flagged by anticheat",
+  "bimbimbambam.gui.sidebar.hint": "Right-click: on/off",
+  "bimbimbambam.gui.section.keys": "KEYS"
 }

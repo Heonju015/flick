@@ -11,7 +11,7 @@ import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
 import dev.bimbimbambam.client.module.Module;
 import dev.bimbimbambam.client.module.SpearModule;
-import dev.bimbimbambam.client.ui.ClickGuiScreen;
+import dev.bimbimbambam.client.ui.ModMenuScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -69,7 +69,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         boolean menu = menuEdge.update(isDown(client, settings.menuKey));
         if (inGame && menu) {
             for (Module module : modules) module.cancel(client);
-            client.setScreen(new ClickGuiScreen(modules, settings, store));
+            client.setScreen(new ModMenuScreen(modules, settings, store));
         }
     }
 
