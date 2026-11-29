@@ -40,6 +40,11 @@ public final class FlickModule implements Module {
     }
 
     @Override
+    public Category category() {
+        return Category.COMBAT;
+    }
+
+    @Override
     public boolean isEnabled() {
         return settings().enabled;
     }

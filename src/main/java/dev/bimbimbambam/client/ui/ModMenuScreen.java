@@ -5,12 +5,14 @@ import static dev.bimbimbambam.client.ui.Ui.*;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.List;
 
 import org.lwjgl.glfw.GLFW;
 
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.module.Category;
 import dev.bimbimbambam.client.module.Module;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.Click;
@@ -22,8 +24,9 @@ import net.minecraft.util.Util;
 
 /**
  * The mod's menu: one window with the module list in a left sidebar and the selected module's
- * settings pane on the right. Left-click a module to open its settings, right-click (or click its
- * switch) to turn it on or off. Panes that are taller than the window scroll.
+ * settings pane on the right. Modules are grouped by {@link Category}; click a group header to fold it.
+ * Left-click a module to open its settings, right-click (or click its switch) to turn it on or off.
+ * Panes that are taller than the window scroll.
  *
  * ESC backs out of a sub-pane, then closes; the menu key closes. Settings are saved on close.
  */
@@ -33,6 +36,9 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
     private static final int WIN_W = SIDEBAR_W + PANE_W;
     private static final int BRAND_H = 42;
     private static final int ITEM_H = 22;
+    /** Rows shrink down to this when the screen is too short for every group expanded. */
+    private static final int MIN_ITEM_H = 16;
+    private static final int GROUP_H = 16;
     private static final int SIDEBAR_FOOT_H = 20;
     private static final int MARGIN = 12;
     private static final long FADE_MS = 180;
@@ -59,6 +65,12 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
     private int wx, wy, wh;
     private final List<Rect> items = new ArrayList<>();
     private final List<Rect> itemSwitches = new ArrayList<>();
+    /** Non-empty categories in display order, with their header rects. */
+    private final List<Category> groups = new ArrayList<>();
+    private final List<Rect> groupHeaders = new ArrayList<>();
+    /** Folded groups; kept for the game session so reopening the menu keeps the layout. */
+    private static final EnumSet<Category> COLLAPSED = EnumSet.noneOf(Category.class);
+    private int itemH = ITEM_H;
     private Rect generalItem;
 
     public ModMenuScreen(List<Module> modules, ModSettings root, SettingsStore store) {
@@ -68,6 +80,9 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
         this.store = store;
         this.onT = new float[this.modules.size()];
         for (int i = 0; i < onT.length; i++) onT[i] = this.modules.get(i).isEnabled() ? 1f : 0f;
+        for (Category c : Category.values()) {
+            if (this.modules.stream().anyMatch(m -> m.category() == c)) groups.add(c);
+        }
         this.version = FabricLoader.getInstance().getModContainer("bimbimbambam")
                 .map(c -> "v" + c.getMetadata().getVersion().getFriendlyString()).orElse("");
     }
@@ -92,22 +107,45 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
 
         int tallest = 0;
         for (BaseScreen p : rootPanes) tallest = Math.max(tallest, p.paneHeight());
-        int sidebarNeed = BRAND_H + (modules.size() + 1) * ITEM_H + 10 + SIDEBAR_FOOT_H;
+        // Sized for every group expanded, so folding a group does not resize the window.
+        int sidebarNeed = BRAND_H + groups.size() * GROUP_H + (modules.size() + 1) * ITEM_H + 10 + SIDEBAR_FOOT_H;
         wh = Math.min(Math.max(tallest, sidebarNeed), height - 2 * MARGIN);
         wx = (width - WIN_W) / 2;
         wy = (height - wh) / 2;
 
+        generalItem = new Rect(wx + 6, wy + wh - SIDEBAR_FOOT_H - ITEM_H - 4, SIDEBAR_W - 12, ITEM_H);
+        layoutSidebar();
+        layoutPane();
+    }
+
+    /** Group headers and module rows; rows of a folded group get a null rect. */
+    private void layoutSidebar() {
         items.clear();
         itemSwitches.clear();
-        int y = wy + BRAND_H;
         for (int i = 0; i < modules.size(); i++) {
-            Rect r = new Rect(wx + 6, y, SIDEBAR_W - 12, ITEM_H);
-            items.add(r);
-            itemSwitches.add(new Rect(r.x() + r.w() - 24, r.y() + 6, 18, 10));
-            y += ITEM_H;
+            items.add(null);
+            itemSwitches.add(null);
         }
-        generalItem = new Rect(wx + 6, wy + wh - SIDEBAR_FOOT_H - ITEM_H - 4, SIDEBAR_W - 12, ITEM_H);
-        layoutPane();
+        groupHeaders.clear();
+
+        int visible = 0;
+        for (Module m : modules) if (!COLLAPSED.contains(m.category())) visible++;
+        int avail = generalItem.y() - 8 - (wy + BRAND_H) - groups.size() * GROUP_H;
+        itemH = visible == 0 ? ITEM_H : Math.max(MIN_ITEM_H, Math.min(ITEM_H, avail / visible));
+
+        int y = wy + BRAND_H;
+        for (Category c : groups) {
+            groupHeaders.add(new Rect(wx + 6, y, SIDEBAR_W - 12, GROUP_H));
+            y += GROUP_H;
+            if (COLLAPSED.contains(c)) continue;
+            for (int i = 0; i < modules.size(); i++) {
+                if (modules.get(i).category() != c) continue;
+                Rect r = new Rect(wx + 6, y, SIDEBAR_W - 12, itemH);
+                items.set(i, r);
+                itemSwitches.set(i, new Rect(r.x() + r.w() - 24, r.y() + (itemH - 10) / 2, 18, 10));
+                y += itemH;
+            }
+        }
     }
 
     private void layoutPane() {
@@ -190,8 +228,19 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
         int button = click.button();
         BaseScreen p = pane();
 
+        for (int g = 0; g < groupHeaders.size(); g++) {
+            if (!groupHeaders.get(g).contains(mx, my)) continue;
+            if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                Category c = groups.get(g);
+                if (!COLLAPSED.remove(c)) COLLAPSED.add(c);
+                layoutSidebar();
+                selectorY = -1;
+            }
+            return true;
+        }
         for (int i = 0; i < items.size(); i++) {
-            if (!items.get(i).contains(mx, my)) continue;
+            Rect item = items.get(i);
+            if (item == null || !item.contains(mx, my)) continue;
             Module m = modules.get(i);
             boolean onSwitch = itemSwitches.get(i).contains(mx, my);
             if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT || (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && onSwitch)) {
@@ -274,23 +323,30 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
         ctx.drawText(textRenderer, f(title), bx + 14, wy + 13, argb(TEXT, fade), false);
         ctx.drawText(textRenderer, f(version), bx + 14, wy + 24, argb(SUBTEXT, 0.8f * fade), false);
 
-        // Animated selection highlight
+        // Animated selection highlight; hidden while the selected module's group is folded.
         Rect target = selected < items.size() ? items.get(selected) : generalItem;
-        if (selectorY < 0) selectorY = target.y();
-        selectorY += (target.y() - selectorY) * Math.min(1f, dtMs / 60f);
-        int sy = Math.round(selectorY);
-        roundRect(ctx, target.x(), sy, target.w(), ITEM_H, 4, argb(ACCENT, 0.16f * fade));
-        roundRect(ctx, target.x(), sy + 5, 2, ITEM_H - 10, 1, argb(ACCENT, fade));
+        if (target != null) {
+            if (selectorY < 0) selectorY = target.y();
+            selectorY += (target.y() - selectorY) * Math.min(1f, dtMs / 60f);
+            int sy = Math.round(selectorY);
+            roundRect(ctx, target.x(), sy, target.w(), target.h(), 4, argb(ACCENT, 0.16f * fade));
+            roundRect(ctx, target.x(), sy + 5, 2, target.h() - 10, 1, argb(ACCENT, fade));
+        } else {
+            selectorY = -1;
+        }
+
+        for (int g = 0; g < groups.size(); g++) drawGroupHeader(ctx, fade, mx, my, groups.get(g), groupHeaders.get(g));
 
         for (int i = 0; i < items.size(); i++) {
             Module m = modules.get(i);
-            Rect r = items.get(i);
             onT[i] += ((m.isEnabled() ? 1f : 0f) - onT[i]) * Math.min(1f, dtMs / 70f);
+            Rect r = items.get(i);
+            if (r == null) continue;
             boolean sel = i == selected;
             if (!sel && r.contains(mx, my)) roundRect(ctx, r, argb(SURFACE, 0.05f * fade));
             int color = sel ? TEXT : lerpRgb(SUBTEXT, TEXT, 0.55f + 0.45f * onT[i]);
             String name = trim(textRenderer, m.name().getString(), r.w() - 40);
-            ctx.drawText(textRenderer, f(name), r.x() + 10, r.y() + 7, argb(color, fade), false);
+            ctx.drawText(textRenderer, f(name), r.x() + 10, r.y() + (r.h() - 8) / 2, argb(color, fade), false);
 
             Rect s = itemSwitches.get(i);
             roundRect(ctx, s.x(), s.y(), s.w(), s.h(), s.h() / 2, argb(lerpRgb(TRACK_OFF, GOOD, onT[i]), fade));
@@ -307,6 +363,35 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
 
         String hint = trim(textRenderer, Text.translatable("bimbimbambam.gui.sidebar.hint").getString(), SIDEBAR_W - 20);
         ctx.drawText(textRenderer, f(hint), wx + 12, wy + wh - SIDEBAR_FOOT_H + 6, argb(SUBTEXT, 0.6f * fade), false);
+    }
+
+    /** Group header: colored dot, name, enabled count and a fold chevron. */
+    private void drawGroupHeader(DrawContext ctx, float fade, int mx, int my, Category c, Rect h) {
+        boolean folded = COLLAPSED.contains(c);
+        boolean hover = h.contains(mx, my);
+        int on = 0, total = 0;
+        boolean holdsSelected = false;
+        for (int i = 0; i < modules.size(); i++) {
+            if (modules.get(i).category() != c) continue;
+            total++;
+            if (modules.get(i).isEnabled()) on++;
+            if (i == selected) holdsSelected = true;
+        }
+
+        int ty = h.y() + (h.h() - 8) / 2;
+        roundRect(ctx, h.x() + 4, h.y() + h.h() / 2 - 2, 4, 4, 2, argb(c.color, fade));
+        String label = Text.translatable(c.translationKey()).getString();
+        int labelColor = hover || (folded && holdsSelected) ? TEXT : SUBTEXT;
+        ctx.drawText(textRenderer, f(label), h.x() + 12, ty, argb(labelColor, fade), false);
+
+        String chevron = folded ? "▸" : "▾";
+        int chevronX = h.x() + h.w() - 6 - width(textRenderer, chevron);
+        ctx.drawText(textRenderer, f(chevron), chevronX, ty, argb(hover ? TEXT : SUBTEXT, fade), false);
+
+        String count = on + "/" + total;
+        int countColor = on > 0 ? GOOD : SUBTEXT;
+        ctx.drawText(textRenderer, f(count), chevronX - 6 - width(textRenderer, count), ty,
+                argb(countColor, (on > 0 ? 0.9f : 0.6f) * fade), false);
     }
 
     private void drawScrollbar(DrawContext ctx, float fade) {

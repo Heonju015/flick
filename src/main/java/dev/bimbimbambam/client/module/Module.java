@@ -14,6 +14,11 @@ public interface Module {
 
     Text description();
 
+    /** Sidebar group in the menu. */
+    default Category category() {
+        return Category.MISC;
+    }
+
     boolean isEnabled();
 
     /** Called from the GUI; implementations persist the change themselves. */

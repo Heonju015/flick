@@ -45,6 +45,11 @@ public final class KnockbackModule implements Module {
     }
 
     @Override
+    public Category category() {
+        return Category.MOVEMENT;
+    }
+
+    @Override
     public boolean isEnabled() {
         return settings().enabled;
     }

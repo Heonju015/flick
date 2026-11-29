@@ -90,6 +90,11 @@ public final class LagModule implements Module {
     }
 
     @Override
+    public Category category() {
+        return Category.MOVEMENT;
+    }
+
+    @Override
     public boolean isEnabled() {
         return settings().enabled;
     }

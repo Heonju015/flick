@@ -134,6 +134,11 @@ public final class BaseFinderModule implements Module {
     }
 
     @Override
+    public Category category() {
+        return Category.RENDER;
+    }
+
+    @Override
     public boolean isEnabled() {
         return settings().enabled;
     }
