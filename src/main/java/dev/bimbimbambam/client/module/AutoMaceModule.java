@@ -10,6 +10,7 @@ import dev.bimbimbambam.client.MaceType;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.Rotations;
 import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
 import dev.bimbimbambam.client.ui.AutoMaceSettingsScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -45,6 +46,10 @@ import net.minecraft.util.math.Vec3d;
  *
  * <p>Driven from START_CLIENT_TICK so a rotation set here goes out with the player's own
  * movement packet later in the same tick, the same order a manual hit produces.
+ *
+ * <p>The mace is never held while falling: each hit swaps to it, attacks and swaps back to the slot you
+ * had, all in one tick. {@code attackEntity} sends the slot change before the attack packet, and the
+ * return slot is synced right after, so the server sees mace → attack → original in order.
  */
 public final class AutoMaceModule implements Module {
     /** Chest armor slot index in the player screen handler (0 craft-out, 1-4 craft, 5-8 armor). */
@@ -59,10 +64,11 @@ public final class AutoMaceModule implements Module {
     /** Non-smash cooldown: ticks the attack has been fully charged. */
     private int fullTicks;
 
-    // Stun Slam 2-tick sequence.
+    // Stun Slam 2-tick sequence: tick 1 axe on the shield, tick 2 mace, then back to the original slot.
     private int stunStage;
     private PlayerEntity stunTarget;
-    private int stunReturnSlot;
+    /** Slot held before the stun slam started; restored after the mace hit. */
+    private int stunReturnSlot = -1;
 
     // Auto Unequip Elytra: the hotbar slot the Elytra was parked in after a swap, or -1.
     private int elytraParkedSlot = -1;
@@ -116,6 +122,7 @@ public final class AutoMaceModule implements Module {
         ClientWorld world = client.world;
         ClientPlayerInteractionManager im = client.interactionManager;
         if (!inGame || !settings().enabled || player == null || world == null || im == null) {
+            if (player != null && im != null) restoreStunSlot(player.getInventory(), im);
             resetSequence();
             return;
         }
@@ -167,11 +174,9 @@ public final class AutoMaceModule implements Module {
         // fallDistance > 1.5 && !isGliding(), and only on the way down: on the ascent after a bounce the
         // client's fallDistance can still read high while the server already reset it.
         boolean smash = vy < 0.0 && MaceItem.shouldDealAdditionalDamage(player);
-        boolean allowSwap = smash || !settings().smashOnly;
-        int maceSlot = ensureMace(world, inv, target, allowSwap);
-        boolean holdingMace = inv.getStack(inv.getSelectedSlot()).getItem() == Items.MACE;
         if (settings().smashOnly && !smash) return;
-        if (!holdingMace && maceSlot < 0) return; // no mace available
+        int maceSlot = pickMaceSlot(world, inv, target); // selected only for the hit itself
+        if (maceSlot < 0) return; // no mace in the hotbar
 
         boolean reach = inReach(player, target);
         if (!reach) {
@@ -199,11 +204,14 @@ public final class AutoMaceModule implements Module {
             }
         }
 
-        smashAttack(player, im, target, smash);
+        smashAttack(player, im, inv, target, maceSlot, smash);
     }
 
     @Override
     public void cancel(MinecraftClient client) {
+        if (client.player != null && client.interactionManager != null) {
+            restoreStunSlot(client.player.getInventory(), client.interactionManager);
+        }
         resetSequence();
     }
 
@@ -242,14 +250,18 @@ public final class AutoMaceModule implements Module {
 
     // ---------------------------------------------------------------- aim / attack
 
-    private void smashAttack(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerEntity target,
-                             boolean smash) {
+    /** Swap to {@code maceSlot}, hit, swap back to the slot held before, all this tick. */
+    private void smashAttack(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv,
+                             PlayerEntity target, int maceSlot, boolean smash) {
         float yaw = player.getYaw();
         float pitch = player.getPitch();
         if (settings().aim) aimAt(player, target);
 
-        im.attackEntity(player, target);
+        int original = inv.getSelectedSlot();
+        inv.setSelectedSlot(maceSlot);
+        im.attackEntity(player, target); // syncs the mace slot before the attack packet
         player.swingHand(Hand.MAIN_HAND);
+        swapBack(inv, im, original);
         if (smash) attackedThisFall = true;
 
         // Silent: snap the view back the same tick (brief server-side flick). Otherwise keep the lock.
@@ -291,22 +303,6 @@ public final class AutoMaceModule implements Module {
     }
 
     // ---------------------------------------------------------------- mace selection
-
-    /**
-     * Ensures a mace is selected, picking the best hotbar mace for the current {@link MaceSelection}.
-     * @return the chosen hotbar slot, or -1 when no mace is available
-     */
-    private int ensureMace(ClientWorld world, PlayerInventory inv, PlayerEntity target, boolean allowSwap) {
-        int selected = inv.getSelectedSlot();
-        int best = pickMaceSlot(world, inv, target);
-        if (best < 0) {
-            return inv.getStack(selected).getItem() == Items.MACE ? selected : -1;
-        }
-        if (best != selected && allowSwap) {
-            inv.setSelectedSlot(best); // the client's own tick syncs the hotbar packet to the server
-        }
-        return best;
-    }
 
     private int pickMaceSlot(ClientWorld world, PlayerInventory inv, PlayerEntity target) {
         int best = -1;
@@ -358,28 +354,58 @@ public final class AutoMaceModule implements Module {
         return ThreadLocalRandom.current().nextInt(100) < chance;
     }
 
+    /** Tick 1: remember the held slot, swap to the axe and hit the shield (disables it). */
     private void startStunSlam(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv,
                                PlayerEntity target, int axe) {
+        float yaw = player.getYaw();
+        float pitch = player.getPitch();
         stunReturnSlot = inv.getSelectedSlot();
         inv.setSelectedSlot(axe);
         if (settings().aim) aimAt(player, target);
-        im.attackEntity(player, target);
+        im.attackEntity(player, target); // syncs the axe slot before the attack packet
         player.swingHand(Hand.MAIN_HAND);
+        if (settings().aim && settings().silentAim) {
+            player.setYaw(yaw);
+            player.setPitch(pitch);
+        }
         stunTarget = target;
         stunStage = 1;
     }
 
+    /** Tick 2: swap to the mace, hit, then return to the slot held before the axe. */
     private void finishStunSlam(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv) {
-        int mace = pickMaceSlot(player.getEntityWorld() instanceof ClientWorld w ? w : null, inv, stunTarget);
-        inv.setSelectedSlot(mace >= 0 ? mace : stunReturnSlot);
-        if (stunTarget != null && !stunTarget.isRemoved() && stunTarget.isAlive() && inReach(player, stunTarget)) {
-            if (settings().aim) aimAt(player, stunTarget);
-            im.attackEntity(player, stunTarget);
+        PlayerEntity target = stunTarget;
+        int mace = player.getEntityWorld() instanceof ClientWorld w ? pickMaceSlot(w, inv, target) : -1;
+        if (mace >= 0 && target != null && !target.isRemoved() && target.isAlive() && inReach(player, target)) {
+            float yaw = player.getYaw();
+            float pitch = player.getPitch();
+            inv.setSelectedSlot(mace);
+            if (settings().aim) aimAt(player, target);
+            im.attackEntity(player, target); // syncs the mace slot before the attack packet
             player.swingHand(Hand.MAIN_HAND);
+            if (settings().aim && settings().silentAim) {
+                player.setYaw(yaw);
+                player.setPitch(pitch);
+            }
             attackedThisFall = true;
         }
+        restoreStunSlot(inv, im);
         stunStage = 0;
         stunTarget = null;
+    }
+
+    /** Puts back the slot held before a stun slam, if one is in flight. */
+    private void restoreStunSlot(PlayerInventory inv, ClientPlayerInteractionManager im) {
+        if (stunReturnSlot < 0) return;
+        swapBack(inv, im, stunReturnSlot);
+        stunReturnSlot = -1;
+    }
+
+    /** Selects {@code slot} again and sends the change now, so it follows the attack in the same tick. */
+    private static void swapBack(PlayerInventory inv, ClientPlayerInteractionManager im, int slot) {
+        if (inv.getSelectedSlot() == slot) return;
+        inv.setSelectedSlot(slot);
+        ((ClientPlayerInteractionManagerAccessor) im).bimbimbambam$syncSelectedSlot();
     }
 
     // ---------------------------------------------------------------- elytra swap (experimental)
