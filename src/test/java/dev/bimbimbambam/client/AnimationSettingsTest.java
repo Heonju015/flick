@@ -17,7 +17,8 @@ class AnimationSettingsTest {
     void cycleWrapsBothWays() {
         assertEquals(SwingAnimation.SPIN, SwingAnimation.VANILLA.next());
         assertEquals(SwingAnimation.VANILLA, SwingAnimation.SPIN.previous());
-        assertEquals(SwingAnimation.VANILLA, SwingAnimation.SLASH.next());
-        assertEquals(SwingAnimation.SLASH, SwingAnimation.VANILLA.previous());
+        assertEquals(SwingAnimation.WRIST, SwingAnimation.SLASH.next());
+        assertEquals(SwingAnimation.VANILLA, SwingAnimation.WRIST.next());
+        assertEquals(SwingAnimation.WRIST, SwingAnimation.VANILLA.previous());
     }
 }

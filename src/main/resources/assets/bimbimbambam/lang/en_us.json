@@ -273,6 +273,7 @@
   "bimbimbambam.gui.animations.style.spin": "360 Spin",
   "bimbimbambam.gui.animations.style.stab": "Stab",
   "bimbimbambam.gui.animations.style.slash": "Big Slash",
+  "bimbimbambam.gui.animations.style.wrist": "Wrist Snap",
   "bimbimbambam.gui.animations.note": "Visual only",
   "bimbimbambam.gui.animations.note.desc": "Client-side; does not change hits or reach"
 }

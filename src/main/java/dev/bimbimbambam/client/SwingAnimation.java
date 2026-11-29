@@ -9,7 +9,9 @@ public enum SwingAnimation {
     /** Forward thrust in and back. */
     STAB("bimbimbambam.gui.animations.style.stab"),
     /** Exaggerated vanilla arc. */
-    SLASH("bimbimbambam.gui.animations.style.slash");
+    SLASH("bimbimbambam.gui.animations.style.slash"),
+    /** Wrist snap: the handle end stays put and only the blade tip flicks a little. */
+    WRIST("bimbimbambam.gui.animations.style.wrist");
 
     private final String translationKey;
 

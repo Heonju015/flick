@@ -110,6 +110,14 @@ public final class AnimationModule implements Module {
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-20f * thrust));
             }
             case SLASH -> bob(matrices, p, 1.8f); // exaggerated vanilla arc
+            case WRIST -> {
+                // Small flick pivoted at the handle end, so the grip stays put and the blade tip moves.
+                // unverified (visual): pivot point and angles are tuned by eye in game.
+                float flick = (float) Math.sin(p * Math.PI); // 0 -> 1 -> 0
+                float pivotZ = 0.12f;                          // toward the camera, near the pommel
+                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-22f * flick), 0f, 0f, pivotZ);
+                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * 6f * flick), 0f, 0f, pivotZ);
+            }
             default -> {
             }
         }
