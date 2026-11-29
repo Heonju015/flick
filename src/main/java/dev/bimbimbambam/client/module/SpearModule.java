@@ -1,5 +1,6 @@
 package dev.bimbimbambam.client.module;
 
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
 
 import dev.bimbimbambam.client.ModSettings;
@@ -26,15 +27,26 @@ import net.minecraft.util.Util;
  * Driven from {@code MinecraftClientMixin} at the head of {@code doAttack}, so the
  * spear attack is exactly vanilla's (piercing jab, reach, minimum-charge check).
  * The client normally syncs the held slot in {@code ClientPlayerInteractionManager.tick()},
- * which runs before input handling; the swap back is synced explicitly so the server
- * receives slot(spear) → attack → slot(wind charge) in the same tick.
+ * which runs before input handling.
+ *
+ * After the jab the spear stays selected for a random {@link #MIN_HOLD_MS}..{@link #MAX_HOLD_MS} ms so
+ * the swap is visible, then the wind charge is selected again and synced explicitly.
  */
 public final class SpearModule implements Module {
     /** Read by the mixin; set once at client init. */
     private static SpearModule instance;
 
+    public static final long MIN_HOLD_MS = 100;
+    public static final long MAX_HOLD_MS = 200;
+
     private final ModSettings root;
     private final SettingsStore store;
+
+    /** Wind charge slot to go back to after the hold, or -1 when no return is pending. */
+    private int returnSlot = -1;
+    /** Spear slot that is being held; a manual slot change cancels the return. */
+    private int heldSpearSlot = -1;
+    private long returnAtMs;
 
     public SpearModule(ModSettings root, SettingsStore store) {
         this.root = root;
@@ -74,12 +86,27 @@ public final class SpearModule implements Module {
 
     @Override
     public void onTick(MinecraftClient client, boolean inGame) {
-        // Purely event-driven (left-click); nothing to do per tick.
+        if (returnSlot < 0) return;
+        if (Util.getMeasuringTimeMs() >= returnAtMs || !inGame) swapBack(client);
     }
 
     @Override
     public void cancel(MinecraftClient client) {
-        // Swaps complete synchronously inside one doAttack call; nothing can be in flight.
+        swapBack(client);
+    }
+
+    /** Selects the wind charge again (unless the player picked another slot meanwhile) and syncs it. */
+    private void swapBack(MinecraftClient client) {
+        if (returnSlot < 0) return;
+        int slot = returnSlot;
+        returnSlot = -1;
+        ClientPlayerEntity player = client.player;
+        if (player == null || client.interactionManager == null) return;
+        PlayerInventory inventory = player.getInventory();
+        if (inventory.getSelectedSlot() != heldSpearSlot) return; // player switched slots themselves
+        inventory.setSelectedSlot(slot);
+        ((ClientPlayerInteractionManagerAccessor) client.interactionManager).bimbimbambam$syncSelectedSlot();
+        SwapGate.SHARED.record(SwapGate.Source.SPEAR, Util.getMeasuringTimeMs());
     }
 
     // ---------------------------------------------------------------- attack hook
@@ -109,12 +136,12 @@ public final class SpearModule implements Module {
 
         int windSlot = inventory.getSelectedSlot();
         inventory.setSelectedSlot(spearSlot);
-        try {
-            return vanillaAttack.getAsBoolean();
-        } finally {
-            inventory.setSelectedSlot(windSlot);
-            ((ClientPlayerInteractionManagerAccessor) client.interactionManager).bimbimbambam$syncSelectedSlot();
-        }
+        boolean result = vanillaAttack.getAsBoolean(); // attackEntity syncs the spear slot first
+        // Keep the spear in hand briefly so the swap is visible; onTick swaps back.
+        module.returnSlot = windSlot;
+        module.heldSpearSlot = spearSlot;
+        module.returnAtMs = now + ThreadLocalRandom.current().nextLong(MIN_HOLD_MS, MAX_HOLD_MS + 1);
+        return result;
     }
 
     /** Hotbar slot the swap would use right now, or -1. Also used by the settings screen preview. */
