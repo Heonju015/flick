@@ -56,8 +56,8 @@ import net.minecraft.world.chunk.WorldChunk;
  *
  * Built for elytra runs: each chunk is scanned the moment the server sends it (plus a slow rolling
  * rescan for changes), and flagged chunks are remembered after they leave view distance until you
- * disconnect. Only chunks the server sends can be seen; blocks below {@code minY} are ignored, and
- * server anti-xray can hide buried storage. Dungeon / village chests can trip a low threshold.
+ * disconnect. Only chunks the server sends can be seen; it scans from {@code scanFromY} (default -64)
+ * up, and server anti-xray can hide buried storage. Dungeon / village chests can trip a low threshold.
  */
 public final class BaseFinderModule implements Module {
     private static final Logger LOG = LoggerFactory.getLogger("bimbimbambam");
@@ -219,7 +219,7 @@ public final class BaseFinderModule implements Module {
 
     private void censusEntities(ClientWorld w) {
         Map<Long, int[]> counts = new HashMap<>();
-        int floor = settings().minY;
+        int floor = settings().scanFromY;
         for (Entity e : w.getEntities()) {
             if (!(e instanceof ItemFrameEntity) && !(e instanceof ArmorStandEntity)) continue;
             int y = e.getBlockY();
@@ -237,11 +237,11 @@ public final class BaseFinderModule implements Module {
         long pos = ChunkPos.toLong(cx, cz);
         Key key = new Key(dimension, pos);
         int blocks = 0, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-        int floor = settings().minY;
+        int floor = settings().scanFromY;
         for (BlockEntity be : chunk.getBlockEntities().values()) {
             if (!BASE_BLOCKS.contains(be.getType())) continue;
             int y = be.getPos().getY();
-            if (y < floor) continue; // below the configured floor (e.g. unsent world under y0)
+            if (y < floor) continue; // below the configured scan floor
             blocks++;
             minY = Math.min(minY, y);
             maxY = Math.max(maxY, y);

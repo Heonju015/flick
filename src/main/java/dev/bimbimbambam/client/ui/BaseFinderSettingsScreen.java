@@ -106,7 +106,7 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         else if (yBar.contains(mx, my)) {
             double t = (mx - yBar.x()) / (double) yBar.w();
             int span = BaseFinderSettings.MIN_Y_HIGH - BaseFinderSettings.MIN_Y_LOW;
-            bf().minY = BaseFinderSettings.clampMinY(BaseFinderSettings.MIN_Y_LOW + (int) Math.round(t * span));
+            bf().scanFromY = BaseFinderSettings.clampMinY(BaseFinderSettings.MIN_Y_LOW + (int) Math.round(t * span));
         } else if (rowNotify.contains(mx, my)) bf().notify = !bf().notify;
         else if (rowRender.contains(mx, my)) bf().render = !bf().render;
         else if (rowRemember.contains(mx, my)) bf().remember = !bf().remember;
@@ -136,7 +136,7 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
     }
 
     private void stepY(int d) {
-        bf().minY = BaseFinderSettings.clampMinY(bf().minY + d * BaseFinderSettings.MIN_Y_STEP);
+        bf().scanFromY = BaseFinderSettings.clampMinY(bf().scanFromY + d * BaseFinderSettings.MIN_Y_STEP);
     }
 
     private void step(int d) {
@@ -164,7 +164,7 @@ public final class BaseFinderSettingsScreen extends BaseScreen {
         drawValueBar(ctx, fade, barRect, t, Text.translatable("bimbimbambam.gui.basefinder.threshold.value", n));
 
         drawRowBase(ctx, fade, mx, my, rowMinY, "bimbimbambam.gui.basefinder.miny", "bimbimbambam.gui.basefinder.miny.desc");
-        int my0 = bf().minY;
+        int my0 = bf().scanFromY;
         drawStepper(ctx, fade, mx, my, yMinus, "-", my0 > BaseFinderSettings.MIN_Y_LOW);
         drawStepper(ctx, fade, mx, my, yPlus, "+", my0 < BaseFinderSettings.MIN_Y_HIGH);
         float ty = (my0 - BaseFinderSettings.MIN_Y_LOW) / (float) (BaseFinderSettings.MIN_Y_HIGH - BaseFinderSettings.MIN_Y_LOW);

@@ -13,10 +13,11 @@ public final class BaseFinderSettings {
     /** Matching blocks (plus entities when {@link #entities} is on) in one chunk needed to flag it. */
     public int threshold = 5;
     /**
-     * Block entities below this Y are ignored. Default 0 for servers that don't send the world below
-     * y0 (whatever they send there can't count toward or shape a base).
+     * Blocks and entities below this Y are ignored. Default -64 scans the whole deepslate layer;
+     * raise it on servers that send fake or no data below y0. Named {@code scanFromY} (was
+     * {@code minY}, default 0) so configs saved by 1.0.39/1.0.40 pick up the new default.
      */
-    public int minY = 0;
+    public int scanFromY = MIN_Y_LOW;
     /** Chat message with coordinates when a chunk is first flagged. */
     public boolean notify = true;
     /** Outline flagged chunks in the world. */
@@ -34,7 +35,7 @@ public final class BaseFinderSettings {
 
     void sanitize() {
         threshold = clampThreshold(threshold);
-        minY = clampMinY(minY);
+        scanFromY = clampMinY(scanFromY);
         color &= 0xFFFFFF;
     }
 
