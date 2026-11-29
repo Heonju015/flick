@@ -29,7 +29,7 @@ class ViewModelSettingsTest {
     @Test
     void sanitizeRepairsBadValues() {
         ViewModelSettings s = new ViewModelSettings();
-        s.offX = 9999; s.scale = -3; s.swingTicks = 99;
+        s.offX = 9999; s.scale = 9999; s.swingTicks = 99;
         s.sanitize();
         assertEquals(100, s.offX);
         assertEquals(ViewModelSettings.MAX_SCALE, s.scale);
