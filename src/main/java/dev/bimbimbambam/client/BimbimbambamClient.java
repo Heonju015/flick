@@ -12,6 +12,7 @@ import dev.bimbimbambam.client.module.FlickModule;
 import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
 import dev.bimbimbambam.client.module.Module;
+import dev.bimbimbambam.client.module.PieRayModule;
 import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import net.fabricmc.api.ClientModInitializer;
@@ -42,12 +43,13 @@ public final class BimbimbambamClient implements ClientModInitializer {
         // New modules are registered here, in display order.
         EspModule esp = new EspModule(settings, store);
         BaseFinderModule baseFinder = new BaseFinderModule(settings, store);
+        PieRayModule pieRay = new PieRayModule(settings, store);
         LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
         SpearModule spear = new SpearModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
-                new CritModule(settings, store), new KeepDistanceModule(settings, store), esp, baseFinder);
+                new CritModule(settings, store), new KeepDistanceModule(settings, store), esp, baseFinder, pieRay);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
@@ -59,6 +61,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> spear.onFrame(MinecraftClient.getInstance()));
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "basefinder"), baseFinder::renderHud);
+        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "pieray"), pieRay::renderHud);
         ClientChunkEvents.CHUNK_LOAD.register(baseFinder::onChunkLoad);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

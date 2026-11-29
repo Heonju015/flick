@@ -25,6 +25,7 @@ public final class ModSettings {
     public KeepDistanceSettings keepdist = new KeepDistanceSettings();
     public EspSettings esp = new EspSettings();
     public BaseFinderSettings basefinder = new BaseFinderSettings();
+    public PieRaySettings pieray = new PieRaySettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -48,6 +49,8 @@ public final class ModSettings {
         esp.sanitize();
         if (basefinder == null) basefinder = new BaseFinderSettings();
         basefinder.sanitize();
+        if (pieray == null) pieray = new PieRaySettings();
+        pieray.sanitize();
         if (crit == null) crit = new CritSettings();
         crit.sanitize();
         if (keepdist == null) keepdist = new KeepDistanceSettings();
