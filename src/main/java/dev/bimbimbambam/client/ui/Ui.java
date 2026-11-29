@@ -1,6 +1,10 @@
 package dev.bimbimbambam.client.ui;
 
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.StyleSpriteSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /** Shared palette and texture-free drawing helpers for the mod's screens. */
 public final class Ui {
@@ -18,6 +22,37 @@ public final class Ui {
     public static final int ON_ACCENT = 0x16122E;
     public static final int GOOD = 0x5EE3A1;
     public static final int WARN = 0xFF6B81;
+
+    /** Pretendard Medium (assets/bimbimbambam/font/smooth.json), falls back to the vanilla font per glyph. */
+    private static final StyleSpriteSource SMOOTH_FONT =
+            new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "smooth"));
+    /** Set by the menu each frame from {@code ModSettings.smoothFont}. */
+    public static volatile boolean smoothFont = true;
+
+    /** Text in the GUI font. */
+    public static Text f(Text text) {
+        return smoothFont ? text.copy().styled(s -> s.withFont(SMOOTH_FONT)) : text;
+    }
+
+    public static Text f(String text) {
+        return f(Text.literal(text));
+    }
+
+    /** Width of {@code text} in the GUI font. */
+    public static int width(TextRenderer tr, Text text) {
+        return tr.getWidth(f(text));
+    }
+
+    public static int width(TextRenderer tr, String text) {
+        return tr.getWidth(f(text));
+    }
+
+    /** Cuts {@code text} so it fits {@code maxWidth} in the GUI font. */
+    public static String trim(TextRenderer tr, String text, int maxWidth) {
+        String s = text;
+        while (!s.isEmpty() && width(tr, s) > maxWidth) s = s.substring(0, s.length() - 1);
+        return s;
+    }
 
     public record Rect(int x, int y, int w, int h) {
         public boolean contains(double px, double py) {

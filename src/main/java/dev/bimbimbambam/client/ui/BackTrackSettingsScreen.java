@@ -201,7 +201,7 @@ public final class BackTrackSettingsScreen extends BaseScreen {
     }
 
     private void drawStatusRow(DrawContext ctx, float fade) {
-        ctx.drawText(textRenderer, Text.translatable("bimbimbambam.gui.backtrack.status"), px + PAD, rowStatus.y() + 5,
+        ctx.drawText(textRenderer, f(Text.translatable("bimbimbambam.gui.backtrack.status")), px + PAD, rowStatus.y() + 5,
                 argb(TEXT, fade), false);
         Text status;
         int color;
@@ -218,6 +218,6 @@ public final class BackTrackSettingsScreen extends BaseScreen {
                     : Text.translatable("bimbimbambam.gui.backtrack.status.active", name);
             color = name == null ? SUBTEXT : ACCENT;
         }
-        ctx.drawText(textRenderer, status, px + PAD, rowStatus.y() + 15, argb(color, fade), false);
+        ctx.drawText(textRenderer, f(status), px + PAD, rowStatus.y() + 15, argb(color, fade), false);
     }
 }

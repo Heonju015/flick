@@ -231,6 +231,7 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        Ui.smoothFont = root.smoothFont;
         long now = Util.getMeasuringTimeMs();
         float fade = easeOut(Math.min(1f, (now - openedAt) / (float) FADE_MS));
         float dtMs = Math.min(100f, now - lastFrameMs);
@@ -270,8 +271,8 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
         int bx = wx + 14;
         roundRect(ctx, bx, wy + 14, 6, 14, 3, argb(ACCENT, fade));
         roundRect(ctx, bx + 2, wy + 20, 6, 10, 3, argb(ACCENT_2, 0.9f * fade));
-        ctx.drawText(textRenderer, title, bx + 14, wy + 13, argb(TEXT, fade), false);
-        ctx.drawText(textRenderer, version, bx + 14, wy + 24, argb(SUBTEXT, 0.8f * fade), false);
+        ctx.drawText(textRenderer, f(title), bx + 14, wy + 13, argb(TEXT, fade), false);
+        ctx.drawText(textRenderer, f(version), bx + 14, wy + 24, argb(SUBTEXT, 0.8f * fade), false);
 
         // Animated selection highlight
         Rect target = selected < items.size() ? items.get(selected) : generalItem;
@@ -288,8 +289,8 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
             boolean sel = i == selected;
             if (!sel && r.contains(mx, my)) roundRect(ctx, r, argb(SURFACE, 0.05f * fade));
             int color = sel ? TEXT : lerpRgb(SUBTEXT, TEXT, 0.55f + 0.45f * onT[i]);
-            String name = textRenderer.trimToWidth(m.name().getString(), r.w() - 40);
-            ctx.drawText(textRenderer, name, r.x() + 10, r.y() + 7, argb(color, fade), false);
+            String name = trim(textRenderer, m.name().getString(), r.w() - 40);
+            ctx.drawText(textRenderer, f(name), r.x() + 10, r.y() + 7, argb(color, fade), false);
 
             Rect s = itemSwitches.get(i);
             roundRect(ctx, s.x(), s.y(), s.w(), s.h(), s.h() / 2, argb(lerpRgb(TRACK_OFF, GOOD, onT[i]), fade));
@@ -301,11 +302,11 @@ public final class ModMenuScreen extends Screen implements BaseScreen.PaneHost {
         ctx.fill(wx + 14, generalItem.y() - 4, wx + SIDEBAR_W - 14, generalItem.y() - 3, argb(SURFACE, 0.06f * fade));
         boolean genSel = selected == rootPanes.size() - 1;
         if (!genSel && generalItem.contains(mx, my)) roundRect(ctx, generalItem, argb(SURFACE, 0.05f * fade));
-        ctx.drawText(textRenderer, "⚙ " + Text.translatable("bimbimbambam.gui.section.general").getString(),
+        ctx.drawText(textRenderer, f("⚙ " + Text.translatable("bimbimbambam.gui.section.general").getString()),
                 generalItem.x() + 10, generalItem.y() + 7, argb(genSel ? TEXT : SUBTEXT, fade), false);
 
-        String hint = textRenderer.trimToWidth(Text.translatable("bimbimbambam.gui.sidebar.hint").getString(), SIDEBAR_W - 20);
-        ctx.drawText(textRenderer, hint, wx + 12, wy + wh - SIDEBAR_FOOT_H + 6, argb(SUBTEXT, 0.6f * fade), false);
+        String hint = trim(textRenderer, Text.translatable("bimbimbambam.gui.sidebar.hint").getString(), SIDEBAR_W - 20);
+        ctx.drawText(textRenderer, f(hint), wx + 12, wy + wh - SIDEBAR_FOOT_H + 6, argb(SUBTEXT, 0.6f * fade), false);
     }
 
     private void drawScrollbar(DrawContext ctx, float fade) {

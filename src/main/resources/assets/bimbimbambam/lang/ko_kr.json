@@ -117,5 +117,8 @@
   "bimbimbambam.gui.backtrack.render_ticks": "이전 틱 표시",
   "bimbimbambam.gui.backtrack.render_ticks.desc": "아직 때릴 수 있는 과거 히트박스 표시",
   "bimbimbambam.gui.sidebar.hint": "우클릭: 켜기/끄기",
-  "bimbimbambam.gui.section.keys": "단축키"
+  "bimbimbambam.gui.section.keys": "단축키",
+  "bimbimbambam.gui.section.look": "모양",
+  "bimbimbambam.gui.font": "부드러운 글꼴",
+  "bimbimbambam.gui.font.desc": "메뉴 글자를 Pretendard로"
 }

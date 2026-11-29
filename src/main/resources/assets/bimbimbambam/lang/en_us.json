@@ -173,5 +173,8 @@
   "bimbimbambam.gui.keepdist.note": "Moves you, not your reach",
   "bimbimbambam.gui.keepdist.note.desc": "Automated movement can be flagged by anticheat",
   "bimbimbambam.gui.sidebar.hint": "Right-click: on/off",
-  "bimbimbambam.gui.section.keys": "KEYS"
+  "bimbimbambam.gui.section.keys": "KEYS",
+  "bimbimbambam.gui.section.look": "LOOK",
+  "bimbimbambam.gui.font": "Smooth font",
+  "bimbimbambam.gui.font.desc": "Pretendard for menu text"
 }

@@ -124,6 +124,6 @@ public final class LagBlinkSettingsScreen extends BaseScreen {
         }
         Text t = Text.translatable(key);
         int color = selected ? argb(ON_ACCENT, fade) : argb(TEXT, 0.8f * fade);
-        ctx.drawText(textRenderer, t, r.x() + (r.w() - textRenderer.getWidth(t)) / 2, r.y() + 4, color, false);
+        ctx.drawText(textRenderer, f(t), r.x() + (r.w() - width(textRenderer, t)) / 2, r.y() + 4, color, false);
     }
 }

@@ -98,12 +98,12 @@ public final class SpearSettingsScreen extends BaseScreen {
         }
         Text t = Text.translatable(priority.translationKey());
         int color = selected ? argb(ON_ACCENT, fade) : argb(TEXT, 0.8f * fade);
-        ctx.drawText(textRenderer, t, r.x() + (r.w() - textRenderer.getWidth(t)) / 2, r.y() + 4, color, false);
+        ctx.drawText(textRenderer, f(t), r.x() + (r.w() - width(textRenderer, t)) / 2, r.y() + 4, color, false);
     }
 
     /** Live preview of the spear the swap would pick from the current hotbar. */
     private void drawPreviewRow(DrawContext ctx, float fade) {
-        ctx.drawText(textRenderer, Text.translatable("bimbimbambam.gui.spear.preview"), px + PAD, rowPreview.y() + 5,
+        ctx.drawText(textRenderer, f(Text.translatable("bimbimbambam.gui.spear.preview")), px + PAD, rowPreview.y() + 5,
                 argb(TEXT, fade), false);
 
         Text status;
@@ -123,7 +123,7 @@ public final class SpearSettingsScreen extends BaseScreen {
                 color = ACCENT;
             }
         }
-        ctx.drawText(textRenderer, status, px + PAD, rowPreview.y() + 15, argb(color, fade), false);
+        ctx.drawText(textRenderer, f(status), px + PAD, rowPreview.y() + 15, argb(color, fade), false);
 
         if (!stack.isEmpty()) {
             Rect box = controlAt(rowPreview, 20, 20);

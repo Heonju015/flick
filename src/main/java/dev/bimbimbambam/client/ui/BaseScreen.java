@@ -255,6 +255,7 @@ public abstract class BaseScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        Ui.smoothFont = root.smoothFont;
         long now = Util.getMeasuringTimeMs();
         float fade = easeOut(Math.min(1f, (now - openedAt) / (float) FADE_MS));
         float dtMs = Math.min(100f, now - lastFrameMs);
@@ -286,7 +287,7 @@ public abstract class BaseScreen extends Screen {
         if (backRect != null) {
             boolean hover = backRect.contains(mx, my);
             if (hover) roundRect(ctx, backRect, argb(SURFACE, 0.10f * fade));
-            ctx.drawText(textRenderer, "‹", backRect.x() + 4, backRect.y() + 7,
+            ctx.drawText(textRenderer, f("‹"), backRect.x() + 4, backRect.y() + 7,
                     argb(hover ? ACCENT : SUBTEXT, fade), false);
             textX += 14;
         }
@@ -294,16 +295,16 @@ public abstract class BaseScreen extends Screen {
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(textX, py + 8);
         ctx.getMatrices().scale(1.25f, 1.25f);
-        ctx.drawText(textRenderer, title, 0, 0, argb(TEXT, fade), false);
+        ctx.drawText(textRenderer, f(title), 0, 0, argb(TEXT, fade), false);
         ctx.getMatrices().popMatrix();
-        ctx.drawText(textRenderer, subtitle(), textX, py + 23, argb(SUBTEXT, fade), false);
+        ctx.drawText(textRenderer, f(subtitle()), textX, py + 23, argb(SUBTEXT, fade), false);
 
         Text badge = badge();
         if (badge != null) {
-            int bw = textRenderer.getWidth(badge) + 14;
+            int bw = width(textRenderer, badge) + 14;
             int bx = px + PANEL_W - PAD - bw;
             roundRect(ctx, bx, py + 10, bw, 15, 7, argb(ACCENT, 0.18f * fade));
-            ctx.drawText(textRenderer, badge, bx + 7, py + 14, argb(lerpRgb(ACCENT, TEXT, 0.35f), fade), false);
+            ctx.drawText(textRenderer, f(badge), bx + 7, py + 14, argb(lerpRgb(ACCENT, TEXT, 0.35f), fade), false);
         }
         hGradient(ctx, px + PAD, py + HEADER_H - 3, PANEL_W - 2 * PAD, 1, ACCENT, ACCENT_2, 0.35f * fade);
     }
@@ -327,21 +328,21 @@ public abstract class BaseScreen extends Screen {
         // Long translations get trimmed rather than spilling past the panel.
         int maxW = PANEL_W - 2 * PAD;
         String str = line.getString();
-        if (textRenderer.getWidth(str) > maxW) str = textRenderer.trimToWidth(str, maxW - textRenderer.getWidth("…")) + "…";
-        ctx.drawText(textRenderer, str, px + (PANEL_W - textRenderer.getWidth(str)) / 2, fy + 9, color, false);
+        if (width(textRenderer, str) > maxW) str = trim(textRenderer, str, maxW - width(textRenderer, "…")) + "…";
+        ctx.drawText(textRenderer, f(str), px + (PANEL_W - width(textRenderer, str)) / 2, fy + 9, color, false);
     }
 
     // ---------------------------------------------------------------- shared widgets
 
     protected void drawSectionLabel(DrawContext ctx, float fade, int y, Text label) {
-        ctx.drawText(textRenderer, label.copy().formatted(net.minecraft.util.Formatting.BOLD), px + PAD, y + 3,
+        ctx.drawText(textRenderer, f(label.copy().formatted(net.minecraft.util.Formatting.BOLD)), px + PAD, y + 3,
                 argb(ACCENT, 0.85f * fade), false);
     }
 
     protected void drawRowBase(DrawContext ctx, float fade, int mx, int my, Rect row, String label, String desc) {
         if (row.contains(mx, my)) roundRect(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 4, argb(SURFACE, 0.045f * fade));
-        ctx.drawText(textRenderer, Text.translatable(label), px + PAD, row.y() + 5, argb(TEXT, fade), false);
-        ctx.drawText(textRenderer, Text.translatable(desc), px + PAD, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
+        ctx.drawText(textRenderer, f(Text.translatable(label)), px + PAD, row.y() + 5, argb(TEXT, fade), false);
+        ctx.drawText(textRenderer, f(Text.translatable(desc)), px + PAD, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
     }
 
     /** Row rect spanning the panel's inner width. */
@@ -381,8 +382,8 @@ public abstract class BaseScreen extends Screen {
             text = keyName(key);
             color = argb(TEXT, fade);
         }
-        String s = textRenderer.trimToWidth(text.getString(), box.w() - 8);
-        ctx.drawText(textRenderer, Text.literal(s), box.x() + (box.w() - textRenderer.getWidth(s)) / 2,
+        String s = trim(textRenderer, text.getString(), box.w() - 8);
+        ctx.drawText(textRenderer, f(Text.literal(s)), box.x() + (box.w() - width(textRenderer, s)) / 2,
                 box.y() + 4, color, false);
     }
 
@@ -399,7 +400,7 @@ public abstract class BaseScreen extends Screen {
         if (hover) roundRect(ctx, r, argb(ACCENT, 0.35f * fade));
         else roundRect(ctx, r, argb(SURFACE, (usable ? 0.07f : 0.03f) * fade));
         int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
-        ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2 + 1, r.y() + 4, color, false);
+        ctx.drawText(textRenderer, f(label), r.x() + (r.w() - width(textRenderer, label)) / 2 + 1, r.y() + 4, color, false);
     }
 
     /** Filled bar with a centered value; {@code t} is the fill fraction 0..1. */
@@ -408,7 +409,7 @@ public abstract class BaseScreen extends Screen {
         int fill = Math.max(4, Math.round(Math.max(0f, Math.min(1f, t)) * b.w()));
         hGradient(ctx, b.x(), b.y() + b.h() - 2, fill, 2, ACCENT, ACCENT_2, fade);
         hGradient(ctx, b.x(), b.y(), fill, b.h() - 2, ACCENT, ACCENT_2, 0.22f * fade);
-        ctx.drawText(textRenderer, value, b.x() + (b.w() - textRenderer.getWidth(value)) / 2, b.y() + 4,
+        ctx.drawText(textRenderer, f(value), b.x() + (b.w() - width(textRenderer, value)) / 2, b.y() + 4,
                 argb(TEXT, fade), true);
     }
 

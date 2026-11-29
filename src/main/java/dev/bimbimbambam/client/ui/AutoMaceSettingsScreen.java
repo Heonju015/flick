@@ -320,7 +320,7 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
             }
             Text text = Text.translatable(label.key(i));
             int color = sel ? argb(ON_ACCENT, fade) : argb(TEXT, 0.8f * fade);
-            ctx.drawText(textRenderer, text, r.x() + (r.w() - textRenderer.getWidth(text)) / 2, r.y() + 4, color, false);
+            ctx.drawText(textRenderer, f(text), r.x() + (r.w() - width(textRenderer, text)) / 2, r.y() + 4, color, false);
         }
     }
 }

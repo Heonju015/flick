@@ -250,7 +250,7 @@ public final class LagSettingsScreen extends BaseScreen {
         boolean hover = blinkButton.contains(mx, my);
         roundRect(ctx, blinkButton, argb(hover ? ACCENT : SURFACE, (hover ? 1f : 0.08f) * fade));
         Text label = Text.translatable("bimbimbambam.gui.lag.blink.open");
-        ctx.drawText(textRenderer, label, blinkButton.x() + (blinkButton.w() - textRenderer.getWidth(label)) / 2,
+        ctx.drawText(textRenderer, f(label), blinkButton.x() + (blinkButton.w() - width(textRenderer, label)) / 2,
                 blinkButton.y() + 4, hover ? argb(ON_ACCENT, fade) : argb(TEXT, fade), false);
     }
 
@@ -296,12 +296,12 @@ public final class LagSettingsScreen extends BaseScreen {
         }
         Text label = Text.translatable(mode.translationKey());
         int color = selected ? argb(ON_ACCENT, fade) : argb(TEXT, 0.8f * fade);
-        ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2, r.y() + 4, color, false);
+        ctx.drawText(textRenderer, f(label), r.x() + (r.w() - width(textRenderer, label)) / 2, r.y() + 4, color, false);
     }
 
     /** Live queue / freeze counters. */
     private void drawStatusRow(DrawContext ctx, float fade) {
-        ctx.drawText(textRenderer, Text.translatable("bimbimbambam.gui.lag.status"), px + PAD, rowStatus.y() + 5,
+        ctx.drawText(textRenderer, f(Text.translatable("bimbimbambam.gui.lag.status")), px + PAD, rowStatus.y() + 5,
                 argb(TEXT, fade), false);
         Text status;
         int color;
@@ -323,6 +323,6 @@ public final class LagSettingsScreen extends BaseScreen {
             status = Text.translatable("bimbimbambam.gui.lag.status.queued", LagModule.queuedCount());
             color = ACCENT;
         }
-        ctx.drawText(textRenderer, status, px + PAD, rowStatus.y() + 15, argb(color, fade), false);
+        ctx.drawText(textRenderer, f(status), px + PAD, rowStatus.y() + 15, argb(color, fade), false);
     }
 }
