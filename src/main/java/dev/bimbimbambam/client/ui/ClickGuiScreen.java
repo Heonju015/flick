@@ -517,13 +517,24 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         return null;
     }
 
-    /** Mod name centered above the panels, violet → cyan. */
+    /** Mod name centered above the panels (violet → cyan), version beside it. */
     private void drawBrand(DrawContext ctx, float fade) {
         Text brand = Text.literal("bimbimbambam").formatted(Formatting.BOLD);
-        int w = width(textRenderer, brand);
-        int x = (width - w) / 2;
+        int w = glyphRunWidth(textRenderer, brand);
+        int vw = version.isEmpty() ? 0 : width(textRenderer, version) + 5;
+        int x = (width - w - vw) / 2;
         gradientText(ctx, textRenderer, brand, x, BRAND_Y, ACCENT, ACCENT_2, fade);
+        if (vw > 0) ctx.drawText(textRenderer, f(version), x + w + 5, BRAND_Y, argb(SUBTEXT, 0.75f * fade), false);
         hGradient(ctx, x + w / 4, BRAND_Y + 12, w / 2, 1, ACCENT, ACCENT_2, 0.45f * fade);
+    }
+
+    /** Solid 5px triangle: pointing down when open, right when folded. */
+    private static void chevron(DrawContext ctx, int cx, int cy, boolean folded, int color) {
+        for (int i = 0; i < 3; i++) {
+            int half = 2 - i;
+            if (folded) ctx.fill(cx - 1 + i, cy - half, cx + i, cy + half + 1, color);
+            else ctx.fill(cx - half, cy - 1 + i, cx + half + 1, cy + i, color);
+        }
     }
 
     /** Category dot with a soft halo, centered on (cx, cy). */
@@ -555,7 +566,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
         shadow(ctx, x, y, PANEL_W, h, 0.9f * fade);
         roundRect(ctx, x - 1, y - 1, PANEL_W + 2, h + 2, RADIUS + 1, argb(SURFACE, 0.07f * fade));
-        roundRect(ctx, x, y, PANEL_W, h, RADIUS, argb(PANEL, 0.95f * fade));
+        roundRect(ctx, x, y, PANEL_W, h, RADIUS, argb(PANEL, fade)); // opaque: overlapping panels must not bleed
 
         // Header
         titleWash(ctx, x, y, PANEL_W, HEAD_H, RADIUS, accent, !bodyShown, fade);
@@ -571,9 +582,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         Rect chev = panel.chevron();
         boolean chevHover = chev.contains(mx, my);
         if (chevHover) roundRect(ctx, chev.x(), chev.y() + dy, chev.w(), chev.h(), 3, argb(SURFACE, 0.08f * fade));
-        String chevron = panel.folded() ? "▸" : "▾";
-        ctx.drawText(textRenderer, f(chevron), chev.x() + (chev.w() - width(textRenderer, chevron)) / 2, ty,
-                argb(chevHover ? TEXT : SUBTEXT, fade), false);
+        chevron(ctx, chev.x() + chev.w() / 2, cy, panel.folded(), argb(chevHover ? TEXT : SUBTEXT, fade));
 
         String chip;
         boolean lit;
@@ -583,7 +592,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             chip = on + "/" + panel.modules.size();
             lit = on > 0;
         } else {
-            chip = version;
+            chip = "";
             lit = false;
         }
         if (!chip.isEmpty()) {
@@ -605,8 +614,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             if (panel.category == null) {
                 boolean open = windowFor == modules.size();
                 if (hover || open) roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 4, argb(SURFACE, (open ? 0.08f : 0.055f) * fade));
-                String general = "⚙  " + Text.translatable("bimbimbambam.gui.section.general").getString();
-                ctx.drawText(textRenderer, f(general), r.x() + 7, textY, argb(open || hover ? TEXT : SUBTEXT, fade), false);
+                String general = Text.translatable("bimbimbambam.gui.section.general").getString();
+                ctx.drawText(textRenderer, f(general), r.x() + 8, textY, argb(open || hover ? TEXT : SUBTEXT, fade), false);
                 String arrow = "›";
                 ctx.drawText(textRenderer, f(arrow), r.x() + r.w() - 8 - width(textRenderer, arrow), textY,
                         argb(open ? ACCENT : SUBTEXT, fade), false);
@@ -646,7 +655,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
         shadow(ctx, wx, wy, WIN_W, totalH, fade);
         roundRect(ctx, wx - 1, wy - 1, WIN_W + 2, totalH + 2, WIN_RADIUS + 1, argb(SURFACE, 0.08f * fade));
-        roundRect(ctx, wx, wy, WIN_W, totalH, WIN_RADIUS, argb(PANEL, 0.97f * fade));
+        roundRect(ctx, wx, wy, WIN_W, totalH, WIN_RADIUS, argb(PANEL, fade)); // opaque: panels behind must not bleed
 
         // Title bar: dot, module name, close button.
         titleWash(ctx, wx, wy, WIN_W, GRAB_H, WIN_RADIUS, accent, false, fade);

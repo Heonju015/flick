@@ -127,11 +127,26 @@ public final class Ui {
         }
     }
 
+    /**
+     * Width of {@code text} when drawn one glyph at a time by {@link #gradientText}: each glyph lands on a
+     * whole pixel, so this can exceed {@link #width(TextRenderer, Text)} for the smooth (TTF) font.
+     */
+    public static int glyphRunWidth(TextRenderer tr, Text text) {
+        String s = text.getString();
+        int w = 0;
+        for (int k = 0; k < s.length(); ) {
+            int cp = s.codePointAt(k);
+            w += width(tr, Text.literal(new String(Character.toChars(cp))).setStyle(text.getStyle()));
+            k += Character.charCount(cp);
+        }
+        return w;
+    }
+
     /** Draws {@code text} one glyph at a time, colored along a left-to-right gradient. @return the drawn width */
     public static int gradientText(DrawContext ctx, TextRenderer tr, Text text, int x, int y,
                                    int fromRgb, int toRgb, float alpha) {
         String s = text.getString();
-        int total = width(tr, text);
+        int total = glyphRunWidth(tr, text);
         int cx = x;
         for (int k = 0; k < s.length(); ) {
             int cp = s.codePointAt(k);
