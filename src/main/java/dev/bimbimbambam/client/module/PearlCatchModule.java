@@ -29,8 +29,9 @@ import net.minecraft.world.World;
 /**
  * Pearl Catch: on the catch key, throws an ender pearl at the set angle in the facing direction and a wind
  * charge into its path; the pearl lands on the wind charge and teleports you to that point in mid-air.
- * INSTANT / LONG send both throws in the same tick (the server gets them in the same tick, so their timing
- * cannot drift); FAR sends the wind charge a few ticks later, aimed by {@link PearlCatchSolver}.
+ * INSTANT sends both throws in the same tick (the server gets them in the same tick, so their timing cannot
+ * drift) with the wind charge 4 degrees below the pearl; both items inherit your movement alike, so it works
+ * while walking, falling or rising ({@link PearlCatchMode}). FAR sends the wind charge a few ticks later.
  *
  * <p>Both throws use the item-use packet's own yaw/pitch (the server applies them before using the item,
  * {@code ServerPlayNetworkHandler.onPlayerInteractItem}), and the camera is put back the same tick, so the
@@ -150,7 +151,7 @@ public final class PearlCatchModule implements Module {
 
         PearlCatchMode mode = settings().mode;
         if (mode != PearlCatchMode.FAR) {
-            if (!openAhead(world, player, eye, move, yaw, pitch)) {
+            if (!openAhead(world, player, eye, move, yaw, pitch, 12)) {
                 notice(player, "bimbimbambam.msg.pearlcatch.noroute");
                 return;
             }
@@ -214,10 +215,10 @@ public final class PearlCatchModule implements Module {
 
     // ---------------------------------------------------------------- helpers
 
-    /** Same-tick modes catch within about 10 ticks; make sure the pearl has open air that far. */
-    private static boolean openAhead(World world, ClientPlayerEntity player, double[] eye, double[] move, float yaw, float pitch) {
+    /** Make sure the pearl has open air up to the catch tick. */
+    private static boolean openAhead(World world, ClientPlayerEntity player, double[] eye, double[] move, float yaw, float pitch, int ticks) {
         double[][] path = PearlCatchSolver.pearlPath(PearlCatchSolver.pearlStart(eye),
-                PearlCatchSolver.throwVelocity(yaw, pitch, move), 10);
+                PearlCatchSolver.throwVelocity(yaw, pitch, move), ticks);
         for (int i = 0; i + 1 < path.length; i++) if (!clear(world, player, path[i], path[i + 1])) return false;
         return true;
     }

@@ -16,7 +16,7 @@ import net.minecraft.text.Text;
 /** Settings of the Pearl Catch module, opened by right-clicking its row. */
 public final class PearlCatchSettingsScreen extends BaseScreen {
     private static final int ROWS = 7;
-    private static final int SEG_W = 46;
+    private static final int SEG_W = 56;
     private static final float DIM = 0.45f;
 
     private float knobT;

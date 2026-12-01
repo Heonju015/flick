@@ -1,20 +1,23 @@
 package dev.bimbimbambam.client;
 
 /**
- * How Pearl Catch throws the wind charge. Measured on the integrated server at 30-75 degree pearl angles
- * (8 throws each): INSTANT caught 8/8 at 2.6-4.4 blocks, LONG 8/8 at 4.2-8.1 blocks. FAR relies on the
- * server receiving the two throws a set number of ticks apart, which latency jitter can break.
+ * How Pearl Catch throws the wind charge.
+ *
+ * <p>INSTANT throws both in the same tick (the server spawns them in the same tick, so their timing cannot
+ * drift) with the wind charge {@link #windDrop} degrees below the pearl. The 4 degree drop was picked from
+ * integrated-server measurements (client gametest): it caught every throw at 15-75 degree pearl angles while
+ * standing, strafing, sprinting, rising, launched upward, and falling slowly, fast, at terminal speed and
+ * while moving; 0 degrees missed when falling fast, and steeper than ~75 degrees missed while falling.
+ *
+ * <p>FAR sends the wind charge a few ticks later, aimed by {@link PearlCatchSolver}; it relies on the
+ * server receiving the two throws that many ticks apart, which latency jitter can break.
  */
 public enum PearlCatchMode {
-    /** Wind charge in the same tick, along the pearl's line: the pearl lands on it 2-4 ticks out. */
-    INSTANT("instant", 0f),
-    /** Same tick, wind charge 4 degrees lower: the catch happens farther along. */
-    LONG("long", 4f),
-    /** Wind charge a few ticks later, aimed by {@link PearlCatchSolver} at the set catch distance. */
+    INSTANT("instant", 4f),
     FAR("far", 0f);
 
     private final String translationKey;
-    /** Degrees the wind charge is aimed below the pearl (same-tick modes). */
+    /** Degrees the wind charge is aimed below the pearl (same-tick mode). */
     public final float windDrop;
 
     PearlCatchMode(String id, float windDrop) {

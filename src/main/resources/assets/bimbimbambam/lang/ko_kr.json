@@ -293,8 +293,7 @@
   "bimbimbambam.msg.pearlcatch.cooldown": "Pearl Catch: 진주나 돌풍구 쿨타임",
   "bimbimbambam.msg.pearlcatch.noroute": "Pearl Catch: 여기서는 캐치 경로가 막힘",
   "bimbimbambam.gui.pearlcatch.mode": "모드",
-  "bimbimbambam.gui.pearlcatch.mode.desc": "캐치 거리",
+  "bimbimbambam.gui.pearlcatch.mode.desc": "즉시: 같은 틱, 이동 중에도",
   "bimbimbambam.gui.pearlcatch.mode.instant": "즉시",
-  "bimbimbambam.gui.pearlcatch.mode.long": "길게",
   "bimbimbambam.gui.pearlcatch.mode.far": "원거리"
 }

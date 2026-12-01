@@ -312,8 +312,7 @@
   "bimbimbambam.msg.pearlcatch.cooldown": "Pearl Catch: pearl or wind charge on cooldown",
   "bimbimbambam.msg.pearlcatch.noroute": "Pearl Catch: no clear catch from here",
   "bimbimbambam.gui.pearlcatch.mode": "Mode",
-  "bimbimbambam.gui.pearlcatch.mode.desc": "How far out it catches",
+  "bimbimbambam.gui.pearlcatch.mode.desc": "Instant: same tick, any movement",
   "bimbimbambam.gui.pearlcatch.mode.instant": "Instant",
-  "bimbimbambam.gui.pearlcatch.mode.long": "Long",
   "bimbimbambam.gui.pearlcatch.mode.far": "Far"
 }
