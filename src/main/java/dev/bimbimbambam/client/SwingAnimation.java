@@ -81,113 +81,191 @@ public enum SwingAnimation {
     }
 
     /**
-     * Applies this style's swing to the top matrix entry.
+     * Applies this style's swing to the top matrix entry. Called in place of vanilla's
+     * {@code applySwingOffset}, right after vanilla's swing bob translation ({@code HeldItemRenderer.swingArm});
+     * that bob is cancelled first, so each style owns its whole motion.
      *
      * @param dir 1 for the right arm, -1 for the left (mirrors the motion)
      * @param swingProgress 0 at rest, rising toward 1 over the swing
      */
     public void apply(MatrixStack m, float dir, float swingProgress) {
         float p = Math.max(0f, Math.min(1f, swingProgress));
-        float s1 = (float) Math.sin(p * p * PI);          // vanilla's yaw curve
+        float s1 = (float) Math.sin(p * p * PI);          // vanilla's yaw curve: late
         float s2 = (float) Math.sin(Math.sqrt(p) * PI);   // vanilla's chop curve: fast start
         float h = (float) Math.sin(p * PI);               // symmetric 0 -> 1 -> 0
+        if (this == VANILLA) return;
+        cancelVanillaBob(m, dir, p);
         switch (this) {
             case VANILLA -> { }
             case SPIN -> {
-                bob(m, p, 1f);
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * p * 360f));
+                // Full roll about the view axis, turning around the middle of the blade so it stays in view.
+                bob(m, dir, p, 0.6f);
+                pivot(m, dir, () -> rotZ(m, dir * 360f * p));
             }
             case STAB -> {
-                m.translate(0f, 0f, -0.55f * h);
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-20f * h));
+                // Straight poke toward the crosshair, no arc.
+                m.translate(dir * -0.22f * h, 0.12f * h, -0.9f * h);
+                rotX(m, -15f * h);
             }
-            case SLASH -> bob(m, p, 1.8f);
+            case SLASH -> {
+                // Vanilla's arc, much bigger.
+                bob(m, dir, p, 1.6f);
+                arc(m, dir, s1, s2, 30f, 35f, 120f);
+            }
             case WRIST -> {
-                // Rotated about the grip (current origin): the handle stays, only the tip flicks.
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-25f * h));
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * 8f * h));
+                // Pivot at the grip: the handle stays, only the tip flicks.
+                rotX(m, -25f * h);
+                rotY(m, dir * 8f * h);
             }
-            case SMOOTH -> arc(m, dir, h, h, 20f, 20f, 80f);
+            case SMOOTH -> {
+                // Vanilla's path on an even ease: no snap at the start.
+                bobEven(m, dir, h);
+                arc(m, dir, h, h, 20f, 20f, 80f);
+            }
             case OLD -> {
-                m.translate(0f, 0.06f * s2, 0f);
-                arc(m, dir, s1, s2, 20f, 28f, 72f);
+                // Low, short swing: the item dips instead of sweeping across.
+                m.translate(dir * -0.1f * s2, -0.2f * h, -0.1f * h);
+                arc(m, dir, s1, s2, 5f, 10f, 50f);
             }
             case DOWN -> {
-                m.translate(0f, -0.12f * s2, 0f);
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-110f * s2));
+                // Overhead slam: lifts a little, then chops hard down.
+                float a = 40f * h - 140f * s1;
+                m.translate(0f, 0.12f * h - 0.22f * s1, -0.1f * h);
+                rotX(m, a);
             }
             case PUSH -> {
-                m.translate(0f, -0.18f * h, -0.30f * h);
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-35f * h));
+                // Whole item shoves forward and down toward the centre, no rotation.
+                m.translate(dir * -0.15f * h, -0.3f * h, -0.6f * h);
             }
             case SLIDE -> {
-                m.translate(dir * -0.30f * h, 0.04f * h, 0f);
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * 20f * h));
+                // Slides across toward the screen centre, upright.
+                m.translate(dir * -0.45f * h, 0.05f * h, -0.1f * h);
             }
             case SWIPE -> {
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * -70f * s2));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * -15f * s2));
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-15f * s2));
+                // Laid flat and swept sideways across the centre.
+                m.translate(dir * -0.35f * s2, 0.08f * h, 0f);
+                rotY(m, dir * -30f * s2);
+                rotZ(m, dir * 65f * h);
             }
             case TAP -> {
-                m.translate(0f, 0f, -0.08f * s2);
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-30f * s2));
+                // Small, short poke.
+                m.translate(0f, -0.05f * s2, -0.15f * s2);
+                rotX(m, -30f * s2);
             }
-            case SWANK -> arc(m, dir, s1, s2, 20f, 50f, 55f);
-            case SWANG -> arc(m, dir, s1, s2, 45f, 30f, 65f);
+            case SWANK -> {
+                // Roll-dominant: the blade lies down sideways.
+                bob(m, dir, p, 1f);
+                m.translate(0f, 0.15f * h, 0f);
+                rotZ(m, dir * -75f * s2);
+                rotX(m, -30f * s2);
+            }
+            case SWANG -> {
+                // Yaw-dominant arc.
+                bob(m, dir, p, 1f);
+                rotY(m, dir * (45f - 60f * s1));
+                rotX(m, -50f * s2);
+                rotY(m, dir * -45f);
+            }
             case SWONK -> {
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-70f * s2));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * 35f * s2));
+                // Chop with the blade rolled outward.
+                m.translate(dir * 0.15f * s2, 0f, 0f);
+                rotX(m, -70f * s2);
+                rotZ(m, dir * 50f * s2);
             }
             case EXHIBITION -> {
-                m.translate(0f, 0.08f * s2, -0.05f * s2);
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * -25f * s2));
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-60f * s2));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * -10f * s2));
+                // Pulled in toward the camera and turned inward.
+                m.translate(dir * -0.15f * h, 0.1f * h, 0.25f * h);
+                rotY(m, dir * -50f * h);
+                rotX(m, -45f * h);
             }
             case SIGMA -> {
-                m.translate(0f, -0.06f * s2, 0f);
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * -15f * s2));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * -30f * s2));
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-50f * s2));
+                // Drops low while chopping.
+                m.translate(0f, -0.35f * h, 0f);
+                rotX(m, -40f * s2);
+                rotZ(m, dir * -20f * s2);
             }
             case AVATAR -> {
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * 45f));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * -45f * s2));
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-45f * s2));
-                m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * -45f));
+                // Twirls a full turn about the vertical axis at the grip.
+                rotY(m, dir * 360f * p);
+                rotX(m, -20f * h);
             }
             case JELLO -> {
-                m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-50f * h));
-                m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * 25f * (float) Math.sin(p * 2f * PI)));
+                // Wobbles side to side as it chops.
+                rotX(m, -30f * h);
+                rotZ(m, dir * 35f * (float) Math.sin(3f * PI * p));
             }
             case ZOOM -> {
-                m.translate(0f, 0f, 0.15f * h);
-                float k = 1f + 0.35f * h;
+                // Grows and moves toward the centre of the screen.
+                m.translate(dir * -0.25f * h, 0.1f * h, 0f);
+                float k = 1f + 0.45f * h;
                 m.scale(k, k, k);
             }
-            case REVERSE -> arc(m, dir, s1, s2, 20f, -20f, -70f);
-            case FLIP -> m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-360f * p));
+            case REVERSE -> {
+                // Vanilla's swing mirrored: sweeps outward instead of across.
+                m.translate(dir * 0.15f * s2, 0.1f * h, -0.1f * h);
+                rotY(m, dir * (45f + 30f * s1));
+                rotZ(m, dir * 35f * s2);
+                rotX(m, -60f * s2);
+                rotY(m, dir * -45f);
+            }
+            case FLIP -> {
+                // Full forward flip about the middle of the blade.
+                m.translate(0f, 0.1f * h, 0f);
+                pivot(m, dir, () -> rotX(m, -360f * p));
+            }
         }
     }
 
     /**
-     * Vanilla's rotation sequence with its amplitudes as parameters (vanilla is 20, 20, 80): yaw in by 45,
-     * swing, yaw back by 45. With {@code yawCurve} and {@code chopCurve} at 0 it is the identity.
+     * Runs {@code rotation} about the middle of the blade instead of the grip (the origin here), so a full
+     * turn keeps the item on screen. The point is the item model's centre after the vanilla handheld
+     * first-person display transform (translation 1.13, 3.2, 1.13 pixels), mirrored for the left hand.
      */
-    private static void arc(MatrixStack m, float dir, float yawCurve, float chopCurve, float yawAmp, float rollAmp, float chopAmp) {
-        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * (45f - yawAmp * yawCurve)));
-        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * -rollAmp * chopCurve));
-        m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-chopAmp * chopCurve));
-        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * -45f));
+    private static void pivot(MatrixStack m, float dir, Runnable rotation) {
+        float px = dir * 0.07f, py = 0.2f, pz = 0.07f;
+        m.translate(px, py, pz);
+        rotation.run();
+        m.translate(-px, -py, -pz);
     }
 
-    /** Vanilla-style swing bob, scaled by {@code amp}. */
-    private static void bob(MatrixStack m, float p, float amp) {
+    /** Undoes the translation vanilla applies just before the swing rotation. */
+    private static void cancelVanillaBob(MatrixStack m, float dir, float p) {
         float root = (float) Math.sqrt(p);
-        float x = amp * -0.4f * (float) Math.sin(root * PI);
-        float y = amp * 0.2f * (float) Math.sin(root * PI * 2);
-        float z = amp * -0.2f * (float) Math.sin(p * PI);
-        m.translate(x, y, z);
+        m.translate(dir * 0.4f * (float) Math.sin(root * PI), -0.2f * (float) Math.sin(root * PI * 2), 0.2f * (float) Math.sin(p * PI));
+    }
+
+    /** Vanilla's swing bob, scaled by {@code amp}. */
+    private static void bob(MatrixStack m, float dir, float p, float amp) {
+        float root = (float) Math.sqrt(p);
+        m.translate(dir * amp * -0.4f * (float) Math.sin(root * PI), amp * 0.2f * (float) Math.sin(root * PI * 2),
+                amp * -0.2f * (float) Math.sin(p * PI));
+    }
+
+    /** Vanilla's bob shape on the symmetric curve {@code h}. */
+    private static void bobEven(MatrixStack m, float dir, float h) {
+        m.translate(dir * -0.4f * h, 0.1f * h, -0.2f * h);
+    }
+
+    /**
+     * Vanilla's rotation sequence with its amplitudes as parameters (vanilla is 20, 20, 80): yaw in by 45,
+     * swing, yaw back by 45. With both curves at 0 it is the identity.
+     */
+    private static void arc(MatrixStack m, float dir, float yawCurve, float chopCurve, float yawAmp, float rollAmp, float chopAmp) {
+        rotY(m, dir * (45f - yawAmp * yawCurve));
+        rotZ(m, dir * -rollAmp * chopCurve);
+        rotX(m, -chopAmp * chopCurve);
+        rotY(m, dir * -45f);
+    }
+
+    private static void rotX(MatrixStack m, float deg) {
+        m.multiply(RotationAxis.POSITIVE_X.rotationDegrees(deg));
+    }
+
+    private static void rotY(MatrixStack m, float deg) {
+        m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(deg));
+    }
+
+    private static void rotZ(MatrixStack m, float deg) {
+        m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(deg));
     }
 }
