@@ -18,6 +18,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Util;
@@ -33,9 +34,13 @@ import net.minecraft.world.World;
  * drift) with the wind charge 4 degrees below the pearl; both items inherit your movement alike, so it works
  * while walking, falling or rising ({@link PearlCatchMode}). FAR sends the wind charge a few ticks later.
  *
- * <p>Both throws use the item-use packet's own yaw/pitch (the server applies them before using the item,
- * {@code ServerPlayNetworkHandler.onPlayerInteractItem}), and the camera is put back the same tick, so the
- * view does not move. The slot you held comes back after the wind charge.
+ * <p>Each throw first sends a look packet with the throw rotation, then the item use (which also carries the
+ * rotation, applied by vanilla 1.21.2+ servers in {@code ServerPlayNetworkHandler.onPlayerInteractItem}).
+ * The look packet is what makes it work on servers that ignore the item-use rotation: servers older than
+ * 1.21.2 behind ViaVersion (the field does not exist there) and server software or anticheats that use the
+ * player's last known rotation instead. Without it both items flew along the camera and missed. A final look
+ * packet puts the server back on your camera rotation; your view never moves. The slot you held comes back
+ * after the wind charge.
  *
  * <p>Server-authoritative: the projectiles fly and collide on the server. Throw spread (about 1 degree,
  * random on the server) and latency jitter between the two packets can make a catch miss.
@@ -158,6 +163,7 @@ public final class PearlCatchModule implements Module {
             returnSlot = inv.getSelectedSlot();
             useAt(player, im, inv, pearl, yaw, pitch);
             useAt(player, im, inv, wind, yaw, pitch + mode.windDrop);
+            sendLook(player, player.getYaw(), player.getPitch());
             restoreSlot(inv, im);
             SwapGate.SHARED.record(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs());
             return;
@@ -173,6 +179,7 @@ public final class PearlCatchModule implements Module {
         plan = p;
         returnSlot = inv.getSelectedSlot();
         useAt(player, im, inv, pearl, yaw, pitch);
+        sendLook(player, player.getYaw(), player.getPitch());
         SwapGate.SHARED.record(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs());
         ticksSincePearl = 0;
     }
@@ -186,23 +193,35 @@ public final class PearlCatchModule implements Module {
             PearlCatchSolver.Aim aim = PearlCatchSolver.aim(vec(player.getEyePos()), movement(player), plan.target(), steps);
             useAt(player, im, inv, wind, aim.yaw(), aim.pitch());
         }
+        sendLook(player, player.getYaw(), player.getPitch());
         restoreSlot(inv, im);
         SwapGate.SHARED.record(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs());
         ticksSincePearl = -1;
         plan = null;
     }
 
-    /** Selects {@code slot}, uses it with the given rotation in the packet, and puts the camera back. */
+    /**
+     * Selects {@code slot}, turns the server-side rotation to yaw/pitch with a look packet, uses the item
+     * (the use packet carries the same rotation), and puts the camera back locally.
+     */
     private static void useAt(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv,
                               int slot, float yaw, float pitch) {
         float camYaw = player.getYaw();
         float camPitch = player.getPitch();
+        float p = Math.max(-90f, Math.min(90f, pitch));
         inv.setSelectedSlot(slot);
+        sendLook(player, yaw, p);
         player.setYaw(yaw);
-        player.setPitch(Math.max(-90f, Math.min(90f, pitch)));
+        player.setPitch(p);
         im.interactItem(player, Hand.MAIN_HAND); // syncs the slot, then sends the use with this yaw/pitch
         player.setYaw(camYaw);
         player.setPitch(camPitch);
+    }
+
+    /** Rotation-only movement packet: sets the server's view of where you look. */
+    private static void sendLook(ClientPlayerEntity player, float yaw, float pitch) {
+        player.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, player.isOnGround(),
+                player.horizontalCollision));
     }
 
     private void restoreSlot(PlayerInventory inv, ClientPlayerInteractionManager im) {
