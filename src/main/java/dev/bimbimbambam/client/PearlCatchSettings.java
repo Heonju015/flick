@@ -7,9 +7,10 @@ package dev.bimbimbambam.client;
  * <p>account-risk: two scripted item throws with silent aim; on an anticheat server it can flag. Use an alt.
  */
 public final class PearlCatchSettings {
-    public static final int MIN_ANGLE = 10;
+    /** Flatter than this a standing catch missed in testing. */
+    public static final int MIN_ANGLE = 20;
     /** Steeper than this the same-tick catch missed while falling (measured), so the throw stays diagonal. */
-    public static final int MAX_ANGLE = 75;
+    public static final int MAX_ANGLE = 70;
     public static final int ANGLE_STEP = 5;
     /** The wind charge only catches up once the pearl has slowed, so catches start around 10 blocks out. */
     public static final int MIN_DISTANCE = 10;
