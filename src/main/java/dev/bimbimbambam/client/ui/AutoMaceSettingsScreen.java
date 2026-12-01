@@ -19,14 +19,14 @@ import net.minecraft.text.Text;
  * (or click its arrow) for {@link StunSlamSettingsScreen}.
  */
 public final class AutoMaceSettingsScreen extends BaseScreen {
-    private static final int ROWS = 14;
+    private static final int ROWS = 16;
     private static final int SEG_W = 56;
 
-    private float enabledT, aimT, silentT, attackT, smashT, stunT, elytraT, reequipT;
-    private Rect rowEnabled, rowAim, rowSilent, rowRange, rowAttack, rowDelay, rowSmash, rowSelection, rowType,
+    private float enabledT, aimT, silentT, smoothT, attackT, smashT, stunT, elytraT, reequipT;
+    private Rect rowEnabled, rowAim, rowSilent, rowSmooth, rowSpeed, rowRange, rowAttack, rowDelay, rowSmash, rowSelection, rowType,
             rowStun, rowElytra, rowReequip, rowToggle, rowTypeKey;
-    private Rect enabledSwitch, aimSwitch, silentSwitch, attackSwitch, smashSwitch, stunSwitch, elytraSwitch, reequipSwitch;
-    private Rect rangeMinus, rangePlus, rangeBar, delayMinus, delayPlus, delayBar;
+    private Rect enabledSwitch, aimSwitch, silentSwitch, smoothSwitch, attackSwitch, smashSwitch, stunSwitch, elytraSwitch, reequipSwitch;
+    private Rect speedMinus, speedPlus, speedBar, rangeMinus, rangePlus, rangeBar, delayMinus, delayPlus, delayBar;
     /** Arrow left of the Stun slam switch; opens the Stun slam screen. */
     private Rect stunMore;
     private Rect toggleKeyBox, typeKeyBox;
@@ -39,6 +39,7 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
         enabledT = s.enabled ? 1f : 0f;
         aimT = s.aim ? 1f : 0f;
         silentT = s.silentAim ? 1f : 0f;
+        smoothT = s.smoothAim ? 1f : 0f;
         attackT = s.attack ? 1f : 0f;
         smashT = s.smashOnly ? 1f : 0f;
         stunT = s.stunSlam ? 1f : 0f;
@@ -68,6 +69,16 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
 
         rowSilent = rowAt(y);
         silentSwitch = controlAt(rowSilent, 26, 12);
+        y += ROW_H;
+
+        rowSmooth = rowAt(y);
+        smoothSwitch = controlAt(rowSmooth, 26, 12);
+        y += ROW_H;
+
+        rowSpeed = rowAt(y);
+        speedPlus = controlAt(rowSpeed, 16, 16);
+        speedBar = new Rect(speedPlus.x() - 4 - 70, speedPlus.y(), 70, 16);
+        speedMinus = new Rect(speedBar.x() - 4 - 16, speedPlus.y(), 16, 16);
         y += ROW_H;
 
         rowRange = rowAt(y);
@@ -149,6 +160,16 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
             s.aim = !s.aim;
         } else if (rowSilent.contains(mx, my)) {
             s.silentAim = !s.silentAim;
+        } else if (rowSmooth.contains(mx, my)) {
+            s.smoothAim = !s.smoothAim;
+        } else if (speedMinus.contains(mx, my)) {
+            stepSpeed(-1);
+        } else if (speedPlus.contains(mx, my)) {
+            stepSpeed(1);
+        } else if (speedBar.contains(mx, my)) {
+            double t = (mx - speedBar.x()) / (double) speedBar.w();
+            int span = AutoMaceSettings.MAX_AIM_SPEED - AutoMaceSettings.MIN_AIM_SPEED;
+            s.aimSpeed = AutoMaceSettings.clampAimSpeed(AutoMaceSettings.MIN_AIM_SPEED + (int) Math.round(t * span));
         } else if (rangeMinus.contains(mx, my)) {
             stepRange(-1);
         } else if (rangePlus.contains(mx, my)) {
@@ -202,10 +223,15 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
     @Override
     protected boolean scrollContent(double mx, double my, double vertical) {
         int dir = vertical > 0 ? 1 : -1;
-        if (rowRange.contains(mx, my)) stepRange(dir);
+        if (rowSpeed.contains(mx, my)) stepSpeed(dir);
+        else if (rowRange.contains(mx, my)) stepRange(dir);
         else if (rowDelay.contains(mx, my)) stepDelay(dir);
         else return false;
         return true;
+    }
+
+    private void stepSpeed(int steps) {
+        am().aimSpeed = AutoMaceSettings.clampAimSpeed(am().aimSpeed + steps * AutoMaceSettings.AIM_SPEED_STEP);
     }
 
     private void stepRange(int steps) {
@@ -223,6 +249,7 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
         enabledT = approach(enabledT, s.enabled ? 1f : 0f, dtMs);
         aimT = approach(aimT, s.aim ? 1f : 0f, dtMs);
         silentT = approach(silentT, s.silentAim ? 1f : 0f, dtMs);
+        smoothT = approach(smoothT, s.smoothAim ? 1f : 0f, dtMs);
         attackT = approach(attackT, s.attack ? 1f : 0f, dtMs);
         smashT = approach(smashT, s.smashOnly ? 1f : 0f, dtMs);
         stunT = approach(stunT, s.stunSlam ? 1f : 0f, dtMs);
@@ -237,6 +264,11 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
 
         drawRowBase(ctx, fade, mx, my, rowSilent, "bimbimbambam.gui.automace.silent", "bimbimbambam.gui.automace.silent.desc");
         drawSwitch(ctx, fade, silentSwitch, silentT);
+
+        drawRowBase(ctx, fade, mx, my, rowSmooth, "bimbimbambam.gui.automace.smooth", "bimbimbambam.gui.automace.smooth.desc");
+        drawSwitch(ctx, fade, smoothSwitch, smoothT);
+
+        drawSpeedRow(ctx, fade, mx, my);
 
         drawRangeRow(ctx, fade, mx, my);
 
@@ -269,6 +301,16 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
 
         drawKeyRow(ctx, fade, mx, my, rowToggle, toggleKeyBox, KeySlot.AUTOMACE_TOGGLE);
         drawKeyRow(ctx, fade, mx, my, rowTypeKey, typeKeyBox, KeySlot.AUTOMACE_TYPE);
+    }
+
+    private void drawSpeedRow(DrawContext ctx, float fade, int mx, int my) {
+        drawRowBase(ctx, fade, mx, my, rowSpeed, "bimbimbambam.gui.automace.speed", "bimbimbambam.gui.automace.speed.desc");
+        int speed = am().aimSpeed;
+        drawStepper(ctx, fade, mx, my, speedMinus, "-", speed > AutoMaceSettings.MIN_AIM_SPEED);
+        drawStepper(ctx, fade, mx, my, speedPlus, "+", speed < AutoMaceSettings.MAX_AIM_SPEED);
+        float t = (speed - AutoMaceSettings.MIN_AIM_SPEED)
+                / (float) (AutoMaceSettings.MAX_AIM_SPEED - AutoMaceSettings.MIN_AIM_SPEED);
+        drawValueBar(ctx, fade, speedBar, t, Text.translatable("bimbimbambam.gui.automace.speed.value", speed));
     }
 
     private void drawRangeRow(DrawContext ctx, float fade, int mx, int my) {

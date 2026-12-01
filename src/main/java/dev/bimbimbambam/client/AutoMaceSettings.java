@@ -13,6 +13,9 @@ public final class AutoMaceSettings {
     public static final double AIM_RANGE_STEP = 0.5;
     public static final int MIN_EXTRA_DELAY = -5;
     public static final int MAX_EXTRA_DELAY = 5;
+    public static final int MIN_AIM_SPEED = 90;
+    public static final int MAX_AIM_SPEED = 1080;
+    public static final int AIM_SPEED_STEP = 30;
     /** AUTO prefers Breach once the target's armor points reach this; Density below it. */
     public static final int BREACH_ARMOR_THRESHOLD = 8; // unverified: tune against the armor you fight
 
@@ -23,6 +26,11 @@ public final class AutoMaceSettings {
     public boolean aim = true;
     public boolean silentAim = true;
     public double aimRange = 5.0;
+    /** Turn the view toward the target every frame at {@link #aimSpeed} instead of snapping; hits wait
+     *  until the crosshair is on the target. Overrides {@link #silentAim}. */
+    public boolean smoothAim = true;
+    /** Smooth aim speed, degrees per second. */
+    public int aimSpeed = 360;
 
     // Attack
     public boolean attack = true;
@@ -53,10 +61,16 @@ public final class AutoMaceSettings {
     void sanitize() {
         enabled = false; // combat features never auto-on after a restart
         aimRange = clampAimRange(aimRange);
+        aimSpeed = clampAimSpeed(aimSpeed);
         extraDelayTicks = Math.max(MIN_EXTRA_DELAY, Math.min(MAX_EXTRA_DELAY, extraDelayTicks));
         stunSlamChance = Math.max(0, Math.min(100, stunSlamChance));
         if (selection == null) selection = MaceSelection.AUTO;
         if (maceType == null) maceType = MaceType.DENSITY;
+    }
+
+    public static int clampAimSpeed(int speed) {
+        int clamped = Math.max(MIN_AIM_SPEED, Math.min(MAX_AIM_SPEED, speed));
+        return Math.round(clamped / (float) AIM_SPEED_STEP) * AIM_SPEED_STEP;
     }
 
     public static double clampAimRange(double range) {
