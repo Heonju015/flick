@@ -10,6 +10,7 @@ import dev.bimbimbambam.client.MaceType;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.Rotations;
 import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.StunSlamRule;
 import dev.bimbimbambam.client.SwapGate;
 import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
 import dev.bimbimbambam.client.ui.AutoMaceSettingsScreen;
@@ -179,11 +180,14 @@ public final class AutoMaceModule implements Module {
             maybeReEquipElytra(player, im, inv);
         }
 
-        PlayerEntity target = findTarget(client, player);
+        boolean stunOnly = settings().stunSlam && settings().stunSlamOnly;
+        PlayerEntity nearest = findTarget(client, player, false);
+        // Only stun slam: players without a raised shield are not targets at all (no aim, no hit).
+        PlayerEntity target = stunOnly ? findTarget(client, player, true) : nearest;
 
-        // Auto Unequip Elytra: cancel the glide into a fall when a mace target sits below us.
+        // Auto Unequip Elytra: cancel the glide into a fall when a player sits below us.
         if (gliding) {
-            if (settings().autoUnequipElytra && target != null && target.getY() < player.getY()) {
+            if (settings().autoUnequipElytra && nearest != null && nearest.getY() < player.getY()) {
                 tryUnequipElytra(player, im, inv);
             }
             return; // still gliding: no smash this tick
@@ -210,18 +214,23 @@ public final class AutoMaceModule implements Module {
             return;
         }
 
+        boolean shieldRaised = target.isBlocking();
+        int axe = settings().stunSlam ? axeSlot(inv) : -1;
+        // Checked before attackReady/swapAllowed: those advance the cooldown counter and record a swap.
+        if (StunSlamRule.skipsHit(settings().stunSlam, settings().stunSlamOnly, shieldRaised, axe >= 0)) {
+            if (settings().aim && !settings().silentAim) aimAt(player, target);
+            return;
+        }
+
         if (!attackReady(player, smash) || !swapAllowed()) {
             if (settings().aim && !settings().silentAim) aimAt(player, target);
             return;
         }
 
         // Stun Slam: axe first on a shielded player, mace next tick.
-        if (settings().stunSlam && target.isBlocking() && rollStunSlam()) {
-            int axe = axeSlot(inv);
-            if (axe >= 0) {
-                startStunSlam(player, im, inv, target, axe);
-                return;
-            }
+        if (StunSlamRule.stunSlams(settings().stunSlam, settings().stunSlamOnly, shieldRaised, axe >= 0, this::rollStunSlam)) {
+            startStunSlam(player, im, inv, target, axe);
+            return;
         }
 
         smashAttack(player, im, inv, target, maceSlot, smash);
@@ -252,14 +261,15 @@ public final class AutoMaceModule implements Module {
 
     // ---------------------------------------------------------------- targeting
 
-    /** Nearest valid player within the horizontal aim range. */
-    private PlayerEntity findTarget(MinecraftClient client, ClientPlayerEntity self) {
+    /** Nearest valid player within the horizontal aim range; with {@code shieldRaised}, only blocking ones. */
+    private PlayerEntity findTarget(MinecraftClient client, ClientPlayerEntity self, boolean shieldRaised) {
         double range = settings().aimRange;
         double bestSq = range * range;
         PlayerEntity best = null;
         for (PlayerEntity p : client.world.getPlayers()) {
             if (p == self || p.isRemoved() || !p.isAlive() || p.isSpectator()) continue;
             if (settings().ignoreTeammates && self.isTeammate(p)) continue;
+            if (shieldRaised && !p.isBlocking()) continue;
             double dx = p.getX() - self.getX();
             double dz = p.getZ() - self.getZ();
             double horizSq = dx * dx + dz * dz;

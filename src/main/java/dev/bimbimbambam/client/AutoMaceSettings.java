@@ -42,8 +42,10 @@ public final class AutoMaceSettings {
 
     // Stun Slam
     public boolean stunSlam = true;
-    /** 0..100 chance the axe-then-mace sequence fires on a shielded player. */
+    /** 0..100 chance the axe-then-mace sequence fires on a shielded player. Not used by {@link #stunSlamOnly}. */
     public int stunSlamChance = 100;
+    /** Attack only players with a raised shield, always via stun slam; everyone else is left alone. */
+    public boolean stunSlamOnly = false;
 
     // Target filtering
     public boolean ignoreTeammates = true;

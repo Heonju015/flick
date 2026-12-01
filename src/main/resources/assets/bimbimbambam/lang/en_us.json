@@ -155,9 +155,9 @@
   "bimbimbambam.gui.automace.type_key": "Cycle mace type",
   "bimbimbambam.gui.automace.type_key.desc": "Switch between Density and Breach in game",
   "bimbimbambam.gui.automace.stunslam": "Stun slam",
-  "bimbimbambam.gui.automace.stunslam.desc": "Axe then mace on a player with a raised shield",
+  "bimbimbambam.gui.automace.stunslam.desc": "Axe then mace on a raised shield · right-click: settings",
   "bimbimbambam.gui.automace.chance": "Stun slam chance",
-  "bimbimbambam.gui.automace.chance.desc": "How often the axe-then-mace sequence fires",
+  "bimbimbambam.gui.automace.chance.desc": "How often it fires; unused with Only stun slam",
   "bimbimbambam.gui.automace.chance.value": "%s%%",
   "bimbimbambam.gui.automace.elytra": "Auto unequip Elytra",
   "bimbimbambam.gui.automace.elytra.desc": "Equip a hotbar chestplate so the fall can smash",
@@ -242,5 +242,12 @@
   "bimbimbambam.gui.animations.style.slash": "Big Slash",
   "bimbimbambam.gui.animations.style.wrist": "Wrist Snap",
   "bimbimbambam.gui.animations.note": "Visual only",
-  "bimbimbambam.gui.animations.note.desc": "Client-side; does not change hits or reach"
+  "bimbimbambam.gui.animations.note.desc": "Client-side; does not change hits or reach",
+  "bimbimbambam.gui.stunslam.title": "AutoMace · Stun slam",
+  "bimbimbambam.gui.stunslam.subtitle": "Axe breaks the shield, mace hits next tick",
+  "bimbimbambam.gui.stunslam.enabled.desc": "Axe then mace on a player with a raised shield",
+  "bimbimbambam.gui.stunslam.only": "Only stun slam",
+  "bimbimbambam.gui.stunslam.only.desc": "Hit only raised shields; no shield, no attack",
+  "bimbimbambam.gui.stunslam.note": "Hotbar",
+  "bimbimbambam.gui.stunslam.note.desc": "Needs an axe and a mace in the hotbar"
 }

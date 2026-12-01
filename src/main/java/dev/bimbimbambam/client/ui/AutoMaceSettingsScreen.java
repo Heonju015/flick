@@ -14,16 +14,21 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
-/** Settings of the AutoMace module, opened by right-clicking its card. */
+/**
+ * Settings of the AutoMace module, opened by right-clicking its card. Right-click the Stun slam row
+ * (or click its arrow) for {@link StunSlamSettingsScreen}.
+ */
 public final class AutoMaceSettingsScreen extends BaseScreen {
-    private static final int ROWS = 15;
+    private static final int ROWS = 14;
     private static final int SEG_W = 56;
 
     private float enabledT, aimT, silentT, attackT, smashT, stunT, elytraT, reequipT;
     private Rect rowEnabled, rowAim, rowSilent, rowRange, rowAttack, rowDelay, rowSmash, rowSelection, rowType,
-            rowStun, rowChance, rowElytra, rowReequip, rowToggle, rowTypeKey;
+            rowStun, rowElytra, rowReequip, rowToggle, rowTypeKey;
     private Rect enabledSwitch, aimSwitch, silentSwitch, attackSwitch, smashSwitch, stunSwitch, elytraSwitch, reequipSwitch;
-    private Rect rangeMinus, rangePlus, rangeBar, delayMinus, delayPlus, delayBar, chanceMinus, chancePlus, chanceBar;
+    private Rect rangeMinus, rangePlus, rangeBar, delayMinus, delayPlus, delayBar;
+    /** Arrow left of the Stun slam switch; opens the Stun slam screen. */
+    private Rect stunMore;
     private Rect toggleKeyBox, typeKeyBox;
     private final Rect[] selectionSegs = new Rect[MaceSelection.values().length];
     private final Rect[] typeSegs = new Rect[MaceType.values().length];
@@ -101,12 +106,7 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
 
         rowStun = rowAt(y);
         stunSwitch = controlAt(rowStun, 26, 12);
-        y += ROW_H;
-
-        rowChance = rowAt(y);
-        chancePlus = controlAt(rowChance, 16, 16);
-        chanceBar = new Rect(chancePlus.x() - 4 - 70, chancePlus.y(), 70, 16);
-        chanceMinus = new Rect(chanceBar.x() - 4 - 16, chancePlus.y(), 16, 16);
+        stunMore = new Rect(stunSwitch.x() - 20, rowStun.y() + (ROW_H - 16) / 2, 16, 16);
         y += ROW_H;
 
         rowElytra = rowAt(y);
@@ -137,6 +137,10 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
 
     @Override
     protected boolean clickContent(double mx, double my, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && rowStun.contains(mx, my)) {
+            open(new StunSlamSettingsScreen(this, root, store));
+            return true;
+        }
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
         AutoMaceSettings s = am();
         if (rowEnabled.contains(mx, my)) {
@@ -165,15 +169,10 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
             s.extraDelayTicks = AutoMaceSettings.MIN_EXTRA_DELAY + (int) Math.round(t * span);
         } else if (rowSmash.contains(mx, my)) {
             s.smashOnly = !s.smashOnly;
+        } else if (stunMore.contains(mx, my)) {
+            open(new StunSlamSettingsScreen(this, root, store));
         } else if (rowStun.contains(mx, my)) {
             s.stunSlam = !s.stunSlam;
-        } else if (chanceMinus.contains(mx, my)) {
-            stepChance(-1);
-        } else if (chancePlus.contains(mx, my)) {
-            stepChance(1);
-        } else if (chanceBar.contains(mx, my)) {
-            double t = (mx - chanceBar.x()) / (double) chanceBar.w();
-            s.stunSlamChance = Math.max(0, Math.min(100, (int) Math.round(t * 100)));
         } else if (rowElytra.contains(mx, my)) {
             s.autoUnequipElytra = !s.autoUnequipElytra;
         } else if (rowReequip.contains(mx, my)) {
@@ -205,7 +204,6 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
         int dir = vertical > 0 ? 1 : -1;
         if (rowRange.contains(mx, my)) stepRange(dir);
         else if (rowDelay.contains(mx, my)) stepDelay(dir);
-        else if (rowChance.contains(mx, my)) stepChance(dir);
         else return false;
         return true;
     }
@@ -217,10 +215,6 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
     private void stepDelay(int steps) {
         am().extraDelayTicks = Math.max(AutoMaceSettings.MIN_EXTRA_DELAY,
                 Math.min(AutoMaceSettings.MAX_EXTRA_DELAY, am().extraDelayTicks + steps));
-    }
-
-    private void stepChance(int steps) {
-        am().stunSlamChance = Math.max(0, Math.min(100, am().stunSlamChance + steps * 5));
     }
 
     @Override
@@ -262,8 +256,10 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
 
         drawRowBase(ctx, fade, mx, my, rowStun, "bimbimbambam.gui.automace.stunslam", "bimbimbambam.gui.automace.stunslam.desc");
         drawSwitch(ctx, fade, stunSwitch, stunT);
-
-        drawChanceRow(ctx, fade, mx, my);
+        boolean moreHover = stunMore.contains(mx, my);
+        if (moreHover) roundRect(ctx, stunMore, argb(SURFACE, 0.10f * fade));
+        ctx.drawText(textRenderer, f("›"), stunMore.x() + (stunMore.w() - width(textRenderer, "›")) / 2, stunMore.y() + 4,
+                argb(moreHover ? ACCENT : SUBTEXT, fade), false);
 
         drawRowBase(ctx, fade, mx, my, rowElytra, "bimbimbambam.gui.automace.elytra", "bimbimbambam.gui.automace.elytra.desc");
         drawSwitch(ctx, fade, elytraSwitch, elytraT);
@@ -294,14 +290,6 @@ public final class AutoMaceSettingsScreen extends BaseScreen {
         float t = (delay - AutoMaceSettings.MIN_EXTRA_DELAY)
                 / (float) (AutoMaceSettings.MAX_EXTRA_DELAY - AutoMaceSettings.MIN_EXTRA_DELAY);
         drawValueBar(ctx, fade, delayBar, t, Text.translatable("bimbimbambam.gui.automace.delay.value", delay));
-    }
-
-    private void drawChanceRow(DrawContext ctx, float fade, int mx, int my) {
-        drawRowBase(ctx, fade, mx, my, rowChance, "bimbimbambam.gui.automace.chance", "bimbimbambam.gui.automace.chance.desc");
-        int chance = am().stunSlamChance;
-        drawStepper(ctx, fade, mx, my, chanceMinus, "-", chance > 0);
-        drawStepper(ctx, fade, mx, my, chancePlus, "+", chance < 100);
-        drawValueBar(ctx, fade, chanceBar, chance / 100f, Text.translatable("bimbimbambam.gui.automace.chance.value", chance));
     }
 
     private interface KeyFn {
