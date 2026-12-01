@@ -11,6 +11,7 @@ import dev.bimbimbambam.client.module.FlickModule;
 import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
 import dev.bimbimbambam.client.module.Module;
+import dev.bimbimbambam.client.module.PearlCatchModule;
 import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.module.AnimationModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
@@ -46,7 +47,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         SpearModule spear = new SpearModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
-                new CritModule(settings, store), new KeepDistanceModule(settings, store), esp,
+                new CritModule(settings, store), new KeepDistanceModule(settings, store), new PearlCatchModule(settings, store), esp,
                 new ViewModelModule(settings, store), new AnimationModule(settings, store));
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();

@@ -23,6 +23,7 @@ public final class ModSettings {
     public AutoMaceSettings automace = new AutoMaceSettings();
     public CritSettings crit = new CritSettings();
     public KeepDistanceSettings keepdist = new KeepDistanceSettings();
+    public PearlCatchSettings pearlcatch = new PearlCatchSettings();
     public EspSettings esp = new EspSettings();
     public ViewModelSettings viewmodel = new ViewModelSettings();
     public AnimationSettings animations = new AnimationSettings();
@@ -55,6 +56,8 @@ public final class ModSettings {
         crit.sanitize();
         if (keepdist == null) keepdist = new KeepDistanceSettings();
         keepdist.sanitize();
+        if (pearlcatch == null) pearlcatch = new PearlCatchSettings();
+        pearlcatch.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

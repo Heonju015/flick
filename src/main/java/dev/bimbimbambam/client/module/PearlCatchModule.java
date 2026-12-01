@@ -1,0 +1,259 @@
+package dev.bimbimbambam.client.module;
+
+import dev.bimbimbambam.client.KeyEdge;
+import dev.bimbimbambam.client.KeySlot;
+import dev.bimbimbambam.client.ModSettings;
+import dev.bimbimbambam.client.PearlCatchMode;
+import dev.bimbimbambam.client.PearlCatchSettings;
+import dev.bimbimbambam.client.PearlCatchSolver;
+import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.SwapGate;
+import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
+import dev.bimbimbambam.client.ui.PearlCatchSettingsScreen;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Util;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.world.World;
+
+/**
+ * Pearl Catch: on the catch key, throws an ender pearl at the set angle in the facing direction and a wind
+ * charge into its path; the pearl lands on the wind charge and teleports you to that point in mid-air.
+ * INSTANT / LONG send both throws in the same tick (the server gets them in the same tick, so their timing
+ * cannot drift); FAR sends the wind charge a few ticks later, aimed by {@link PearlCatchSolver}.
+ *
+ * <p>Both throws use the item-use packet's own yaw/pitch (the server applies them before using the item,
+ * {@code ServerPlayNetworkHandler.onPlayerInteractItem}), and the camera is put back the same tick, so the
+ * view does not move. The slot you held comes back after the wind charge.
+ *
+ * <p>Server-authoritative: the projectiles fly and collide on the server. Throw spread (about 1 degree,
+ * random on the server) and latency jitter between the two packets can make a catch miss.
+ * unverified: whether the wind charge's own hit check can burst on the pearl before the pearl lands on
+ * it depends on the two entities' tick order on the server.
+ *
+ * <p>account-risk: scripted throws with silent aim can flag on an anticheat server; use an alt.
+ */
+public final class PearlCatchModule implements Module {
+    private final ModSettings root;
+    private final SettingsStore store;
+    private final KeyEdge catchEdge = new KeyEdge();
+
+    /** Ticks since the pearl went out, or -1 when idle. */
+    private int ticksSincePearl = -1;
+    private PearlCatchSolver.Plan plan;
+    private int returnSlot = -1;
+
+    public PearlCatchModule(ModSettings root, SettingsStore store) {
+        this.root = root;
+        this.store = store;
+    }
+
+    private PearlCatchSettings settings() {
+        return root.pearlcatch;
+    }
+
+    @Override
+    public Text name() {
+        return Text.translatable("bimbimbambam.module.pearlcatch");
+    }
+
+    @Override
+    public Text description() {
+        return Text.translatable("bimbimbambam.module.pearlcatch.desc");
+    }
+
+    @Override
+    public Category category() {
+        return Category.MOVEMENT;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return settings().enabled;
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        settings().enabled = enabled;
+        store.save(root);
+    }
+
+    @Override
+    public KeySlot toggleKey() {
+        return KeySlot.PEARLCATCH_TOGGLE;
+    }
+
+    @Override
+    public Screen createSettingsScreen(Screen parent) {
+        return new PearlCatchSettingsScreen(parent, root, store);
+    }
+
+    @Override
+    public void onTick(MinecraftClient client, boolean inGame) {
+        boolean pressed = catchEdge.update(isDown(client, settings().catchKey));
+        ClientPlayerEntity player = client.player;
+        ClientPlayerInteractionManager im = client.interactionManager;
+        if (!inGame || !settings().enabled || player == null || im == null || client.world == null) {
+            cancel(client);
+            return;
+        }
+
+        if (ticksSincePearl >= 0) {
+            ticksSincePearl++;
+            if (ticksSincePearl >= plan.delay()) throwWindCharge(player, im);
+            return;
+        }
+        if (pressed) start(client, player, im);
+    }
+
+    @Override
+    public void cancel(MinecraftClient client) {
+        if (ticksSincePearl >= 0 && client.player != null && client.interactionManager != null) {
+            restoreSlot(client.player.getInventory(), client.interactionManager);
+        }
+        ticksSincePearl = -1;
+        plan = null;
+    }
+
+    // ---------------------------------------------------------------- sequence
+
+    private void start(MinecraftClient client, ClientPlayerEntity player, ClientPlayerInteractionManager im) {
+        PlayerInventory inv = player.getInventory();
+        int pearl = hotbarSlot(inv, Items.ENDER_PEARL);
+        int wind = hotbarSlot(inv, Items.WIND_CHARGE);
+        if (pearl < 0 || wind < 0) {
+            notice(player, "bimbimbambam.msg.pearlcatch.missing");
+            return;
+        }
+        if (player.getItemCooldownManager().isCoolingDown(inv.getStack(pearl))
+                || player.getItemCooldownManager().isCoolingDown(inv.getStack(wind))) {
+            notice(player, "bimbimbambam.msg.pearlcatch.cooldown");
+            return;
+        }
+        if (!SwapGate.SHARED.canSwap(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs())) return;
+
+        float yaw = player.getYaw();
+        float pitch = -settings().angle;
+        double[] eye = vec(player.getEyePos());
+        double[] move = movement(player);
+        World world = client.world;
+
+        PearlCatchMode mode = settings().mode;
+        if (mode != PearlCatchMode.FAR) {
+            if (!openAhead(world, player, eye, move, yaw, pitch)) {
+                notice(player, "bimbimbambam.msg.pearlcatch.noroute");
+                return;
+            }
+            returnSlot = inv.getSelectedSlot();
+            useAt(player, im, inv, pearl, yaw, pitch);
+            useAt(player, im, inv, wind, yaw, pitch + mode.windDrop);
+            restoreSlot(inv, im);
+            SwapGate.SHARED.record(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs());
+            return;
+        }
+
+        PearlCatchSolver.Plan p = PearlCatchSolver.plan(eye, move, yaw, pitch, settings().distance,
+                (a, b) -> clear(world, player, a, b));
+        if (p == null) {
+            notice(player, "bimbimbambam.msg.pearlcatch.noroute");
+            return;
+        }
+
+        plan = p;
+        returnSlot = inv.getSelectedSlot();
+        useAt(player, im, inv, pearl, yaw, pitch);
+        SwapGate.SHARED.record(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs());
+        ticksSincePearl = 0;
+    }
+
+    /** Re-aims at the planned point from where you really are now, then throws. */
+    private void throwWindCharge(ClientPlayerEntity player, ClientPlayerInteractionManager im) {
+        PlayerInventory inv = player.getInventory();
+        int wind = hotbarSlot(inv, Items.WIND_CHARGE);
+        if (wind >= 0) {
+            int steps = plan.catchTick() - plan.delay();
+            PearlCatchSolver.Aim aim = PearlCatchSolver.aim(vec(player.getEyePos()), movement(player), plan.target(), steps);
+            useAt(player, im, inv, wind, aim.yaw(), aim.pitch());
+        }
+        restoreSlot(inv, im);
+        SwapGate.SHARED.record(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs());
+        ticksSincePearl = -1;
+        plan = null;
+    }
+
+    /** Selects {@code slot}, uses it with the given rotation in the packet, and puts the camera back. */
+    private static void useAt(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv,
+                              int slot, float yaw, float pitch) {
+        float camYaw = player.getYaw();
+        float camPitch = player.getPitch();
+        inv.setSelectedSlot(slot);
+        player.setYaw(yaw);
+        player.setPitch(Math.max(-90f, Math.min(90f, pitch)));
+        im.interactItem(player, Hand.MAIN_HAND); // syncs the slot, then sends the use with this yaw/pitch
+        player.setYaw(camYaw);
+        player.setPitch(camPitch);
+    }
+
+    private void restoreSlot(PlayerInventory inv, ClientPlayerInteractionManager im) {
+        if (returnSlot >= 0 && inv.getSelectedSlot() != returnSlot) {
+            inv.setSelectedSlot(returnSlot);
+            ((ClientPlayerInteractionManagerAccessor) im).bimbimbambam$syncSelectedSlot();
+        }
+        returnSlot = -1;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /** Same-tick modes catch within about 10 ticks; make sure the pearl has open air that far. */
+    private static boolean openAhead(World world, ClientPlayerEntity player, double[] eye, double[] move, float yaw, float pitch) {
+        double[][] path = PearlCatchSolver.pearlPath(PearlCatchSolver.pearlStart(eye),
+                PearlCatchSolver.throwVelocity(yaw, pitch, move), 10);
+        for (int i = 0; i + 1 < path.length; i++) if (!clear(world, player, path[i], path[i + 1])) return false;
+        return true;
+    }
+
+    /**
+     * Movement a thrown projectile inherits ({@code ProjectileEntity.setVelocity(Entity, ...)}): the vertical
+     * part only while airborne. unverified: the server uses its own record of your movement, which can lag
+     * the client's by a tick.
+     */
+    private static double[] movement(ClientPlayerEntity player) {
+        Vec3d v = player.getVelocity();
+        return new double[] {v.x, player.isOnGround() ? 0 : v.y, v.z};
+    }
+
+    private static boolean clear(World world, ClientPlayerEntity player, double[] a, double[] b) {
+        HitResult hit = world.raycast(new RaycastContext(new Vec3d(a[0], a[1], a[2]), new Vec3d(b[0], b[1], b[2]),
+                RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.ANY, player));
+        return hit.getType() == HitResult.Type.MISS;
+    }
+
+    private static int hotbarSlot(PlayerInventory inv, Item item) {
+        for (int h = 0; h < PlayerInventory.getHotbarSize(); h++) {
+            if (inv.getStack(h).getItem() == item) return h;
+        }
+        return -1;
+    }
+
+    private static double[] vec(Vec3d v) {
+        return new double[] {v.x, v.y, v.z};
+    }
+
+    private static void notice(ClientPlayerEntity player, String key) {
+        player.sendMessage(Text.translatable(key), true);
+    }
+
+    private static boolean isDown(MinecraftClient client, int key) {
+        return key != ModSettings.UNBOUND && InputUtil.isKeyPressed(client.getWindow(), key);
+    }
+}
