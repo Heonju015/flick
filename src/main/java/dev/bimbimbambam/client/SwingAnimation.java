@@ -56,7 +56,47 @@ public enum SwingAnimation {
     /** Arc swung upward instead of down. */
     REVERSE("reverse"),
     /** Full forward flip. */
-    FLIP("flip");
+    FLIP("flip"),
+    /** Swings into the old 1.8 sword-block pose and back. */
+    BLOCKHIT("blockhit"),
+    /** Fast flat draw-cut across the screen. */
+    SAMURAI("samurai"),
+    /** Deep thrust to the crosshair with a quarter twist. */
+    LUNGE("lunge"),
+    /** Pulls back, then strikes forward. */
+    CHARGE("charge"),
+    /** Two diagonal cuts in one swing. */
+    CROSS("cross"),
+    /** Wide sweep with the blade turned down. */
+    SCYTHE("scythe"),
+    /** Raises high, smashes down, shudders on impact. */
+    HAMMER("hammer"),
+    /** Snaps up into a guard. */
+    PARRY("parry"),
+    /** Thrusts forward while spinning on its axis. */
+    DRILL("drill"),
+    /** Spins flat like rotor blades. */
+    HELICOPTER("helicopter"),
+    /** Two full rolls. */
+    TORNADO("tornado"),
+    /** Flies off spinning and comes back. */
+    BOOMERANG("boomerang"),
+    /** Tossed up, flips once and caught. */
+    JUGGLE("juggle"),
+    /** Three rapid chops. */
+    FRENZY("frenzy"),
+    /** Circles once around the hand. */
+    ORBIT("orbit"),
+    /** Waves side to side. */
+    WAVE("wave"),
+    /** Bounces up twice. */
+    BOUNCE("bounce"),
+    /** Swings like a pendulum from above. */
+    PENDULUM("pendulum"),
+    /** Spirals in while rolling. */
+    SPIRAL("spiral"),
+    /** Jittery glitch shake. */
+    GLITCH("glitch");
 
     private static final float PI = (float) Math.PI;
 
@@ -213,6 +253,102 @@ public enum SwingAnimation {
                 m.translate(0f, 0.1f * h, 0f);
                 pivot(m, dir, () -> rotX(m, -360f * p));
             }
+            case BLOCKHIT -> {
+                // Blends into the 1.8 blocking pose (sword across the screen) and back.
+                m.translate(dir * -0.2f * h, 0.12f * h, 0.05f * h);
+                rotY(m, dir * 30f * h);
+                rotX(m, -80f * h);
+                rotY(m, dir * 60f * h);
+                rotZ(m, dir * 40f * h);
+            }
+            case SAMURAI -> {
+                m.translate(dir * -0.5f * s2, 0.05f * h, -0.1f * h);
+                rotZ(m, dir * 80f * h);
+                rotY(m, dir * -25f * s2);
+            }
+            case LUNGE -> {
+                m.translate(dir * -0.3f * h, 0.15f * h, -1.0f * h);
+                rotX(m, -10f * h);
+                pivot(m, dir, () -> rotZ(m, dir * 90f * h));
+            }
+            case CHARGE -> {
+                float back = (float) Math.sin(window(p, 0f, 0.4f) * PI);
+                float strike = (float) Math.sin(window(p, 0.3f, 1f) * PI);
+                m.translate(dir * -0.15f * strike, 0.18f * back, 0.12f * back - 0.9f * strike);
+                rotX(m, 25f * back - 35f * strike);
+            }
+            case CROSS -> {
+                float k = (float) Math.sin(2f * PI * p); // + first half, - second half
+                m.translate(dir * -0.2f * h, 0.05f * h, 0f);
+                rotX(m, -70f * h);
+                rotZ(m, dir * 45f * k);
+            }
+            case SCYTHE -> {
+                m.translate(dir * -0.3f * s2, 0f, 0f);
+                rotY(m, dir * -50f * s2);
+                pivot(m, dir, () -> rotZ(m, dir * 120f * h));
+            }
+            case HAMMER -> {
+                m.translate(0f, 0.25f * h - 0.35f * s1, 0f);
+                rotX(m, 70f * h - 160f * s1);
+                float shudder = p > 0.6f ? (1f - p) * (float) Math.sin(60f * p) : 0f;
+                rotZ(m, dir * 20f * shudder);
+            }
+            case PARRY -> {
+                m.translate(dir * -0.25f * s2, 0.12f * h, -0.1f * h);
+                rotZ(m, dir * -35f * s2);
+                rotY(m, dir * -20f * h);
+            }
+            case DRILL -> {
+                m.translate(dir * -0.15f * h, 0.05f * h, -0.7f * h);
+                pivot(m, dir, () -> rotY(m, dir * 1080f * p));
+            }
+            case HELICOPTER -> {
+                m.translate(0f, 0.15f * h, 0f);
+                pivot(m, dir, () -> rotY(m, dir * 720f * p));
+            }
+            case TORNADO -> {
+                bob(m, dir, p, 0.5f);
+                pivot(m, dir, () -> rotZ(m, dir * 720f * p));
+            }
+            case BOOMERANG -> {
+                m.translate(dir * -0.2f * h, 0.1f * h, -1.6f * h);
+                pivot(m, dir, () -> rotZ(m, dir * 720f * p));
+            }
+            case JUGGLE -> {
+                m.translate(dir * -0.1f * h, 0.6f * 4f * p * (1f - p), 0f);
+                pivot(m, dir, () -> rotX(m, -360f * p));
+            }
+            case FRENZY -> {
+                float a = Math.abs((float) Math.sin(3f * PI * p));
+                m.translate(0f, -0.05f * a, -0.1f * a);
+                rotX(m, -60f * a);
+            }
+            case ORBIT -> {
+                float a = 2f * PI * p, r = 0.25f;
+                m.translate(dir * r * ((float) Math.cos(a) - 1f), r * (float) Math.sin(a), 0f);
+            }
+            case WAVE -> {
+                m.translate(dir * -0.1f * h, 0.1f * h, 0f);
+                pivot(m, dir, () -> rotZ(m, dir * 40f * (float) Math.sin(4f * PI * p)));
+            }
+            case BOUNCE -> m.translate(0f, 0.25f * Math.abs((float) Math.sin(2f * PI * p)), 0f);
+            case PENDULUM -> {
+                m.translate(0f, 0.5f, 0f);
+                rotZ(m, dir * 40f * (float) Math.sin(2f * PI * p));
+                m.translate(0f, -0.5f, 0f);
+            }
+            case SPIRAL -> {
+                float a = 4f * PI * p, r = 0.2f * h;
+                m.translate(dir * -r * (float) Math.sin(a), r * (1f - (float) Math.cos(a)), -0.2f * h);
+                pivot(m, dir, () -> rotZ(m, dir * 360f * p));
+            }
+            case GLITCH -> {
+                // Stepped (not smooth) jumps so it reads as a glitch rather than a wobble.
+                float q = (float) Math.floor(p * 12f) / 12f;
+                m.translate(0.12f * h * (float) Math.sin(97f * q), 0.08f * h * (float) Math.sin(131f * q), 0f);
+                rotZ(m, 25f * h * (float) Math.sin(173f * q));
+            }
         }
     }
 
@@ -228,7 +364,12 @@ public enum SwingAnimation {
         m.translate(-px, -py, -pz);
     }
 
-    /** Undoes the translation vanilla applies just before the swing rotation. */
+    /** 0 before {@code a}, rising linearly to 1 at {@code b}, 1 after. */
+    private static float window(float p, float a, float b) {
+        return Math.max(0f, Math.min(1f, (p - a) / (b - a)));
+    }
+
+        /** Undoes the translation vanilla applies just before the swing rotation. */
     private static void cancelVanillaBob(MatrixStack m, float dir, float p) {
         float root = (float) Math.sqrt(p);
         m.translate(dir * 0.4f * (float) Math.sin(root * PI), -0.2f * (float) Math.sin(root * PI * 2), 0.2f * (float) Math.sin(p * PI));
