@@ -6,12 +6,14 @@
   "client": [
     "ClientConnectionMixin",
     "ClientPlayNetworkHandlerMixin",
+    "ClientPlayerEntityBodyRotationMixin",
     "ClientPlayerInteractionManagerAccessor",
     "ClientPlayerInteractionManagerMixin",
     "EntityTeamColorMixin",
     "EspOutlineMixin",
     "GameRendererAccessor",
     "HeldItemRendererMixin",
+    "LivingEntityRendererBodyRotationMixin",
     "LivingEntitySwingMixin",
     "MinecraftClientMixin"
   ],

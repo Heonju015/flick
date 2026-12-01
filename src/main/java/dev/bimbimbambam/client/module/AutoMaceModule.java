@@ -3,6 +3,7 @@ package dev.bimbimbambam.client.module;
 import java.util.concurrent.ThreadLocalRandom;
 
 import dev.bimbimbambam.client.AutoMaceSettings;
+import dev.bimbimbambam.client.BodyRotation;
 import dev.bimbimbambam.client.KeyEdge;
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.MaceSelection;
@@ -10,7 +11,6 @@ import dev.bimbimbambam.client.MaceType;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.Rotations;
 import dev.bimbimbambam.client.SettingsStore;
-import dev.bimbimbambam.client.SmoothAim;
 import dev.bimbimbambam.client.StunSlamRule;
 import dev.bimbimbambam.client.SwapGate;
 import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
@@ -38,7 +38,6 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Util;
 import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -57,10 +56,11 @@ import net.minecraft.util.math.Vec3d;
  * {@link #MIN_HOLD_MS}..{@link #MAX_HOLD_MS} ms so the swap is visible, then selects and syncs the slot
  * you had before.
  *
- * <p>Smooth aim: {@link #onTick} only picks who to look at; {@link #onFrame} turns the real view toward
- * them every rendered frame at a capped, eased speed (like a mouse would), and a hit (axe or mace)
- * waits until the crosshair actually lies on the target's hitbox. The rotation the server sees is the
- * one on screen, sent with the normal movement packets.
+ * <p>Smooth aim: the camera never moves. Each tick the body/head rotation ({@link BodyRotation}) turns
+ * toward the target at a capped, eased speed; the movement packets carry it, so the server and other
+ * players see the body and head turn, and your third-person model follows it. A hit (axe or mace) waits
+ * until the rotation already sent to the server points at the target's hitbox; afterwards it turns back
+ * to the camera and hands over.
  */
 public final class AutoMaceModule implements Module {
     /** Chest armor slot index in the player screen handler (0 craft-out, 1-4 craft, 5-8 armor). */
@@ -92,9 +92,8 @@ public final class AutoMaceModule implements Module {
     // Auto Unequip Elytra: the hotbar slot the Elytra was parked in after a swap, or -1.
     private int elytraParkedSlot = -1;
 
-    /** Player the view turns toward each frame while smooth aim is on; set per tick, null when idle. */
+    /** Player the body/head turns toward this tick while smooth aim is on; null when idle. */
     private PlayerEntity smoothTarget;
-    private long lastFrameNanos;
 
     public AutoMaceModule(ModSettings root, SettingsStore store) {
         this.root = root;
@@ -143,10 +142,15 @@ public final class AutoMaceModule implements Module {
 
     @Override
     public void onTick(MinecraftClient client, boolean inGame) {
+        smoothTarget = null; // re-chosen below while there is someone to look at
+        // Hits below are checked against the rotation sent last tick; the step for this tick comes after.
+        tickCombat(client, inGame);
+        updateBody(client.player);
+    }
+
+    private void tickCombat(MinecraftClient client, boolean inGame) {
         // Edge is updated even when not in game so a key held across a screen close isn't a fresh press.
         boolean cycle = typeEdge.update(isDown(client, settings().maceTypeKey));
-
-        smoothTarget = null; // re-chosen below while there is someone to look at
 
         ClientPlayerEntity player = client.player;
         ClientWorld world = client.world;
@@ -266,61 +270,48 @@ public final class AutoMaceModule implements Module {
         resetSequence();
     }
 
-    /**
-     * Per-frame smooth rotation toward {@link #smoothTarget}; registered on a world render event.
-     * Moves yaw/pitch and their previous-tick values by the same amount, as mouse input does, so
-     * the camera interpolation doesn't fight the turn.
-     */
-    public void onFrame(MinecraftClient client) {
-        long now = System.nanoTime();
-        float dt = lastFrameNanos == 0L ? 0f : (now - lastFrameNanos) / 1.0e9f;
-        lastFrameNanos = now;
-
-        PlayerEntity target = smoothTarget;
-        ClientPlayerEntity player = client.player;
-        if (target == null || player == null || !smoothAim() || !settings().enabled) return;
-        if (client.currentScreen != null || !client.isWindowFocused()) return;
-        if (target.isRemoved() || !target.isAlive() || player.isRemoved()) {
-            smoothTarget = null;
+    /** Advances the body/head rotation one tick: toward {@link #smoothTarget}, or back to the camera. */
+    private void updateBody(ClientPlayerEntity player) {
+        BodyRotation body = BodyRotation.SHARED;
+        if (player == null || player.isRemoved()) {
+            body.reset();
             return;
         }
-
-        Vec3d eye = player.getEyePos();
-        Vec3d c = target.getBoundingBox().getCenter();
-        double dx = c.x - eye.x;
-        double dz = c.z - eye.z;
-        double horiz = Math.sqrt(dx * dx + dz * dz);
-        float yaw = player.getYaw();
-        float pitch = player.getPitch();
-        // Directly above/below: yaw is undefined, keep it and only fix pitch.
-        float targetYaw = horiz < 1.0e-4 ? yaw : Rotations.yawToward(eye.x, eye.z, c.x, c.z);
-        float targetPitch = MathHelper.clamp((float) -Math.toDegrees(Math.atan2(c.y - eye.y, horiz)), -89f, 89f);
-
-        float[] d = SmoothAim.step(yaw, pitch, targetYaw, targetPitch, settings().aimSpeed, dt);
-        if (d[0] == 0f && d[1] == 0f) return;
-        float newPitch = MathHelper.clamp(pitch + d[1], -89f, 89f);
-        player.setYaw(yaw + d[0]);
-        player.setPitch(newPitch);
-        player.lastYaw += d[0];
-        player.lastPitch += newPitch - pitch;
+        PlayerEntity target = smoothTarget;
+        if (target != null && (target.isRemoved() || !target.isAlive())) target = null;
+        float goalYaw = 0f, goalPitch = 0f;
+        if (target != null) {
+            Vec3d eye = player.getEyePos();
+            Vec3d c = target.getBoundingBox().getCenter();
+            double dx = c.x - eye.x;
+            double dz = c.z - eye.z;
+            double horiz = Math.sqrt(dx * dx + dz * dz);
+            // Directly above/below: yaw is undefined, keep the current one and only fix pitch.
+            goalYaw = horiz < 1.0e-4 ? (body.active() ? body.yaw() : player.getYaw())
+                    : Rotations.yawToward(eye.x, eye.z, c.x, c.z);
+            goalPitch = (float) -Math.toDegrees(Math.atan2(c.y - eye.y, horiz));
+        }
+        body.tick(player.getYaw(), player.getPitch(), target != null, goalYaw, goalPitch, settings().aimSpeed);
     }
 
     private boolean smoothAim() {
         return settings().aim && settings().smoothAim;
     }
 
-    /** Keep looking at {@code target}: smooth aim hands it to {@link #onFrame}; otherwise a visible snap. */
+    /** Keep looking at {@code target}: smooth aim turns the body/head toward it; otherwise a visible camera snap. */
     private void track(ClientPlayerEntity player, PlayerEntity target) {
         if (smoothAim()) smoothTarget = target;
         else if (settings().aim && !settings().silentAim) aimAt(player, target);
     }
 
-    /** True when the current look ray, within reach, passes through the target's hitbox. */
+    /** True when the rotation the server has (body/head, else camera), within reach, hits the target's hitbox. */
     private static boolean crosshairOn(ClientPlayerEntity player, PlayerEntity target) {
         Vec3d eye = player.getEyePos();
         Box box = target.getBoundingBox().expand(target.getTargetingMargin());
         if (box.contains(eye)) return true;
-        Vec3d end = eye.add(player.getRotationVec(1.0f).multiply(player.getEntityInteractionRange()));
+        BodyRotation body = BodyRotation.SHARED;
+        Vec3d look = body.active() ? Vec3d.fromPolar(body.pitch(), body.yaw()) : player.getRotationVec(1.0f);
+        Vec3d end = eye.add(look.multiply(player.getEntityInteractionRange()));
         return box.raycast(eye, end).isPresent();
     }
 

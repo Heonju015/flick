@@ -26,11 +26,12 @@ public final class AutoMaceSettings {
     public boolean aim = true;
     public boolean silentAim = true;
     public double aimRange = 5.0;
-    /** Turn the view toward the target every frame at {@link #aimSpeed} instead of snapping; hits wait
-     *  until the crosshair is on the target. Overrides {@link #silentAim}. */
+    /** Turn only the body/head (what the server and other players see) toward the target at
+     *  {@link #aimSpeed}; the camera stays put. Hits wait until that rotation is on the target.
+     *  Overrides {@link #silentAim}. */
     public boolean smoothAim = true;
-    /** Smooth aim speed, degrees per second. */
-    public int aimSpeed = 360;
+    /** Smooth aim (body/head) turn speed, degrees per second. */
+    public int aimSpeed = 540;
 
     // Attack
     public boolean attack = true;
