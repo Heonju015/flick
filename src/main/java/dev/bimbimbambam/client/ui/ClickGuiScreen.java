@@ -4,6 +4,7 @@ import static dev.bimbimbambam.client.ui.Ui.*;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,30 +24,41 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.util.Util;
 
 /**
  * Click GUI: one draggable panel per {@link Category}, plus a Client panel for general settings.
  *
  * <ul>
- *   <li>Left-click a module: on/off. Right-click: open its settings window.</li>
+ *   <li>Left-click anywhere on a module row: on/off. Right-click: open its settings window
+ *       (right-click the same module again to close it).</li>
  *   <li>Drag a panel by its header; click the chevron (or right-click the header) to fold it.</li>
- *   <li>The settings window hosts the module's existing {@link BaseScreen} pane; drag it by its top bar.</li>
+ *   <li>The settings window hosts the module's existing {@link BaseScreen} pane; drag it by its title bar.</li>
  * </ul>
  *
  * Panel positions, folds and the window position live for the game session. ESC backs out of a
  * sub-pane, then closes the settings window, then the GUI; the menu key closes. Settings are saved on close.
  */
 public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost {
-    private static final int PANEL_W = 116;
-    private static final int HEAD_H = 20;
-    private static final int ROW_H = 17;
+    private static final int PANEL_W = 124;
+    private static final int HEAD_H = 22;
+    private static final int ROW_H = 18;
+    /** Space above the first row and below the last; part of those rows' hit areas. */
+    private static final int BODY_PAD = 4;
+    private static final int ROW_INSET = 4;
+    private static final int RADIUS = 6;
     private static final int GAP = 10;
-    private static final int TOP = 24;
-    private static final int GRAB_H = 16;
+    private static final int TOP = 30;
+    private static final int BRAND_Y = 10;
+    private static final int GRAB_H = 18;
     private static final int WIN_W = BaseScreen.PANEL_W;
+    private static final int WIN_RADIUS = 8;
     private static final int MARGIN = 8;
-    private static final long FADE_MS = 180;
+    private static final int SWITCH_W = 16;
+    private static final int SWITCH_H = 8;
+    private static final long FADE_MS = 220;
+    private static final long STAGGER_MS = 45;
     private static final long WIN_FADE_MS = 140;
     private static final long CLOSE_GUARD_MS = 300;
     private static final int SCROLL_STEP = 16;
@@ -61,12 +73,18 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     private final class Panel {
         final String id;
         final Category category;
+        /** Position in the initial layout; staggers the open animation. */
+        final int order;
         final List<Integer> modules = new ArrayList<>();
         int x, y;
+        /** Fold animation: 1 open, 0 folded. Hit-testing follows {@link #folded()} directly. */
+        float openT;
 
-        Panel(String id, Category category) {
+        Panel(String id, Category category, int order) {
             this.id = id;
             this.category = category;
+            this.order = order;
+            this.openT = folded() ? 0f : 1f;
         }
 
         boolean folded() {
@@ -77,8 +95,20 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             return category == null ? 1 : modules.size();
         }
 
+        int bodyH() {
+            return rows() * ROW_H + 2 * BODY_PAD;
+        }
+
         int height() {
-            return HEAD_H + (folded() ? 0 : rows() * ROW_H + 4);
+            return HEAD_H + (folded() ? 0 : bodyH());
+        }
+
+        int drawnHeight() {
+            return HEAD_H + Math.round(bodyH() * openT);
+        }
+
+        int accent() {
+            return category == null ? ACCENT : category.color;
         }
 
         Rect header() {
@@ -86,11 +116,19 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         }
 
         Rect chevron() {
-            return new Rect(x + PANEL_W - 16, y + 3, 14, HEAD_H - 6);
+            return new Rect(x + PANEL_W - 20, y + 4, 14, HEAD_H - 8);
         }
 
+        /** Click/hover area of row {@code i}: full panel width, rows touch, edge rows absorb the padding. */
         Rect row(int i) {
-            return new Rect(x + 3, y + HEAD_H + 2 + i * ROW_H, PANEL_W - 6, ROW_H);
+            int top = i == 0 ? y + HEAD_H : y + HEAD_H + BODY_PAD + i * ROW_H;
+            int bottom = i == rows() - 1 ? y + height() : y + HEAD_H + BODY_PAD + (i + 1) * ROW_H;
+            return new Rect(x, top, PANEL_W, bottom - top);
+        }
+
+        /** Drawn pill of row {@code i}, shifted by the open animation's {@code dy}. */
+        Rect rowPill(int i, int dy) {
+            return new Rect(x + ROW_INSET, y + dy + HEAD_H + BODY_PAD + i * ROW_H + 1, PANEL_W - 2 * ROW_INSET, ROW_H - 2);
         }
 
         Rect bounds() {
@@ -105,6 +143,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     /** Draw order; the last panel is on top and gets clicks first. */
     private final List<Panel> panels = new ArrayList<>();
     private final float[] onT;
+    private final float[] hoverT;
     /** Settings panes cached per module (last entry: General) so their state survives reopening. */
     private final BaseScreen[] rootPanes;
     private final Deque<BaseScreen> stack = new ArrayDeque<>();
@@ -126,17 +165,18 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         this.root = root;
         this.store = store;
         this.onT = new float[this.modules.size()];
+        this.hoverT = new float[this.modules.size()];
         for (int i = 0; i < onT.length; i++) onT[i] = this.modules.get(i).isEnabled() ? 1f : 0f;
         this.rootPanes = new BaseScreen[this.modules.size() + 1];
         this.version = FabricLoader.getInstance().getModContainer("bimbimbambam")
                 .map(c -> "v" + c.getMetadata().getVersion().getFriendlyString()).orElse("");
 
         for (Category c : Category.values()) {
-            Panel p = new Panel(c.name(), c);
+            Panel p = new Panel(c.name(), c, panels.size());
             for (int i = 0; i < this.modules.size(); i++) if (this.modules.get(i).category() == c) p.modules.add(i);
             if (!p.modules.isEmpty()) panels.add(p);
         }
-        panels.add(new Panel(CLIENT_PANEL, null));
+        panels.add(new Panel(CLIENT_PANEL, null, panels.size()));
     }
 
     private BaseScreen pane() {
@@ -145,20 +185,34 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     // ---------------------------------------------------------------- layout
 
+    /**
+     * Default layout: one row of panels when they fit, otherwise as many columns as fit, each panel
+     * dropped into the currently shortest column (so the small Client panel tucks under a short one).
+     * When a single row plus the settings window fit side by side, the row shifts left to make room.
+     * Panels the player dragged keep their session position.
+     */
     @Override
     protected void init() {
-        int total = panels.size() * PANEL_W + (panels.size() - 1) * GAP;
-        int x = Math.max(MARGIN, (width - total) / 2);
+        int n = panels.size();
+        int columns = Math.max(1, Math.min(n, (width - 2 * MARGIN + GAP) / (PANEL_W + GAP)));
+        int total = columns * PANEL_W + (columns - 1) * GAP;
+        int group = total + GAP + WIN_W;
+        int left = columns == n && group + 2 * MARGIN <= width ? (width - group) / 2 : Math.max(MARGIN, (width - total) / 2);
+
+        int[] bottoms = new int[columns];
+        Arrays.fill(bottoms, TOP);
         for (Panel p : panels) {
+            int col = 0;
+            for (int c = 1; c < columns; c++) if (bottoms[c] < bottoms[col]) col = c;
             int[] saved = POSITIONS.get(p.id);
             if (saved != null) {
                 p.x = saved[0];
                 p.y = saved[1];
             } else {
-                p.x = x;
-                p.y = TOP;
+                p.x = left + col * (PANEL_W + GAP);
+                p.y = bottoms[col];
             }
-            x += PANEL_W + GAP;
+            bottoms[col] += p.height() + GAP;
             clampPanel(p);
         }
         layoutWindow();
@@ -176,8 +230,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         if (windowPos == null) {
             int right = 0;
             for (Panel panel : panels) right = Math.max(right, panel.x + PANEL_W);
-            int x = right + GAP + WIN_W <= width - MARGIN ? right + GAP : (width - WIN_W) / 2;
-            windowPos = new int[] {x, TOP};
+            int x = right + GAP + WIN_W <= width - MARGIN ? right + GAP : width - MARGIN - WIN_W;
+            windowPos = new int[] {Math.max(0, x), TOP};
         }
         wh = Math.max(40, Math.min(p.paneHeight(), height - 2 * MARGIN - GRAB_H));
         wx = Math.max(0, Math.min(windowPos[0], width - WIN_W));
@@ -193,12 +247,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         return p == null ? 0 : Math.max(0, p.paneHeight() - wh);
     }
 
-    private Rect grabBar() {
-        return new Rect(wx, wy, WIN_W, GRAB_H);
-    }
-
     private Rect closeButton() {
-        return new Rect(wx + WIN_W - GRAB_H, wy, GRAB_H, GRAB_H);
+        return new Rect(wx + WIN_W - GRAB_H - 2, wy + 1, GRAB_H, GRAB_H - 2);
     }
 
     private boolean inWindow(double mx, double my) {
@@ -232,6 +282,12 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         layoutWindow();
     }
 
+    /** Right-click on a row: open that row's settings, or close them when they are already shown. */
+    private void toggleWindow(int index) {
+        if (windowFor == index) closeWindow();
+        else openWindow(index);
+    }
+
     private void closeWindow() {
         store.save(root);
         stack.clear();
@@ -239,10 +295,11 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         dragWindow = false;
     }
 
+    /** Title-bar label: the category (the pane below shows the module name in its own header). */
     private String windowTitle() {
         if (windowFor < 0) return "";
-        if (windowFor == modules.size()) return Text.translatable("bimbimbambam.gui.section.general").getString();
-        return modules.get(windowFor).name().getString();
+        if (windowFor == modules.size()) return Text.translatable("bimbimbambam.gui.category.client").getString();
+        return Text.translatable(modules.get(windowFor).category().translationKey()).getString();
     }
 
     @Override
@@ -331,14 +388,14 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             for (int i = 0; i < panel.rows(); i++) {
                 if (!panel.row(i).contains(mx, my)) continue;
                 if (panel.category == null) {
-                    if (left || right) openWindow(modules.size());
+                    if (left || right) toggleWindow(modules.size());
                 } else {
                     int index = panel.modules.get(i);
                     if (left) {
                         Module m = modules.get(index);
                         m.setEnabled(!m.isEnabled());
                     } else if (right) {
-                        openWindow(index);
+                        toggleWindow(index);
                     }
                 }
                 return true;
@@ -407,6 +464,13 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     // ---------------------------------------------------------------- render
 
+    /** Replaces vanilla's dark texture with a soft gradient; the background blur is kept. */
+    @Override
+    protected void renderDarkening(DrawContext ctx) {
+        float fade = easeOut(Math.min(1f, (Util.getMeasuringTimeMs() - openedAt) / (float) FADE_MS));
+        ctx.fillGradient(0, 0, width, height, argb(0x07080D, 0.30f * fade), argb(0x0C0A1A, 0.62f * fade));
+    }
+
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         Ui.smoothFont = root.smoothFont;
@@ -415,36 +479,32 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         float dtMs = Math.min(100f, now - lastFrameMs);
         lastFrameMs = now;
         updateDrag(mouseX, mouseY);
-        for (int i = 0; i < onT.length; i++) onT[i] = approach(onT[i], modules.get(i).isEnabled() ? 1f : 0f, dtMs);
 
         boolean overWindow = inWindow(mouseX, mouseY);
-        int pmx = overWindow ? -1 : mouseX, pmy = overWindow ? -1 : mouseY;
+        Panel top = overWindow ? null : topPanelAt(mouseX, mouseY);
 
-        // Hovered panel row under the cursor (topmost panel wins) for the description line.
+        // Row under the cursor (topmost panel only) drives hover and the description line.
         int hoveredModule = -1;
         boolean hoveredGeneral = false;
-        for (int k = panels.size() - 1; k >= 0 && !overWindow; k--) {
-            Panel panel = panels.get(k);
-            if (!panel.bounds().contains(mouseX, mouseY)) continue;
-            if (!panel.folded()) {
-                for (int i = 0; i < panel.rows(); i++) {
-                    if (!panel.row(i).contains(mouseX, mouseY)) continue;
-                    if (panel.category == null) hoveredGeneral = true;
-                    else hoveredModule = panel.modules.get(i);
-                }
+        if (top != null && !top.folded()) {
+            for (int i = 0; i < top.rows(); i++) {
+                if (!top.row(i).contains(mouseX, mouseY)) continue;
+                if (top.category == null) hoveredGeneral = true;
+                else hoveredModule = top.modules.get(i);
             }
-            break;
+        }
+        for (int i = 0; i < onT.length; i++) {
+            onT[i] = approach(onT[i], modules.get(i).isEnabled() ? 1f : 0f, dtMs);
+            hoverT[i] = approach(hoverT[i], i == hoveredModule ? 1f : 0f, dtMs);
         }
 
-        int slide = Math.round((1f - fade) * 8f);
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(0f, -slide);
+        drawBrand(ctx, fade);
         for (Panel panel : panels) {
-            // Only the topmost panel under the cursor shows hover.
-            boolean top = topPanelAt(mouseX, mouseY) == panel;
-            drawPanel(ctx, fade, panel, top ? pmx : -1, top ? pmy : -1);
+            panel.openT = approach(panel.openT, panel.folded() ? 0f : 1f, dtMs);
+            float t = easeOut(clamp01((now - openedAt - panel.order * STAGGER_MS) / (float) FADE_MS));
+            boolean isTop = panel == top;
+            drawPanel(ctx, t, Math.round((1f - t) * 10f), panel, isTop ? mouseX : -1, isTop ? mouseY : -1);
         }
-        ctx.getMatrices().popMatrix();
 
         if (pane() != null) drawWindow(ctx, fade, mouseX, mouseY, dtMs, now);
 
@@ -457,92 +517,146 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         return null;
     }
 
-    private void drawPanel(DrawContext ctx, float fade, Panel panel, int mx, int my) {
-        int h = panel.height();
-        int accent = panel.category == null ? ACCENT : panel.category.color;
-        shadow(ctx, panel.x, panel.y, PANEL_W, h, 0.8f * fade);
-        roundRect(ctx, panel.x - 1, panel.y - 1, PANEL_W + 2, h + 2, 5, argb(SURFACE, 0.08f * fade));
-        roundRect(ctx, panel.x, panel.y, PANEL_W, h, 4, argb(PANEL, 0.96f * fade));
+    /** Mod name centered above the panels, violet → cyan. */
+    private void drawBrand(DrawContext ctx, float fade) {
+        Text brand = Text.literal("bimbimbambam").formatted(Formatting.BOLD);
+        int w = width(textRenderer, brand);
+        int x = (width - w) / 2;
+        gradientText(ctx, textRenderer, brand, x, BRAND_Y, ACCENT, ACCENT_2, fade);
+        hGradient(ctx, x + w / 4, BRAND_Y + 12, w / 2, 1, ACCENT, ACCENT_2, 0.45f * fade);
+    }
+
+    /** Category dot with a soft halo, centered on (cx, cy). */
+    private static void dot(DrawContext ctx, int cx, int cy, int rgb, float fade) {
+        roundRect(ctx, cx - 5, cy - 5, 10, 10, 5, argb(rgb, 0.20f * fade));
+        roundRect(ctx, cx - 3, cy - 3, 6, 6, 3, argb(rgb, fade));
+    }
+
+    /** Pill-shaped on/off indicator; {@code t} is the animated state, 0 off .. 1 on. */
+    private static void miniSwitch(DrawContext ctx, int x, int y, float t, int accent, float fade) {
+        roundRect(ctx, x, y, SWITCH_W, SWITCH_H, SWITCH_H / 2, argb(lerpRgb(TRACK_OFF, accent, t), fade));
+        int knob = SWITCH_H - 2;
+        int kx = x + 1 + Math.round(t * (SWITCH_W - knob - 2));
+        roundRect(ctx, kx, y + 1, knob, knob, knob / 2, argb(lerpRgb(0xA9ACBD, 0xFFFFFF, t), fade));
+    }
+
+    /** Title-bar wash: the accent tint fades out to the right. */
+    private static void titleWash(DrawContext ctx, int x, int y, int w, int h, int r, int accent, boolean roundBottom, float fade) {
+        roundRectHGradient(ctx, x, y, w, h, r, argb(lerpRgb(SIDEBAR, accent, 0.24f), 0.98f * fade),
+                argb(SIDEBAR, 0.98f * fade), true, roundBottom);
+    }
+
+    private void drawPanel(DrawContext ctx, float fade, int dy, Panel panel, int mx, int my) {
+        if (fade <= 0.01f) return;
+        int x = panel.x, y = panel.y + dy;
+        int h = panel.drawnHeight();
+        int accent = panel.accent();
+        boolean bodyShown = h > HEAD_H;
+
+        shadow(ctx, x, y, PANEL_W, h, 0.9f * fade);
+        roundRect(ctx, x - 1, y - 1, PANEL_W + 2, h + 2, RADIUS + 1, argb(SURFACE, 0.07f * fade));
+        roundRect(ctx, x, y, PANEL_W, h, RADIUS, argb(PANEL, 0.95f * fade));
 
         // Header
-        Rect head = panel.header();
-        roundRect(ctx, head.x(), head.y(), head.w(), head.h(), 4, argb(SIDEBAR, 0.98f * fade));
-        if (!panel.folded()) ctx.fill(head.x(), head.y() + head.h() - 4, head.x() + head.w(), head.y() + head.h(), argb(SIDEBAR, 0.98f * fade));
-        hGradient(ctx, head.x() + 4, head.y(), head.w() - 8, 2, accent, lerpRgb(accent, ACCENT_2, 0.5f), fade);
-
-        int ty = head.y() + (HEAD_H - 8) / 2 + 1;
+        titleWash(ctx, x, y, PANEL_W, HEAD_H, RADIUS, accent, !bodyShown, fade);
+        if (bodyShown) ctx.fill(x + 6, y + HEAD_H - 1, x + PANEL_W - 6, y + HEAD_H, argb(SURFACE, 0.06f * fade));
+        int cy = y + HEAD_H / 2;
+        int ty = y + (HEAD_H - 8) / 2 + 1;
+        dot(ctx, x + 11, cy, accent, fade);
         String label = panel.category == null
                 ? Text.translatable("bimbimbambam.gui.category.client").getString()
                 : Text.translatable(panel.category.translationKey()).getString();
-        ctx.drawText(textRenderer, f(Text.literal(label).formatted(net.minecraft.util.Formatting.BOLD)), head.x() + 8, ty,
-                argb(TEXT, fade), false);
+        ctx.drawText(textRenderer, f(Text.literal(label).formatted(Formatting.BOLD)), x + 21, ty, argb(TEXT, fade), false);
 
         Rect chev = panel.chevron();
         boolean chevHover = chev.contains(mx, my);
+        if (chevHover) roundRect(ctx, chev.x(), chev.y() + dy, chev.w(), chev.h(), 3, argb(SURFACE, 0.08f * fade));
         String chevron = panel.folded() ? "▸" : "▾";
         ctx.drawText(textRenderer, f(chevron), chev.x() + (chev.w() - width(textRenderer, chevron)) / 2, ty,
                 argb(chevHover ? TEXT : SUBTEXT, fade), false);
 
+        String chip;
+        boolean lit;
         if (panel.category != null) {
             int on = 0;
             for (int index : panel.modules) if (modules.get(index).isEnabled()) on++;
-            String count = on + "/" + panel.modules.size();
-            ctx.drawText(textRenderer, f(count), chev.x() - 2 - width(textRenderer, count), ty,
-                    argb(on > 0 ? GOOD : SUBTEXT, (on > 0 ? 0.9f : 0.6f) * fade), false);
-        } else if (!version.isEmpty()) {
-            ctx.drawText(textRenderer, f(version), chev.x() - 2 - width(textRenderer, version), ty,
-                    argb(SUBTEXT, 0.6f * fade), false);
+            chip = on + "/" + panel.modules.size();
+            lit = on > 0;
+        } else {
+            chip = version;
+            lit = false;
+        }
+        if (!chip.isEmpty()) {
+            int cw = width(textRenderer, chip) + 8;
+            int cx = chev.x() - 3 - cw;
+            roundRect(ctx, cx, cy - 6, cw, 12, 6, argb(lit ? GOOD : SURFACE, (lit ? 0.16f : 0.06f) * fade));
+            ctx.drawText(textRenderer, f(chip), cx + 4, ty, argb(lit ? GOOD : SUBTEXT, (lit ? 1f : 0.8f) * fade), false);
         }
 
-        if (panel.folded()) return;
+        if (!bodyShown) return;
 
+        // Rows, clipped to the folding body.
+        ctx.enableScissor(x, y + HEAD_H, x + PANEL_W, y + h);
         for (int i = 0; i < panel.rows(); i++) {
-            Rect r = panel.row(i);
-            boolean hover = r.contains(mx, my);
+            Rect r = panel.rowPill(i, dy);
+            boolean hover = !panel.folded() && panel.row(i).contains(mx, my);
+            int textY = r.y() + (r.h() - 8) / 2 + 1;
+
             if (panel.category == null) {
                 boolean open = windowFor == modules.size();
-                if (hover || open) roundRect(ctx, r, argb(SURFACE, (open ? 0.08f : 0.05f) * fade));
-                String general = "⚙ " + Text.translatable("bimbimbambam.gui.section.general").getString();
-                ctx.drawText(textRenderer, f(general), r.x() + 6, r.y() + (ROW_H - 8) / 2, argb(open ? TEXT : SUBTEXT, fade), false);
+                if (hover || open) roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 4, argb(SURFACE, (open ? 0.08f : 0.055f) * fade));
+                String general = "⚙  " + Text.translatable("bimbimbambam.gui.section.general").getString();
+                ctx.drawText(textRenderer, f(general), r.x() + 7, textY, argb(open || hover ? TEXT : SUBTEXT, fade), false);
+                String arrow = "›";
+                ctx.drawText(textRenderer, f(arrow), r.x() + r.w() - 8 - width(textRenderer, arrow), textY,
+                        argb(open ? ACCENT : SUBTEXT, fade), false);
                 continue;
             }
-            int index = panel.modules.get(i);
-            float t = onT[index];
-            if (t > 0.01f) hGradient(ctx, r.x(), r.y() + 1, r.w(), r.h() - 2, accent, ACCENT, 0.16f * t * fade);
-            if (hover) roundRect(ctx, r, argb(SURFACE, 0.06f * fade));
-            if (t > 0.01f) roundRect(ctx, r.x(), r.y() + 3, 2, r.h() - 6, 1, argb(accent, t * fade));
 
+            int index = panel.modules.get(i);
+            float t = onT[index], ht = hoverT[index];
             boolean open = windowFor == index;
-            int color = lerpRgb(SUBTEXT, TEXT, t);
-            String name = trim(textRenderer, modules.get(index).name().getString(), r.w() - 20);
-            ctx.drawText(textRenderer, f(name), r.x() + 7, r.y() + (ROW_H - 8) / 2, argb(color, fade), false);
-            if (open || hover) {
-                String gear = open ? "●" : "⋯";
-                ctx.drawText(textRenderer, f(gear), r.x() + r.w() - 6 - width(textRenderer, gear), r.y() + (ROW_H - 8) / 2,
-                        argb(open ? ACCENT : SUBTEXT, fade), false);
+
+            if (t > 0.01f) {
+                roundRectHGradient(ctx, r.x(), r.y(), r.w(), r.h(), 4, argb(accent, 0.24f * t * fade),
+                        argb(accent, 0.04f * t * fade), true, true);
             }
+            if (ht > 0.01f) roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 4, argb(SURFACE, 0.06f * ht * fade));
+            if (open) roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 4, argb(ACCENT, 0.10f * fade));
+            int barH = Math.round((r.h() - 6) * t);
+            if (barH > 0) roundRect(ctx, r.x(), r.y() + (r.h() - barH) / 2, 2, barH, 1, argb(accent, fade));
+
+            int nameX = r.x() + 8 + Math.round(ht * 2f);
+            int color = lerpRgb(SUBTEXT, TEXT, Math.max(t, ht * 0.7f));
+            String name = trim(textRenderer, modules.get(index).name().getString(), r.w() - SWITCH_W - 26);
+            ctx.drawText(textRenderer, f(name), nameX, textY, argb(color, fade), false);
+
+            int sx = r.x() + r.w() - 6 - SWITCH_W;
+            miniSwitch(ctx, sx, r.y() + (r.h() - SWITCH_H) / 2, t, accent, fade);
+            if (open) roundRect(ctx, sx - 7, r.y() + r.h() / 2 - 2, 4, 4, 2, argb(ACCENT, fade));
         }
+        ctx.disableScissor();
     }
 
     private void drawWindow(DrawContext ctx, float fade, int mx, int my, float dtMs, long now) {
         BaseScreen p = pane();
         float winFade = fade * easeOut(Math.min(1f, (now - windowOpenedAt) / (float) WIN_FADE_MS));
         int totalH = GRAB_H + wh;
+        int accent = windowFor >= 0 && windowFor < modules.size() ? modules.get(windowFor).category().color : ACCENT;
 
         shadow(ctx, wx, wy, WIN_W, totalH, fade);
-        roundRect(ctx, wx - 1, wy - 1, WIN_W + 2, totalH + 2, 7, argb(SURFACE, 0.09f * fade));
-        roundRect(ctx, wx, wy, WIN_W, totalH, 6, argb(PANEL, 0.97f * fade));
+        roundRect(ctx, wx - 1, wy - 1, WIN_W + 2, totalH + 2, WIN_RADIUS + 1, argb(SURFACE, 0.08f * fade));
+        roundRect(ctx, wx, wy, WIN_W, totalH, WIN_RADIUS, argb(PANEL, 0.97f * fade));
 
-        // Grab bar: title, close button.
-        roundRect(ctx, wx, wy, WIN_W, GRAB_H, 6, argb(SIDEBAR, 0.98f * fade));
-        ctx.fill(wx, wy + GRAB_H - 6, wx + WIN_W, wy + GRAB_H, argb(SIDEBAR, 0.98f * fade));
-        int accent = windowFor >= 0 && windowFor < modules.size() ? modules.get(windowFor).category().color : ACCENT;
-        roundRect(ctx, wx + 8, wy + GRAB_H / 2 - 2, 4, 4, 2, argb(accent, fade));
-        ctx.drawText(textRenderer, f(windowTitle()), wx + 16, wy + (GRAB_H - 8) / 2, argb(SUBTEXT, fade), false);
+        // Title bar: dot, module name, close button.
+        titleWash(ctx, wx, wy, WIN_W, GRAB_H, WIN_RADIUS, accent, false, fade);
+        ctx.fill(wx + 6, wy + GRAB_H - 1, wx + WIN_W - 6, wy + GRAB_H, argb(SURFACE, 0.06f * fade));
+        dot(ctx, wx + 11, wy + GRAB_H / 2, accent, fade);
+        ctx.drawText(textRenderer, f(windowTitle()), wx + 21, wy + (GRAB_H - 8) / 2 + 1, argb(SUBTEXT, fade), false);
         Rect x = closeButton();
         boolean xHover = x.contains(mx, my);
-        if (xHover) roundRect(ctx, x.x() + 2, x.y() + 2, x.w() - 4, x.h() - 4, 3, argb(WARN, 0.25f * fade));
-        ctx.drawText(textRenderer, f("✕"), x.x() + (x.w() - width(textRenderer, "✕")) / 2, x.y() + (GRAB_H - 8) / 2,
+        if (xHover) roundRect(ctx, x.x() + 1, x.y() + 1, x.w() - 2, x.h() - 2, 4, argb(WARN, 0.28f * fade));
+        ctx.drawText(textRenderer, f("✕"), x.x() + (x.w() - width(textRenderer, "✕")) / 2, wy + (GRAB_H - 8) / 2 + 1,
                 argb(xHover ? TEXT : SUBTEXT, fade), false);
 
         boolean inside = inPaneArea(mx, my);
@@ -561,27 +675,46 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         }
     }
 
-    /** Bottom line: hovered module's description, otherwise the controls hint. */
+    /** Bottom pill: hovered module's name and description, otherwise the controls hint. */
     private void drawStatusLine(DrawContext ctx, float fade, int hoveredModule, boolean hoveredGeneral) {
-        String line;
-        int color;
+        String title = null;
+        String body;
+        int dotColor = -1;
         if (hoveredModule >= 0) {
             Module m = modules.get(hoveredModule);
-            line = m.name().getString() + "  ·  " + m.description().getString();
-            color = TEXT;
+            title = m.name().getString();
+            body = m.description().getString();
+            dotColor = m.category().color;
         } else if (hoveredGeneral) {
-            line = Text.translatable("bimbimbambam.gui.section.general").getString();
-            color = TEXT;
+            body = Text.translatable("bimbimbambam.gui.section.general").getString();
+            dotColor = ACCENT;
         } else {
-            line = Text.translatable("bimbimbambam.gui.click.hint").getString();
-            color = SUBTEXT;
+            body = Text.translatable("bimbimbambam.gui.click.hint").getString();
         }
-        int maxW = width - 2 * MARGIN - 16;
-        if (width(textRenderer, line) > maxW) line = trim(textRenderer, line, maxW - width(textRenderer, "…")) + "…";
-        int w = width(textRenderer, line) + 16;
-        int x = (width - w) / 2, y = height - 22;
-        roundRect(ctx, x, y, w, 16, 4, argb(PANEL, 0.85f * fade));
-        ctx.drawText(textRenderer, f(line), x + 8, y + 4, argb(color, fade), false);
+
+        int lead = dotColor >= 0 ? 12 : 0;
+        int titleW = title == null ? 0 : width(textRenderer, Text.literal(title).formatted(Formatting.BOLD)) + 8;
+        int maxBody = width - 2 * MARGIN - 20 - lead - titleW;
+        if (width(textRenderer, body) > maxBody) body = trim(textRenderer, body, maxBody - width(textRenderer, "…")) + "…";
+        int w = lead + titleW + width(textRenderer, body) + 20;
+        int x = (width - w) / 2, y = height - 24;
+
+        roundRect(ctx, x - 1, y - 1, w + 2, 18, 7, argb(SURFACE, 0.07f * fade));
+        roundRect(ctx, x, y, w, 16, 6, argb(PANEL, 0.92f * fade));
+        int tx = x + 10;
+        if (dotColor >= 0) {
+            roundRect(ctx, tx, y + 6, 4, 4, 2, argb(dotColor, fade));
+            tx += lead;
+        }
+        if (title != null) {
+            ctx.drawText(textRenderer, f(Text.literal(title).formatted(Formatting.BOLD)), tx, y + 5, argb(TEXT, fade), false);
+            tx += titleW;
+        }
+        ctx.drawText(textRenderer, f(body), tx, y + 5, argb(title == null && dotColor < 0 ? SUBTEXT : lerpRgb(SUBTEXT, TEXT, 0.4f), fade), false);
+    }
+
+    private static float clamp01(float v) {
+        return Math.max(0f, Math.min(1f, v));
     }
 
     private static float approach(float current, float target, float dtMs) {

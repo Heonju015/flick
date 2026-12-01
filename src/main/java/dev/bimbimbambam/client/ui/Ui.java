@@ -11,14 +11,14 @@ public final class Ui {
     private Ui() {}
 
     // Palette (RGB; alpha applied at draw time so panels can fade in).
-    public static final int ACCENT = 0x8C7CFF;    // violet
-    public static final int ACCENT_2 = 0x5AC8FA;  // cyan, end of accent gradients
-    public static final int PANEL = 0x12131A;     // main window
-    public static final int SIDEBAR = 0x0C0D12;   // module list column
-    public static final int SURFACE = 0xFFFFFF;   // drawn at low alpha for hovers / fields
-    public static final int TEXT = 0xEDEEF3;
-    public static final int SUBTEXT = 0x868A9E;
-    public static final int TRACK_OFF = 0x2C2E3C;
+    public static final int ACCENT = 0x9B8AFF;    // violet
+    public static final int ACCENT_2 = 0x62D0FF;  // cyan, end of accent gradients
+    public static final int PANEL = 0x14151C;     // panel / window body
+    public static final int SIDEBAR = 0x0E0F14;   // headers and title bars
+    public static final int SURFACE = 0xFFFFFF;   // drawn at low alpha for hovers / fields / hairlines
+    public static final int TEXT = 0xF1F2F7;
+    public static final int SUBTEXT = 0x8A8EA3;
+    public static final int TRACK_OFF = 0x2B2E3D;
     public static final int ON_ACCENT = 0x16122E;
     public static final int GOOD = 0x5EE3A1;
     public static final int WARN = 0xFF6B81;
@@ -100,6 +100,50 @@ public final class Ui {
         }
     }
 
+    /**
+     * Rounded rectangle filled left to right from {@code fromArgb} to {@code toArgb} (alpha interpolated too).
+     * Built from vertical slices trimmed at the corners: 1px inside the corner arcs, 2px elsewhere.
+     * {@code top} / {@code bottom} choose which corners are rounded.
+     */
+    public static void roundRectHGradient(DrawContext ctx, int x, int y, int w, int h, int radius,
+                                          int fromArgb, int toArgb, boolean top, boolean bottom) {
+        if (w <= 0 || h <= 0) return;
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        int i = 0;
+        while (i < w) {
+            double d = Math.min(i + 0.5, w - i - 0.5); // slice centre's distance from the nearer side
+            boolean corner = d < r;
+            int sw = corner ? 1 : Math.min(2, w - i);
+            int inset = 0;
+            if (corner) {
+                double dx = r - d;
+                inset = r - (int) Math.round(Math.sqrt(Math.max(0.0, r * r - dx * dx)));
+            }
+            float t = w <= 1 ? 0f : i / (float) (w - 1);
+            int y0 = y + (top ? inset : 0);
+            int y1 = y + h - (bottom ? inset : 0);
+            if (y1 > y0) ctx.fill(x + i, y0, x + i + sw, y1, lerpArgb(fromArgb, toArgb, t));
+            i += sw;
+        }
+    }
+
+    /** Draws {@code text} one glyph at a time, colored along a left-to-right gradient. @return the drawn width */
+    public static int gradientText(DrawContext ctx, TextRenderer tr, Text text, int x, int y,
+                                   int fromRgb, int toRgb, float alpha) {
+        String s = text.getString();
+        int total = width(tr, text);
+        int cx = x;
+        for (int k = 0; k < s.length(); ) {
+            int cp = s.codePointAt(k);
+            Text glyph = Text.literal(new String(Character.toChars(cp))).setStyle(text.getStyle());
+            float t = total <= 0 ? 0f : (cx - x) / (float) total;
+            ctx.drawText(tr, f(glyph), cx, y, argb(lerpRgb(fromRgb, toRgb, t), alpha), false);
+            cx += width(tr, glyph);
+            k += Character.charCount(cp);
+        }
+        return cx - x;
+    }
+
     public static int argb(int rgb, float alpha) {
         int a = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
         return (a << 24) | (rgb & 0xFFFFFF);
@@ -110,6 +154,11 @@ public final class Ui {
         int g = Math.round(((a >> 8) & 0xFF) + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * t);
         int bl = Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
         return (r << 16) | (g << 8) | bl;
+    }
+
+    public static int lerpArgb(int a, int b, float t) {
+        int alpha = Math.round((a >>> 24) + ((b >>> 24) - (a >>> 24)) * t);
+        return (alpha << 24) | lerpRgb(a & 0xFFFFFF, b & 0xFFFFFF, t);
     }
 
     public static float easeOut(float t) {
