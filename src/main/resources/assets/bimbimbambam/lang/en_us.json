@@ -314,5 +314,12 @@
   "bimbimbambam.gui.pearlcatch.mode": "Mode",
   "bimbimbambam.gui.pearlcatch.mode.desc": "Instant: same tick, any movement",
   "bimbimbambam.gui.pearlcatch.mode.instant": "Instant",
-  "bimbimbambam.gui.pearlcatch.mode.far": "Far"
+  "bimbimbambam.gui.pearlcatch.mode.far": "Far",
+  "bimbimbambam.gui.pearlcatch.autotune": "Auto tune",
+  "bimbimbambam.gui.pearlcatch.autotune.desc": "Learns the aim on this server from misses",
+  "bimbimbambam.gui.pearlcatch.autotune.value": "aim %s°",
+  "bimbimbambam.msg.pearlcatch.tuned.above": "Pearl Catch: missed (charge passed %s above) - aim now %s° lower",
+  "bimbimbambam.msg.pearlcatch.tuned.below": "Pearl Catch: missed (charge passed %s below) - aim now %s° lower",
+  "bimbimbambam.msg.pearlcatch.nowind": "Pearl Catch: the wind charge never appeared (server blocked the second throw?)",
+  "bimbimbambam.msg.pearlcatch.nopearl": "Pearl Catch: the pearl never appeared (server blocked the throw?)"
 }

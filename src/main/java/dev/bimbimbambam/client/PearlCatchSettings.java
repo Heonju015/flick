@@ -1,5 +1,8 @@
 package dev.bimbimbambam.client;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Pearl Catch module settings: one key throws an ender pearl diagonally at {@link #angle} degrees up in
  * the facing direction and a wind charge into its path ({@link #mode}), so the pearl lands on it mid-air.
@@ -25,11 +28,24 @@ public final class PearlCatchSettings {
     public int angle = 45;
     /** FAR mode: preferred distance from you to the catch point, blocks; the nearest feasible catch is used. */
     public int distance = 12;
+    /** Learn the wind charge aim per server from misses ({@link PearlCatchTuner}). */
+    public boolean autoTune = true;
+    /** Learned wind charge drop (degrees below the pearl) per server address; "local" for singleplayer. */
+    public Map<String, Float> drops = new HashMap<>();
 
     void sanitize() {
         if (mode == null) mode = PearlCatchMode.INSTANT;
         angle = clampAngle(angle);
         distance = clampDistance(distance);
+        if (drops == null) drops = new HashMap<>();
+        drops.values().removeIf(v -> v == null || v.isNaN());
+        drops.replaceAll((k, v) -> PearlCatchTuner.clamp(v));
+    }
+
+    /** Wind charge drop to use on {@code server}: the learned one, or {@code fallback}. */
+    public float dropFor(String server, float fallback) {
+        Float d = drops == null ? null : drops.get(server);
+        return d == null ? fallback : d;
     }
 
     public static int clampAngle(int v) {

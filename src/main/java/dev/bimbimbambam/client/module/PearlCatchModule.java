@@ -1,11 +1,17 @@
 package dev.bimbimbambam.client.module;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
 import dev.bimbimbambam.client.KeyEdge;
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.PearlCatchMode;
 import dev.bimbimbambam.client.PearlCatchSettings;
 import dev.bimbimbambam.client.PearlCatchSolver;
+import dev.bimbimbambam.client.PearlCatchTuner;
 import dev.bimbimbambam.client.SettingsStore;
 import dev.bimbimbambam.client.SwapGate;
 import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
@@ -14,8 +20,14 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.projectile.WindChargeEntity;
+import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
@@ -58,6 +70,25 @@ public final class PearlCatchModule implements Module {
     private int ticksSincePearl = -1;
     private PearlCatchSolver.Plan plan;
     private int returnSlot = -1;
+
+    // Watching a same-tick catch to learn the aim for this server.
+    private static final int WATCH_TICKS = 60;
+    /** The wind charge box (0.3125 tall) sits on its position; compare the pearl with its centre. */
+    private static final double WIND_HALF_HEIGHT = 0.3125 / 2;
+    private int watchTicks = -1;
+    private final Set<Integer> knownIds = new HashSet<>();
+    private Entity pearlSeen, windSeen;
+    private Vec3d lastPlayerPos;
+    private double closest;
+    /** Sum / count of the charge's vertical offset across the pearl's path, pearl age 2-9 (where catches happen). */
+    private double offsetSum;
+    private int offsetSamples;
+    private boolean pearlGone;
+    /** Pearl to charge-centre distance on the last tick both were alive. */
+    private double lastGap = Double.MAX_VALUE;
+    private int goneTicks;
+    private String watchServer;
+    private float watchDrop;
 
     public PearlCatchModule(ModSettings root, SettingsStore store) {
         this.root = root;
@@ -114,6 +145,8 @@ public final class PearlCatchModule implements Module {
             return;
         }
 
+        if (watchTicks >= 0) watch(player);
+
         if (ticksSincePearl >= 0) {
             ticksSincePearl++;
             if (ticksSincePearl >= plan.delay()) throwWindCharge(player, im);
@@ -129,6 +162,7 @@ public final class PearlCatchModule implements Module {
         }
         ticksSincePearl = -1;
         plan = null;
+        watchTicks = -1;
     }
 
     // ---------------------------------------------------------------- sequence
@@ -160,9 +194,12 @@ public final class PearlCatchModule implements Module {
                 notice(player, "bimbimbambam.msg.pearlcatch.noroute");
                 return;
             }
+            String server = serverKey(client);
+            float drop = settings().autoTune ? settings().dropFor(server, mode.windDrop) : mode.windDrop;
+            beginWatch(client, player, server, drop);
             returnSlot = inv.getSelectedSlot();
             useAt(player, im, inv, pearl, yaw, pitch);
-            useAt(player, im, inv, wind, yaw, pitch + mode.windDrop);
+            useAt(player, im, inv, wind, yaw, pitch + drop);
             sendLook(player, player.getYaw(), player.getPitch());
             restoreSlot(inv, im);
             SwapGate.SHARED.record(SwapGate.Source.PEARLCATCH, Util.getMeasuringTimeMs());
@@ -230,6 +267,116 @@ public final class PearlCatchModule implements Module {
             ((ClientPlayerInteractionManagerAccessor) im).bimbimbambam$syncSelectedSlot();
         }
         returnSlot = -1;
+    }
+
+    // ---------------------------------------------------------------- self-calibration
+
+    private void beginWatch(MinecraftClient client, ClientPlayerEntity player, String server, float drop) {
+        knownIds.clear();
+        for (Entity e : client.world.getEntities()) {
+            if (e instanceof EnderPearlEntity || e instanceof WindChargeEntity) knownIds.add(e.getId());
+        }
+        pearlSeen = null;
+        windSeen = null;
+        lastPlayerPos = player.getEntityPos();
+        closest = Double.MAX_VALUE;
+        offsetSum = 0;
+        offsetSamples = 0;
+        lastGap = Double.MAX_VALUE;
+        pearlGone = false;
+        goneTicks = 0;
+        watchServer = server;
+        watchDrop = drop;
+        watchTicks = 0;
+    }
+
+    /**
+     * Follows the thrown pearl and wind charge as the client sees them (the server's spawn packets carry their
+     * real velocities, spread included). A catch shows up as you being teleported while the pearl is out; a
+     * miss as the pearl vanishing (or flying on) with no teleport. On a miss the aim is nudged by which side of
+     * the pearl's path the charge ran on while catches are possible ({@link PearlCatchTuner}), and stored for
+     * this server. The closest approach is not used: the two are always closest right at the throw.
+     */
+    private void watch(ClientPlayerEntity player) {
+        watchTicks++;
+        if (pearlSeen == null) pearlSeen = newProjectile(player, EnderPearlEntity.class);
+        if (windSeen == null) windSeen = newProjectile(player, WindChargeEntity.class);
+
+        if (pearlSeen != null && !pearlSeen.isRemoved() && windSeen != null && !windSeen.isRemoved()) {
+            Vec3d rel = windSeen.getEntityPos().add(0, WIND_HALF_HEIGHT, 0).subtract(pearlSeen.getEntityPos());
+            lastGap = rel.length();
+            Vec3d dir = pearlSeen.getVelocity().lengthSquared() > 1e-6 ? pearlSeen.getVelocity().normalize() : Vec3d.ZERO;
+            Vec3d across = rel.subtract(dir.multiply(rel.dotProduct(dir))); // offset from the pearl's line of flight
+            int age = pearlSeen.age;
+            if (age >= 2 && age <= 9) {
+                offsetSum += across.y;
+                offsetSamples++;
+                closest = Math.min(closest, across.length());
+            }
+        }
+
+        Vec3d pos = player.getEntityPos();
+        double jump = pos.distanceTo(lastPlayerPos);
+        double expected = player.getVelocity().length() + 1.5;
+        lastPlayerPos = pos;
+        if (pearlSeen != null && jump > expected) { // teleported while the pearl was out: caught
+            finishWatch(player, true);
+            return;
+        }
+        if (pearlSeen != null && pearlSeen.isRemoved()) {
+            pearlGone = true;
+            if (lastGap < 1.5) { // vanished right at the charge: it landed on it (teleport may be small)
+                finishWatch(player, true);
+                return;
+            }
+        }
+        if (pearlGone && ++goneTicks > 4) {
+            finishWatch(player, false);
+            return;
+        }
+        if (watchTicks > WATCH_TICKS) finishWatch(player, false);
+    }
+
+    private void finishWatch(ClientPlayerEntity player, boolean caught) {
+        watchTicks = -1;
+        if (caught) {
+            settings().drops.put(watchServer, watchDrop);
+            store.save(root);
+            return;
+        }
+        if (pearlSeen == null || windSeen == null) {
+            notice(player, windSeen == null ? "bimbimbambam.msg.pearlcatch.nowind" : "bimbimbambam.msg.pearlcatch.nopearl");
+            return;
+        }
+        if (!settings().autoTune || offsetSamples == 0) return;
+        double offset = offsetSum / offsetSamples;
+        float next = PearlCatchTuner.adjust(watchDrop, offset);
+        settings().drops.put(watchServer, next);
+        store.save(root);
+        player.sendMessage(Text.translatable(offset > 0 ? "bimbimbambam.msg.pearlcatch.tuned.above" : "bimbimbambam.msg.pearlcatch.tuned.below",
+                String.format("%.2f", Math.abs(offset)), String.format("%.0f", next)), true);
+    }
+
+    /** A pearl / wind charge that appeared since the throw, near you and (when known) owned by you. */
+    private Entity newProjectile(ClientPlayerEntity player, Class<? extends Entity> type) {
+        Entity best = null;
+        double bestD = 64;
+        for (Entity e : player.getEntityWorld() instanceof ClientWorld w ? w.getEntities() : List.<Entity>of()) {
+            if (!type.isInstance(e) || knownIds.contains(e.getId())) continue;
+            if (e instanceof ProjectileEntity pe && pe.getOwner() != null && pe.getOwner() != player) continue;
+            double d = e.squaredDistanceTo(player);
+            if (d < bestD) {
+                bestD = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    /** Key the learned aim is stored under: the server address, or "local" in singleplayer. */
+    public static String serverKey(MinecraftClient client) {
+        ServerInfo info = client.getCurrentServerEntry();
+        return info == null ? "local" : info.address.toLowerCase(Locale.ROOT);
     }
 
     // ---------------------------------------------------------------- helpers

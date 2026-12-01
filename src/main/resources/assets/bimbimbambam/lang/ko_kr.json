@@ -295,5 +295,12 @@
   "bimbimbambam.gui.pearlcatch.mode": "모드",
   "bimbimbambam.gui.pearlcatch.mode.desc": "즉시: 같은 틱, 이동 중에도",
   "bimbimbambam.gui.pearlcatch.mode.instant": "즉시",
-  "bimbimbambam.gui.pearlcatch.mode.far": "원거리"
+  "bimbimbambam.gui.pearlcatch.mode.far": "원거리",
+  "bimbimbambam.gui.pearlcatch.autotune": "자동 보정",
+  "bimbimbambam.gui.pearlcatch.autotune.desc": "빗나가면 이 서버에 맞게 조준 학습",
+  "bimbimbambam.gui.pearlcatch.autotune.value": "조준 %s°",
+  "bimbimbambam.msg.pearlcatch.tuned.above": "Pearl Catch: 빗나감 (돌풍구가 %s 위로 지나감) - 조준 %s° 아래로",
+  "bimbimbambam.msg.pearlcatch.tuned.below": "Pearl Catch: 빗나감 (돌풍구가 %s 아래로 지나감) - 조준 %s° 아래로",
+  "bimbimbambam.msg.pearlcatch.nowind": "Pearl Catch: 돌풍구가 안 나감 (서버가 두 번째 사용을 막음?)",
+  "bimbimbambam.msg.pearlcatch.nopearl": "Pearl Catch: 진주가 안 나감 (서버가 막음?)"
 }
