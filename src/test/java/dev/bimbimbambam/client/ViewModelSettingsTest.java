@@ -39,4 +39,16 @@ class ViewModelSettingsTest {
         assertEquals(100, s.right.scale);        // default scale preserved
         assertEquals(ViewModelSettings.MAX_SWING, s.swingTicks);
     }
+
+    @Test
+    void rotationClampsAndSnaps() {
+        assertEquals(180, ViewModelSettings.clampRotation(999));
+        assertEquals(-180, ViewModelSettings.clampRotation(-999));
+        assertEquals(45, ViewModelSettings.clampRotation(44));
+        ViewModelSettings s = new ViewModelSettings();
+        s.left.rotZ = 500;
+        s.sanitize();
+        assertEquals(180, s.left.rotZ);
+        assertEquals(0, s.right.rotZ);
+    }
 }

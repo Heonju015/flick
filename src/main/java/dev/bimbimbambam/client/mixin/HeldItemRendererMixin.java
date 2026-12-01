@@ -21,7 +21,8 @@ import net.minecraft.util.Hand;
  * <ul>
  *   <li>View Model: wraps {@code renderFirstPersonItem} in a matrix push / transform / pop so the
  *       per-hand offset and scale apply. The push at HEAD and pop at every RETURN keep the stack
- *       balanced across early exits; both guards read the same render-thread state.</li>
+ *       balanced across early exits; both guards read the same render-thread state. Rotation is
+ *       applied at the end of {@code applyEquipOffset}, where the origin is at the hand.</li>
  *   <li>Animations: cancels {@code applySwingOffset} and substitutes a custom swing motion.</li>
  * </ul>
  */
@@ -44,6 +45,12 @@ public abstract class HeldItemRendererMixin {
         if (ViewModelModule.positionActive()) {
             matrices.pop();
         }
+    }
+
+    /** View Model rotation: the equip offset has just moved the origin to the hand. */
+    @Inject(method = "applyEquipOffset", at = @At("TAIL"))
+    private void bimbimbambam$viewModelRotation(MatrixStack matrices, Arm arm, float equipProgress, CallbackInfo ci) {
+        if (ViewModelModule.positionActive()) ViewModelModule.applyRotation(matrices, arm == Arm.RIGHT);
     }
 
     @Inject(method = "applySwingOffset", at = @At("HEAD"), cancellable = true)

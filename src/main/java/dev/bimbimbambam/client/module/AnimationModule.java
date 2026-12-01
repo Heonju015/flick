@@ -11,7 +11,6 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.Text;
 import net.minecraft.util.Arm;
-import net.minecraft.util.math.RotationAxis;
 
 /**
  * Animations: replaces the vanilla first-person swing bob with a chosen motion. {@code HeldItemRendererMixin}
@@ -90,45 +89,12 @@ public final class AnimationModule implements Module {
     /**
      * Applies the selected swing motion to the top matrix entry, replacing vanilla's swing offset.
      *
-     * @param arm the arm being rendered, used to mirror the spin direction
+     * @param arm the arm being rendered, used to mirror the motion
      * @param swingProgress 0 at rest, rising toward 1 at the middle of the swing
      */
     public static void applySwing(MatrixStack matrices, Arm arm, float swingProgress) {
         AnimationModule m = instance;
         if (m == null) return;
-        float p = Math.max(0f, Math.min(1f, swingProgress));
-        float dir = arm == Arm.RIGHT ? 1f : -1f;
-        switch (m.settings().swing) {
-            case SPIN -> {
-                bob(matrices, p, 1f);
-                // Full roll about the view axis; mirrored so each hand spins the same way on screen.
-                matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(dir * p * 360f));
-            }
-            case STAB -> {
-                float thrust = (float) Math.sin(p * Math.PI); // 0 -> 1 -> 0
-                matrices.translate(0f, 0f, -0.55f * thrust);   // push forward and back
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-20f * thrust));
-            }
-            case SLASH -> bob(matrices, p, 1.8f); // exaggerated vanilla arc
-            case WRIST -> {
-                // Flick rotated about the hand (the current origin, where the grip is held) so the handle
-                // stays in place and only the blade tip moves. No translation, so nothing shifts off the hand.
-                // unverified (visual): the flick angles are tuned by eye in game.
-                float flick = (float) Math.sin(p * Math.PI); // 0 -> 1 -> 0
-                matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-25f * flick));
-                matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(dir * 8f * flick));
-            }
-            default -> {
-            }
-        }
-    }
-
-    /** Vanilla-style swing bob, scaled by {@code amp}. */
-    private static void bob(MatrixStack matrices, float p, float amp) {
-        float root = (float) Math.sqrt(p);
-        float x = amp * -0.4f * (float) Math.sin(root * Math.PI);
-        float y = amp * 0.2f * (float) Math.sin(root * Math.PI * 2);
-        float z = amp * -0.2f * (float) Math.sin(p * Math.PI);
-        matrices.translate(x, y, z);
+        m.settings().swing.apply(matrices, arm == Arm.RIGHT ? 1f : -1f, swingProgress);
     }
 }
