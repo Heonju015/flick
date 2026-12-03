@@ -4,11 +4,11 @@ import dev.bimbimbambam.client.ModSettings;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 
 /**
- * Menu sound effects and easing shared by the click GUI and the toggle toasts. Sounds are vanilla UI
- * sounds (master volume, no position), scaled by {@link ModSettings#uiVolume}; 0 mutes them.
+ * Menu sound effects and easing shared by the click GUI and the toggle toasts. Sounds are the mod's own
+ * synthesized chimes and bloops (master volume, no position), scaled by {@link ModSettings#uiVolume}; 0 mutes them.
  */
 public final class UiFx {
     private UiFx() {}
@@ -16,25 +16,35 @@ public final class UiFx {
     /** Set once at startup. */
     public static ModSettings settings;
 
-    /** Module on: a high little bell; off: the same bell a fourth lower. */
+    private static final SoundEvent TOGGLE_ON = sound("toggle_on");
+    private static final SoundEvent TOGGLE_OFF = sound("toggle_off");
+    private static final SoundEvent OPEN = sound("open");
+    private static final SoundEvent CLOSE = sound("close");
+    private static final SoundEvent PAGE = sound("page");
+
+    /** The mod's own sounds (assets/bimbimbambam/sounds/ui, listed in sounds.json); client-side only. */
+    private static SoundEvent sound(String name) {
+        return SoundEvent.of(Identifier.of("bimbimbambam", "ui." + name));
+    }
+
+    /** On: three rising kalimba notes with a sparkle; off: two soft falling notes. */
     public static void toggle(boolean on) {
-        play(SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), on ? 1.9f : 1.4f, 0.55f);
-        if (on) play(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.6f, 0.45f);
+        play(on ? TOGGLE_ON : TOGGLE_OFF, 1f, 0.8f);
     }
 
-    /** Settings window opens: a bubble pop. */
+    /** Settings window opens: a bubbly bloop and a tiny chime. */
     public static void open() {
-        play(SoundEvents.UI_HUD_BUBBLE_POP, 1.35f, 0.9f);
+        play(OPEN, 1f, 0.75f);
     }
 
-    /** Settings window closes: a lower, softer pop. */
+    /** Settings window closes: a bloop going down. */
     public static void close() {
-        play(SoundEvents.UI_HUD_BUBBLE_POP, 0.85f, 0.7f);
+        play(CLOSE, 1f, 0.7f);
     }
 
-    /** Moving between pages inside the settings window. */
+    /** Moving between pages inside the settings window: a tiny pop. */
     public static void page() {
-        play(SoundEvents.UI_HUD_BUBBLE_POP, 1.7f, 0.5f);
+        play(PAGE, 1f, 0.6f);
     }
 
     private static void play(SoundEvent sound, float pitch, float volume) {
@@ -43,7 +53,8 @@ public final class UiFx {
         if (scale <= 0f) return;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.getSoundManager() == null) return;
-        client.getSoundManager().play(PositionedSoundInstance.ui(sound, pitch, volume * scale));
+        float wobble = 1f + (float) (Math.random() - 0.5) * 0.04f; // a hair of variation so repeats feel alive
+        client.getSoundManager().play(PositionedSoundInstance.ui(sound, pitch * wobble, volume * scale));
     }
 
     /** Ease-out with a small overshoot past 1 before settling (the "pop"). */

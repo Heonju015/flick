@@ -2,10 +2,10 @@ package dev.bimbimbambam.client.module;
 
 /** Sidebar group a module is listed under; declaration order is display order. */
 public enum Category {
-    COMBAT(0xFF6B81),
-    MOVEMENT(0x5AC8FA),
-    RENDER(0x5EE3A1),
-    MISC(0x868A9E);
+    COMBAT(0xFFA6C9),   // sakura pink
+    MOVEMENT(0xC4A8FF), // lavender
+    RENDER(0x9CC9FF),   // baby blue
+    MISC(0xA8EBD6);     // mint
 
     /** Accent dot drawn beside the group header (RGB). */
     public final int color;
