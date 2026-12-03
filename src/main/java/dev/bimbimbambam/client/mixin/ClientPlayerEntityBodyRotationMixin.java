@@ -29,7 +29,7 @@ public abstract class ClientPlayerEntityBodyRotationMixin {
         bimbimbambam$camYaw = self.getYaw();
         bimbimbambam$camPitch = self.getPitch();
         // Same turn count as the camera, so the yaw the server sees never spins a full circle.
-        self.setYaw(bimbimbambam$camYaw + MathHelper.wrapDegrees(body.yaw() - bimbimbambam$camYaw));
+        if (!body.headOnly()) self.setYaw(bimbimbambam$camYaw + MathHelper.wrapDegrees(body.yaw() - bimbimbambam$camYaw));
         self.setPitch(body.pitch());
         bimbimbambam$swapped = true;
     }

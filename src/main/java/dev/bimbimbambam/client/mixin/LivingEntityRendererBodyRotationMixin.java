@@ -19,8 +19,10 @@ public abstract class LivingEntityRendererBodyRotationMixin {
     private void bimbimbambam$bodyRotation(LivingEntity entity, LivingEntityRenderState state, float tickDelta, CallbackInfo ci) {
         BodyRotation body = BodyRotation.SHARED;
         if (!body.active() || entity != MinecraftClient.getInstance().player) return;
-        state.bodyYaw = body.lerpYaw(tickDelta);
-        state.relativeHeadYaw = 0f; // head faces the same way as the body
+        if (!body.headOnly()) { // head-only: vanilla body/head yaw stay, just the pitch below
+            state.bodyYaw = body.lerpYaw(tickDelta);
+            state.relativeHeadYaw = 0f; // head faces the same way as the body
+        }
         state.pitch = body.lerpPitch(tickDelta);
     }
 }

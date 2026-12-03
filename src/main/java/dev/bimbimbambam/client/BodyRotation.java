@@ -18,10 +18,16 @@ public final class BodyRotation {
     public static final float RELEASE_DEG = 1.0f;
 
     private boolean active;
+    /** Only the head pitch is ours; yaw (body and head) follows the camera. */
+    private boolean headOnly;
     private float yaw, pitch, prevYaw, prevPitch;
 
     public boolean active() {
         return active;
+    }
+
+    public boolean headOnly() {
+        return active && headOnly;
     }
 
     public float yaw() {
@@ -53,6 +59,8 @@ public final class BodyRotation {
             yaw = prevYaw = camYaw;
             pitch = prevPitch = camPitch;
         }
+        if (hasGoal) headOnly = false;
+        if (headOnly) yaw = camYaw;
         prevYaw = yaw;
         prevPitch = pitch;
         float gy = hasGoal ? goalYaw : camYaw;
@@ -63,6 +71,7 @@ public final class BodyRotation {
         if (!hasGoal && Math.abs(Rotations.wrapDegrees(camYaw - yaw)) < RELEASE_DEG
                 && Math.abs(camPitch - pitch) < RELEASE_DEG) {
             active = false;
+            headOnly = false;
         }
     }
 
@@ -81,11 +90,19 @@ public final class BodyRotation {
         }
         this.yaw = camYaw + Rotations.wrapDegrees(yaw - camYaw);
         this.pitch = clampPitch(pitch);
+        headOnly = false;
+    }
+
+    /** Like {@link #snap} but only the head pitch: the body and head yaw keep following the camera. */
+    public void snapHead(float camYaw, float camPitch, float pitch) {
+        snap(camYaw, camPitch, camYaw, pitch);
+        headOnly = true;
     }
 
     /** Drop straight back to the camera (no world, player gone). */
     public void reset() {
         active = false;
+        headOnly = false;
     }
 
     private static float clampPitch(float p) {

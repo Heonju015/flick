@@ -26,6 +26,13 @@ final class SilentLook {
         BodyRotation.SHARED.snap(player.getYaw(), player.getPitch(), yaw, pitch);
     }
 
+    /** Head pitch only (body and yaw stay with the camera): rotation packet now, model keeps it. */
+    static void head(ClientPlayerEntity player, float pitch) {
+        player.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(player.getYaw(), pitch,
+                player.isOnGround(), player.horizontalCollision));
+        BodyRotation.SHARED.snapHead(player.getYaw(), player.getPitch(), pitch);
+    }
+
     /** Server rotation back to the camera now (before an attack that has to go where you look). */
     static void release(ClientPlayerEntity player) {
         BodyRotation body = BodyRotation.SHARED;

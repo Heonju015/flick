@@ -159,7 +159,7 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
         int returnSlot = inv.getSelectedSlot();
         float camPitch = player.getPitch();
         inv.setSelectedSlot(slot);
-        SilentLook.rotate(player, player.getYaw(), 90f);
+        SilentLook.head(player, 90f); // only the head looks down
         player.setPitch(90f); // interactItem sends the use with the player's current rotation
         client.interactionManager.interactItem(player, Hand.MAIN_HAND);
         player.setPitch(camPitch);
