@@ -625,5 +625,7 @@
   "bimbimbambam.gui.arraylist.gradient": "그라데이션 글자",
   "bimbimbambam.gui.arraylist.gradient.desc": "파스텔로 흐르는 글자색",
   "bimbimbambam.gui.arraylist.note": "위치는 HUD 편집에서",
-  "bimbimbambam.gui.arraylist.note.desc": "오른쪽에 두면 오른쪽 정렬"
+  "bimbimbambam.gui.arraylist.note.desc": "오른쪽에 두면 오른쪽 정렬",
+  "bimbimbambam.gui.arraylist.keys": "단축키",
+  "bimbimbambam.gui.arraylist.keys.desc": "이름 오른쪽에 지정한 키 보이기"
 }

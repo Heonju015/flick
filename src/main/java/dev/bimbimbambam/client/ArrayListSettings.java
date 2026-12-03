@@ -13,6 +13,8 @@ public final class ArrayListSettings extends ModuleSettings {
     public boolean dot = true;
     /** Pastel gradient lettering instead of white. */
     public boolean gradient = false;
+    /** Bound toggle key on the right of each pill. */
+    public boolean showKeys = true;
 
     @Override
     protected void sanitize() {

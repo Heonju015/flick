@@ -18,6 +18,7 @@ import dev.bimbimbambam.client.ui.UiFx;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 
 /**
@@ -53,6 +54,7 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
                 new Opt.Toggle(key("background"), key("background.desc"),
                         () -> settings().background, v -> settings().background = v),
                 new Opt.Toggle(key("dot"), key("dot.desc"), () -> settings().dot, v -> settings().dot = v),
+                new Opt.Toggle(key("keys"), key("keys.desc"), () -> settings().showKeys, v -> settings().showKeys = v),
                 new Opt.Toggle(key("gradient"), key("gradient.desc"),
                         () -> settings().gradient, v -> settings().gradient = v),
                 new Opt.Note(key("note"), key("note.desc")));
@@ -85,8 +87,20 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
         return list;
     }
 
-    private int pillWidth(TextRenderer tr, String name) {
-        return width(tr, name) + 2 * PAD_X + (settings().dot ? DOT + 4 : 0);
+    private int pillWidth(TextRenderer tr, String name, String keyName) {
+        int k = keyName == null ? 0 : width(tr, keyName) + 6 + 5;
+        return width(tr, name) + 2 * PAD_X + (settings().dot ? DOT + 4 : 0) + k;
+    }
+
+    /** The module's bound toggle key, or null when unbound / hidden. */
+    private String keyName(Module m) {
+        if (!settings().showKeys || m == null) return null;
+        KeySlot slot = m.toggleKey();
+        if (slot == null) return null;
+        int code = slot.get(root);
+        if (code == ModSettings.UNBOUND) return null;
+        String s = InputUtil.Type.KEYSYM.createFromCode(code).getLocalizedText().getString();
+        return s.length() > 6 ? s.substring(0, 6) : s;
     }
 
     @Override
@@ -94,8 +108,8 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
         TextRenderer tr = MinecraftClient.getInstance().textRenderer;
         int w = 40;
         List<Module> list = shownModules();
-        if (list.isEmpty() && preview) for (String s : SAMPLE) w = Math.max(w, pillWidth(tr, s));
-        for (Module m : list) w = Math.max(w, pillWidth(tr, m.name().getString()));
+        if (list.isEmpty() && preview) for (int i = 0; i < SAMPLE.length; i++) w = Math.max(w, pillWidth(tr, SAMPLE[i], sampleKey(i)));
+        for (Module m : list) w = Math.max(w, pillWidth(tr, m.name().getString(), keyName(m)));
         return w;
     }
 
@@ -141,8 +155,8 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
         List<Module> shown = shownModules();
         if (shown.isEmpty() && preview) {
             for (int i = 0; i < SAMPLE.length; i++) {
-                pill(ctx, tr, SAMPLE[i], Category.values()[i % Category.values().length].color, x, y + i * (ROW_H + ROW_GAP),
-                        boxW, rightAlign, 1f, i);
+                pill(ctx, tr, SAMPLE[i], sampleKey(i), Category.values()[i % Category.values().length].color,
+                        x, y + i * (ROW_H + ROW_GAP), boxW, rightAlign, 1f, i);
             }
             return;
         }
@@ -176,17 +190,21 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
             if (an.y < 0) an.y = targetY;
             an.y += (targetY - an.y) * Math.min(1f, dt / 70f);
             float vis = Math.max(0f, Math.min(1.1f, an.t));
-            pill(ctx, tr, m.name().getString(), m.category().color, x, Math.round(y + an.y), boxW, rightAlign, vis, i++);
+            pill(ctx, tr, m.name().getString(), keyName(m), m.category().color, x, Math.round(y + an.y), boxW, rightAlign, vis, i++);
             rowY += (ROW_H + ROW_GAP) * Math.max(0f, Math.min(1f, an.t));
         }
     }
 
-    private void pill(DrawContext ctx, TextRenderer tr, String name, int accent, int x, int y, int boxW,
+    private String sampleKey(int i) {
+        return settings().showKeys && i % 2 == 0 ? (i == 0 ? "R" : "B") : null;
+    }
+
+    private void pill(DrawContext ctx, TextRenderer tr, String name, String keyName, int accent, int x, int y, int boxW,
                       boolean rightAlign, float t, int index) {
         ArrayListSettings s = settings();
         float a = Math.max(0f, Math.min(1f, t));
         if (a <= 0.01f) return;
-        int w = pillWidth(tr, name);
+        int w = pillWidth(tr, name, keyName);
         float slide = (1f - t) * (w + 12);
         int px = rightAlign ? Math.round(x + boxW - w + slide) : Math.round(x - slide);
         if (s.background) {
@@ -205,6 +223,12 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
             gradientText(ctx, tr, label, tx, y + 3, from, to, a);
         } else {
             ctx.drawText(tr, f(label), tx, y + 3, argb(TEXT, a), false);
+        }
+        if (keyName != null) { // little key chip on the right
+            int kw = width(tr, keyName) + 6;
+            int kx = px + w - PAD_X + 2 - kw;
+            roundRect(ctx, kx, y + 2, kw, ROW_H - 4, 4, argb(accent, 0.22f * a));
+            ctx.drawText(tr, f(keyName), kx + 3, y + 3, argb(lerpRgb(accent, 0xFFFFFF, 0.55f), a), false);
         }
     }
 
