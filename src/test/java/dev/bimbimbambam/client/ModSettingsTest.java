@@ -8,7 +8,7 @@ import dev.bimbimbambam.client.ModSettings.RebindResult;
 
 class ModSettingsTest {
     // GLFW key codes (inlined constants; no native GLFW needed).
-    private static final int KEY_F = 70, KEY_G = 71, KEY_R = 82, KEY_ESC = 256, KEY_MENU = 344; // default menu key: Right Shift
+    private static final int KEY_F = 70, KEY_G = 71, KEY_R = 82, KEY_ESC = 256, KEY_MENU = 80; // default menu key: P
 
     @Test
     void defaults() {
