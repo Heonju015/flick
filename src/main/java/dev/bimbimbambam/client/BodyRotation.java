@@ -66,6 +66,23 @@ public final class BodyRotation {
         }
     }
 
+    /**
+     * Jump straight to {@code yaw}/{@code pitch} this tick (no smoothing). Whoever ticks next without a
+     * goal turns it back to the camera.
+     */
+    public void snap(float camYaw, float camPitch, float yaw, float pitch) {
+        if (!active) {
+            active = true;
+            prevYaw = camYaw;
+            prevPitch = camPitch;
+        } else {
+            prevYaw = this.yaw;
+            prevPitch = this.pitch;
+        }
+        this.yaw = camYaw + Rotations.wrapDegrees(yaw - camYaw);
+        this.pitch = clampPitch(pitch);
+    }
+
     /** Drop straight back to the camera (no world, player gone). */
     public void reset() {
         active = false;

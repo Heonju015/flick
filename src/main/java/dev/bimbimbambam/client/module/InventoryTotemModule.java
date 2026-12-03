@@ -16,8 +16,13 @@ import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.screen.slot.SlotActionType;
 
 /**
- * Inventory Totem. When the offhand totem is used up (or, optionally, the offhand is empty), runs:
- * wait → open the inventory → swap a totem from the inventory into the offhand → close it.
+ * Inventory Totem. When the offhand totem is used up (or, optionally, the offhand is empty), or the
+ * chosen hotbar slot is empty, runs: wait → open the inventory → swap a totem into the offhand and/or
+ * the hotbar slot → close it.
+ *
+ * <p>Hotbar refill uses the number-key swap ({@code clickSlot} with button = hotbar index), the same
+ * click as pressing 1-9 over a slot. It only fills the slot when it is empty, so nothing you put
+ * there yourself is moved; the totem comes from the main inventory first, never from that slot.
  *
  * <p>The swap is vanilla's offhand swap on the player screen handler ({@code clickSlot} with
  * button 40, {@link SlotActionType#SWAP}), the same click as pressing F over a slot. Opening the
@@ -53,7 +58,9 @@ public final class InventoryTotemModule extends SimpleModule<InventoryTotemSetti
                 new Opt.Slider(key("close"), key("close.desc"), 0, 500, 25, "%.0fms",
                         () -> settings().closeDelayMs, v -> settings().closeDelayMs = (int) v),
                 new Opt.Toggle(key("empty"), key("empty.desc"),
-                        () -> settings().refillEmpty, v -> settings().refillEmpty = v));
+                        () -> settings().refillEmpty, v -> settings().refillEmpty = v),
+                new Opt.Slider(key("hotbar"), key("hotbar.desc"), 0, 9, 1, "%.0f",
+                        () -> settings().hotbarSlot, v -> settings().hotbarSlot = (int) v));
     }
 
     @Override
@@ -78,11 +85,10 @@ public final class InventoryTotemModule extends SimpleModule<InventoryTotemSetti
 
         switch (step) {
             case IDLE -> {
-                boolean empty = s.refillEmpty && player.getOffHandStack().isEmpty();
-                if ((popped || empty) && totemSlot(player.getInventory()) >= 0) advance(Step.WAIT_OPEN, now);
+                if (needsWork(player, s, popped)) advance(Step.WAIT_OPEN, now);
             }
             case WAIT_OPEN -> {
-                if (hasTotem) {
+                if (!needsWork(player, s, false)) {
                     finish(client);
                 } else if (now - stepAt >= s.openDelayMs) {
                     if (client.currentScreen == null) {
@@ -99,10 +105,21 @@ public final class InventoryTotemModule extends SimpleModule<InventoryTotemSetti
                 if (!(client.currentScreen instanceof InventoryScreen)) {
                     step = Step.IDLE; // closed under us; the next tick re-detects the empty offhand
                 } else if (now - stepAt >= s.swapDelayMs) {
-                    int slot = totemSlot(player.getInventory());
-                    if (slot >= 0 && !player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) {
-                        client.interactionManager.clickSlot(player.playerScreenHandler.syncId, screenSlot(slot),
-                                OFFHAND_BUTTON, SlotActionType.SWAP, player);
+                    PlayerInventory inv = player.getInventory();
+                    int hotbar = s.hotbarSlot - 1;
+                    if (!player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) {
+                        int slot = totemSlot(inv, hotbar);
+                        if (slot >= 0) {
+                            client.interactionManager.clickSlot(player.playerScreenHandler.syncId, screenSlot(slot),
+                                    OFFHAND_BUTTON, SlotActionType.SWAP, player);
+                        }
+                    }
+                    if (hotbar >= 0 && inv.getStack(hotbar).isEmpty()) {
+                        int slot = totemSlot(inv, hotbar);
+                        if (slot >= 0) {
+                            client.interactionManager.clickSlot(player.playerScreenHandler.syncId, screenSlot(slot),
+                                    hotbar, SlotActionType.SWAP, player);
+                        }
                     }
                     advance(Step.WAIT_CLOSE, now);
                 }
@@ -126,13 +143,26 @@ public final class InventoryTotemModule extends SimpleModule<InventoryTotemSetti
         step = Step.IDLE;
     }
 
-    /** Inventory index (0-35) of a totem, hotbar last so a hotbar totem stays usable; -1 if none. */
-    static int totemSlot(PlayerInventory inv) {
+    /** Offhand popped / empty with refill on, or the chosen hotbar slot empty, and a totem to use. */
+    private static boolean needsWork(ClientPlayerEntity player, InventoryTotemSettings s, boolean popped) {
+        PlayerInventory inv = player.getInventory();
+        int hotbar = s.hotbarSlot - 1;
+        boolean offhand = !player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)
+                && (popped || (s.refillEmpty && player.getOffHandStack().isEmpty()));
+        boolean bar = hotbar >= 0 && inv.getStack(hotbar).isEmpty();
+        return (offhand || bar) && totemSlot(inv, hotbar) >= 0;
+    }
+
+    /**
+     * Inventory index (0-35) of a totem, hotbar last so a hotbar totem stays usable, never
+     * {@code skip} (the kept hotbar slot, -1 for none); -1 if none.
+     */
+    static int totemSlot(PlayerInventory inv, int skip) {
         for (int i = PlayerInventory.HOTBAR_SIZE; i < PlayerInventory.MAIN_SIZE; i++) {
             if (inv.getStack(i).isOf(Items.TOTEM_OF_UNDYING)) return i;
         }
         for (int i = 0; i < PlayerInventory.HOTBAR_SIZE; i++) {
-            if (inv.getStack(i).isOf(Items.TOTEM_OF_UNDYING)) return i;
+            if (i != skip && inv.getStack(i).isOf(Items.TOTEM_OF_UNDYING)) return i;
         }
         return -1;
     }

@@ -19,7 +19,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.text.Text;
@@ -38,9 +37,9 @@ import net.minecraft.util.math.Vec3d;
  *   <li>Pearl on hit (both modes): when a player damages you, throw a hotbar pearl straight down.</li>
  * </ul>
  *
- * <p>Silent look: before each placement and each crystal hit, a rotation-only movement packet turns
- * you toward the exact point server-side; the camera never moves. When a tick passes without one,
- * your camera rotation is sent back, so the server only sees you looking away while it is working.
+ * <p>Body/head look ({@link SilentLook}): before each placement and each crystal hit, the body and head
+ * turn to the exact point (server rotation and your third-person model); the camera never moves, and
+ * the body turns back to the camera afterwards. A combo starts only when your crosshair is on a player.
  *
  * <p>Reach is vanilla's: placements within {@code getBlockInteractionRange()} (4.5), hits within
  * {@code getEntityInteractionRange()} (3.0), eye to target. Crystals 2-3 blocks away hurt you too;
@@ -53,9 +52,6 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
     private int breakTimer;
     private final Combo combo = new Combo();
 
-    /** The server currently has a silent rotation from us, not the camera's. */
-    private boolean lookedAway;
-    private boolean lookedThisTick;
     private boolean pearlPending;
     private long lastPearlMs;
 
@@ -107,18 +103,15 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
     protected void onDisable(MinecraftClient client) {
         combo.reset(client, true);
         pearlPending = false;
-        lookBack(client.player);
     }
 
     @Override
     public void cancel(MinecraftClient client) {
         combo.reset(client, true);
-        lookBack(client.player);
     }
 
     @Override
     public void onTick(MinecraftClient client, boolean inGame) {
-        lookedThisTick = false;
         ClientPlayerEntity player = client.player;
         boolean ready = inGame && settings().enabled && player != null && client.world != null
                 && client.interactionManager != null && !player.isSpectator();
@@ -128,37 +121,17 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
             else autoTick(client, player);
         }
         pearlPending = false;
-        if (!lookedThisTick) lookBack(player);
-    }
-
-    // ---------------------------------------------------------------- silent look
-
-    /** Rotation-only packet toward {@code point}; the camera is untouched. */
-    private void lookAt(ClientPlayerEntity player, Vec3d point) {
-        float[] a = AuraModule.angles(player.getEyePos(), point);
-        player.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(a[0], a[1], player.isOnGround(),
-                player.horizontalCollision));
-        lookedAway = true;
-        lookedThisTick = true;
-    }
-
-    /** Hands the server back the camera rotation after a silent look. */
-    private void lookBack(ClientPlayerEntity player) {
-        if (!lookedAway || player == null) return;
-        player.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(player.getYaw(), player.getPitch(),
-                player.isOnGround(), player.horizontalCollision));
-        lookedAway = false;
     }
 
     private void placeOn(MinecraftClient client, ClientPlayerEntity player, Hand hand, BlockPos block) {
         Vec3d top = new Vec3d(block.getX() + 0.5, block.getY() + 1.0, block.getZ() + 0.5);
-        lookAt(player, top);
+        SilentLook.at(player, top);
         client.interactionManager.interactBlock(player, hand, new BlockHitResult(top, Direction.UP, block, false));
         player.swingHand(hand);
     }
 
     private void hitCrystal(MinecraftClient client, ClientPlayerEntity player, EndCrystalEntity crystal) {
-        lookAt(player, crystal.getBoundingBox().getCenter());
+        SilentLook.at(player, crystal.getBoundingBox().getCenter());
         client.interactionManager.attackEntity(player, crystal);
         player.swingHand(Hand.MAIN_HAND);
     }
@@ -186,10 +159,7 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
         int returnSlot = inv.getSelectedSlot();
         float camPitch = player.getPitch();
         inv.setSelectedSlot(slot);
-        player.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(player.getYaw(), 90f,
-                player.isOnGround(), player.horizontalCollision));
-        lookedAway = true;
-        lookedThisTick = true;
+        SilentLook.rotate(player, player.getYaw(), 90f);
         player.setPitch(90f); // interactItem sends the use with the player's current rotation
         client.interactionManager.interactItem(player, Hand.MAIN_HAND);
         player.setPitch(camPitch);
@@ -315,7 +285,7 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
 
     /**
      * One step per tick (plus {@code stepDelay}), each waiting for the server's result before the
-     * next: knockback hit on the nearest player in reach → obsidian 2-3 ahead and 1 to the side
+     * next: knockback hit on the player under your crosshair → obsidian 2-3 ahead and 1 to the side
      * (feet level, on solid ground, facing direction snapped to the grid) → place a crystal on it and
      * break it, {@code crystals} times → start over. A step that can't complete within
      * {@link #WAIT_TIMEOUT} ticks shows the reason and pauses {@link #PAUSE_TICKS} before retrying.
@@ -358,7 +328,7 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
             timer++;
             switch (step) {
                 case HIT -> {
-                    PlayerEntity t = targetInReach(world, player);
+                    PlayerEntity t = crosshairPlayer(client, player);
                     if (t == null) {
                         restoreSlot(client); // idle: give the held item back until someone is in reach
                         return;
@@ -368,6 +338,7 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
                     if (slot >= 0 && slot != inv.getSelectedSlot()) inv.setSelectedSlot(slot); // resets the charge
                     if (player.getAttackCooldownProgress(0.5f) < CHARGED) return;
                     target = t;
+                    SilentLook.release(player); // the hit goes where the camera looks (push direction)
                     client.interactionManager.attackEntity(player, t); // syncs the slot first; your own yaw sets the push
                     player.swingHand(Hand.MAIN_HAND);
                     next(Step.OBSIDIAN);
@@ -530,20 +501,11 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
                     && world.getOtherEntities(null, new Box(pos)).isEmpty();
         }
 
-        private PlayerEntity targetInReach(ClientWorld world, ClientPlayerEntity player) {
-            Vec3d eye = player.getEyePos();
-            double reach = player.getEntityInteractionRange();
-            PlayerEntity best = null;
-            double bestSq = reach * reach;
-            for (PlayerEntity p : world.getPlayers()) {
-                if (p == player || !p.isAlive() || p.isSpectator() || p.isCreative() || player.isTeammate(p)) continue;
-                double d = p.getBoundingBox().squaredMagnitude(eye);
-                if (d <= bestSq) {
-                    bestSq = d;
-                    best = p;
-                }
-            }
-            return best;
+        /** The player under your crosshair (vanilla's targeted entity: camera rotation, entity reach), if valid. */
+        private PlayerEntity crosshairPlayer(MinecraftClient client, ClientPlayerEntity player) {
+            if (!(client.targetedEntity instanceof PlayerEntity p)) return null;
+            if (p == player || !p.isAlive() || p.isSpectator() || p.isCreative() || player.isTeammate(p)) return null;
+            return p;
         }
     }
 

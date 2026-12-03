@@ -35,6 +35,8 @@ public final class ModSettings {
     public HitSelectSettings hitselect = new HitSelectSettings();
     public NoSlowSettings noslow = new NoSlowSettings();
     public CrystalAuraSettings crystalaura = new CrystalAuraSettings();
+    public AnchorMacroSettings anchormacro = new AnchorMacroSettings();
+    public SafeAnchorSettings safeanchor = new SafeAnchorSettings();
     public KeyStrokesSettings keystrokes = new KeyStrokesSettings();
     public JumpCirclesSettings jumpcircles = new JumpCirclesSettings();
 
@@ -84,6 +86,10 @@ public final class ModSettings {
         noslow.sanitize();
         if (crystalaura == null) crystalaura = new CrystalAuraSettings();
         crystalaura.sanitize();
+        if (anchormacro == null) anchormacro = new AnchorMacroSettings();
+        anchormacro.sanitize();
+        if (safeanchor == null) safeanchor = new SafeAnchorSettings();
+        safeanchor.sanitize();
         if (keystrokes == null) keystrokes = new KeyStrokesSettings();
         keystrokes.sanitize();
         if (jumpcircles == null) jumpcircles = new JumpCirclesSettings();

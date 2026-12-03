@@ -22,7 +22,9 @@ import dev.bimbimbambam.client.module.PearlCatchModule;
 import dev.bimbimbambam.client.module.PlayerFreezeModule;
 import dev.bimbimbambam.client.module.PrinterModule;
 import dev.bimbimbambam.client.module.SpearModule;
+import dev.bimbimbambam.client.module.AnchorMacroModule;
 import dev.bimbimbambam.client.module.AnimationModule;
+import dev.bimbimbambam.client.module.SafeAnchorModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import dev.bimbimbambam.client.ui.ProxyScreen;
@@ -68,10 +70,12 @@ public final class BimbimbambamClient implements ClientModInitializer {
         AuraModule aura = new AuraModule(settings, store);
         KeyStrokesModule keyStrokes = new KeyStrokesModule(settings, store);
         JumpCirclesModule jumpCircles = new JumpCirclesModule(settings, store);
+        SafeAnchorModule safeAnchor = new SafeAnchorModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), aura, new HitSelectModule(settings, store),
-                new CrystalAuraModule(settings, store), new InventoryTotemModule(settings, store),
+                new CrystalAuraModule(settings, store), new AnchorMacroModule(settings, store, safeAnchor), safeAnchor,
+                new InventoryTotemModule(settings, store),
                 new KeepDistanceModule(settings, store),
                 new NoSlowModule(settings, store), new PearlCatchModule(settings, store), esp,
                 new ViewModelModule(settings, store), new AnimationModule(settings, store), new PlayerFreezeModule(settings, store),
