@@ -89,5 +89,61 @@
         "name": "bimbimbambam:hit/chu"
       }
     ]
+  },
+  "hit.mochi": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/mochi"
+      }
+    ]
+  },
+  "hit.boing": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/boing"
+      }
+    ]
+  },
+  "hit.bbok": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/bbok"
+      }
+    ]
+  },
+  "hit.pong": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/pong"
+      }
+    ]
+  },
+  "hit.dung": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/dung"
+      }
+    ]
+  },
+  "hit.puff": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/puff"
+      }
+    ]
+  },
+  "hit.jelly": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/jelly"
+      }
+    ]
+  },
+  "hit.gulp": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/gulp"
+      }
+    ]
   }
 }

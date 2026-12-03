@@ -25,23 +25,25 @@ import net.minecraft.util.math.Vec3d;
 /**
  * Hit Sound. Plays one of the mod's own bright little sounds (assets/bimbimbambam/sounds/hit) when
  * you hit a player: when the server confirms the damage (default) or the moment you click. With
- * "combo", hits within 1.5 s of each other climb a major scale. With "mute vanilla", the attack
- * sounds the server sends back for your own hit (strong / weak / crit / knockback / sweep / no damage,
- * near you or the target, within 0.7 s) are dropped. Client-side only; others hear nothing different.
+ * "combo", hits within 1.5 s of each other climb a major scale. Vanilla's
+ * sounds for your own hit (attack sounds and the target's hurt sound, near you or the target, within
+ * 1 s) are always dropped while it is on, so only the chosen sound plays. Client-side only; others hear nothing different.
  */
 public final class HitSoundModule extends SimpleModule<HitSoundSettings> {
     private static final int[] SCALE = {0, 2, 4, 5, 7, 9, 11, 12};
-    private static final long COMBO_MS = 1500, PENDING_MS = 1000, MUTE_MS = 700;
+    private static final long COMBO_MS = 1500, PENDING_MS = 1000, MUTE_MS = 1000;
     private static final Set<Identifier> VANILLA_ATTACK = Set.of(
             SoundEvents.ENTITY_PLAYER_ATTACK_STRONG.id(), SoundEvents.ENTITY_PLAYER_ATTACK_WEAK.id(),
             SoundEvents.ENTITY_PLAYER_ATTACK_CRIT.id(), SoundEvents.ENTITY_PLAYER_ATTACK_KNOCKBACK.id(),
-            SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP.id(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE.id());
+            SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP.id(), SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE.id(),
+            SoundEvents.ENTITY_PLAYER_HURT.id());
 
     private static HitSoundModule instance;
 
     private int pendingId = -1;
     private long attackAt, lastPlayAt;
     private Vec3d attackPos;
+    private Entity attackTarget;
     private int combo;
 
     public HitSoundModule(ModSettings root, SettingsStore store) {
@@ -62,7 +64,6 @@ public final class HitSoundModule extends SimpleModule<HitSoundSettings> {
                 new Opt.Choice<>(key("timing"), key("timing.desc"), HitSoundSettings.Timing.values(),
                         () -> settings().timing, v -> settings().timing = v),
                 new Opt.Toggle(key("combo"), key("combo.desc"), () -> settings().combo, v -> settings().combo = v),
-                new Opt.Toggle(key("mute"), key("mute.desc"), () -> settings().muteVanilla, v -> settings().muteVanilla = v),
                 new Opt.Toggle(key("players"), key("players.desc"), () -> settings().playersOnly, v -> settings().playersOnly = v));
     }
 
@@ -77,6 +78,7 @@ public final class HitSoundModule extends SimpleModule<HitSoundSettings> {
         if (m.settings().playersOnly && !(target instanceof PlayerEntity)) return;
         m.attackAt = System.currentTimeMillis();
         m.attackPos = target.getEntityPos();
+        m.attackTarget = target;
         m.pendingId = target.getId();
         if (m.settings().timing == HitSoundSettings.Timing.INSTANT) {
             m.pendingId = -1;
@@ -96,14 +98,23 @@ public final class HitSoundModule extends SimpleModule<HitSoundSettings> {
         m.playHit();
     }
 
-    /** From SoundManager.play HEAD: true = drop this sound. */
+    /**
+     * From SoundManager.play HEAD: true = drop this sound. While on, vanilla's sounds for your own hit
+     * (attack swoosh / crit / knockback / sweep, and the target's hurt sound) are dropped for 1 s after
+     * the hit when they come from near you or the target, so only the chosen sound plays.
+     */
     public static boolean shouldMute(SoundInstance sound) {
         HitSoundModule m = instance;
-        if (m == null || !m.settings().enabled || !m.settings().muteVanilla || m.attackPos == null) return false;
-        if (System.currentTimeMillis() - m.attackAt > MUTE_MS || !VANILLA_ATTACK.contains(sound.getId())) return false;
+        if (m == null || !m.settings().enabled || m.attackPos == null) return false;
+        if (System.currentTimeMillis() - m.attackAt > MUTE_MS) return false;
+        Identifier id = sound.getId();
+        boolean hurt = id.getPath().endsWith(".hurt") || id.getPath().contains(".hurt_");
+        if (!VANILLA_ATTACK.contains(id) && !hurt) return false;
         MinecraftClient client = MinecraftClient.getInstance();
         Vec3d at = new Vec3d(sound.getX(), sound.getY(), sound.getZ());
-        return at.squaredDistanceTo(m.attackPos) < 16
+        Vec3d targetNow = m.attackTarget != null && !m.attackTarget.isRemoved() ? m.attackTarget.getEntityPos() : m.attackPos;
+        if (hurt) return at.squaredDistanceTo(targetNow) < 9 || at.squaredDistanceTo(m.attackPos) < 9;
+        return at.squaredDistanceTo(targetNow) < 16 || at.squaredDistanceTo(m.attackPos) < 16
                 || (client.player != null && at.squaredDistanceTo(client.player.getEntityPos()) < 16);
     }
 

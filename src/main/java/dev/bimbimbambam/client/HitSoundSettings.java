@@ -2,7 +2,7 @@ package dev.bimbimbambam.client;
 
 /** Hit Sound: a cute sound of your choice when you hit a player. */
 public final class HitSoundSettings extends ModuleSettings {
-    public enum Sound { SPARKLE, POP, DING, XYLO, STAR, BUBBLE, COIN, CHU, RANDOM }
+    public enum Sound { SPARKLE, POP, DING, XYLO, STAR, BUBBLE, COIN, CHU, MOCHI, BOING, BBOK, PONG, DUNG, PUFF, JELLY, GULP, RANDOM }
     /** CONFIRMED: when the server reports the damage. INSTANT: the moment you click. */
     public enum Timing { CONFIRMED, INSTANT }
 
@@ -11,8 +11,6 @@ public final class HitSoundSettings extends ModuleSettings {
     public int volume = 80;
     /** Consecutive hits climb a major scale. */
     public boolean combo = true;
-    /** Silence vanilla's attack sounds for your own hits. */
-    public boolean muteVanilla = true;
     public boolean playersOnly = true;
 
     @Override

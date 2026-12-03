@@ -33,11 +33,17 @@ import net.minecraft.util.math.Vec3d;
  *   <li>ORBIT: three little stars circling the body, each with a fading tail.</li>
  *   <li>HEARTS: heart outlines that pop out around the target and float up.</li>
  *   <li>SPIRAL: a slowly turning double helix.</li>
+ *   <li>GHOST: three comets on tilted orbits with tapering tails.</li>
+ *   <li>ATOM: three tilted ellipses with an electron star on each.</li>
+ *   <li>CRYSTALS: six spinning octahedra circling the waist.</li>
+ *   <li>CORNERS: target brackets facing you, turning and breathing.</li>
+ *   <li>PULSE: ripples spreading from the feet.</li>
+ *   <li>SAKURA: blossom petals drifting down and swaying.</li>
  * </ul>
- * Client-side only; nobody else sees it.
+ * Line width is {@link TargetAuraSettings#thickness} pixels, with an optional soft glow pass under
+ * each line. Client-side only; nobody else sees it.
  */
 public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
-    private static final float LINE_WIDTH = 2.5f;
     private static final int SEG = 48;
 
     private record Heart(double angle, double height, long born, float hue) {}
@@ -51,7 +57,10 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
     private VertexConsumer lines;
     private MatrixStack.Entry entry;
     private final Vector3f normal = new Vector3f();
-    private float fade;
+    private float fade, width = 5f, taper = 1f;
+    private boolean glow;
+    private final List<Heart> petals = new ArrayList<>();
+    private long nextPetal;
 
     public TargetAuraModule(ModSettings root, SettingsStore store) {
         super(root, store, "targetaura", Category.RENDER, s -> s.targetaura, KeySlot.TARGETAURA_TOGGLE);
@@ -68,6 +77,9 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
                         () -> settings().speed, v -> settings().speed = v),
                 new Opt.Slider(key("size"), key("size.desc"), 0.5, 2.0, 0.1, "%.1fx",
                         () -> settings().size, v -> settings().size = v),
+                new Opt.Slider(key("thickness"), key("thickness.desc"), 1, 12, 0.5, "%.1f",
+                        () -> settings().thickness, v -> settings().thickness = v),
+                new Opt.Toggle(key("glow"), key("glow.desc"), () -> settings().glow, v -> settings().glow = v),
                 new Opt.Slider(key("timeout"), key("timeout.desc"), 2, 30, 1, "%.0f초",
                         () -> settings().timeoutSec, v -> settings().timeoutSec = (int) v));
     }
@@ -92,6 +104,7 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
         if (live != null && live != shown) {
             shown = live;
             hearts.clear();
+            petals.clear();
         }
         alpha += ((live != null ? 1f : 0f) - alpha) * Math.min(1f, dt / 140f);
         LivingEntity e = shown;
@@ -112,12 +125,20 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
         lines = context.consumers().getBuffer(RenderLayers.lines());
         entry = context.matrices().peek();
         fade = alpha;
+        width = (float) s.thickness;
+        glow = s.glow;
         switch (s.style) {
             case RING -> ring(cx, cy, cz, r, h, time);
             case HALO -> halo(cx, cy, cz, r, h, time);
             case ORBIT -> orbit(cx, cy, cz, r, h, time, camera);
             case HEARTS -> hearts(cx, cy, cz, r, h, now, camera);
             case SPIRAL -> spiral(cx, cy, cz, r, h, time);
+            case GHOST -> ghost(cx, cy, cz, r, h, time, camera);
+            case ATOM -> atom(cx, cy, cz, r, h, time, camera);
+            case CRYSTALS -> crystals(cx, cy, cz, r, h, time);
+            case CORNERS -> corners(cx, cy, cz, r, h, time, camera);
+            case PULSE -> pulse(cx, cy, cz, r, now);
+            case SAKURA -> sakura(cx, cy, cz, r, h, now, camera);
         }
         lines = null;
         entry = null;
@@ -212,7 +233,158 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
         }
     }
 
+    /** Three comets on tilted orbits with long tails that thin out (soul / ghost style). */
+    private void ghost(float cx, float cy, float cz, float r, float h, float time, Camera camera) {
+        float my = cy + h * 0.55f;
+        for (int k = 0; k < 3; k++) {
+            float tilt = 0.55f + k * 0.35f, yaw = k * MathHelper.TAU / 3f;
+            int c = color(k / 3f + time * 0.07f);
+            float[] prev = null;
+            for (int j = 0; j <= 22; j++) {
+                float a = time * 2.6f + k * 2.1f - j * 0.075f;
+                float[] p = tilted(MathHelper.cos(a) * r * 1.15f, 0, MathHelper.sin(a) * r * 1.15f, tilt, yaw + time * 0.3f);
+                p[0] += cx;
+                p[1] += my;
+                p[2] += cz;
+                if (j == 0) star(p[0], p[1], p[2], 0.07f, c, 1f, camera, time * 4f);
+                else {
+                    taper = 1f - j / 23f;
+                    line(prev[0], prev[1], prev[2], p[0], p[1], p[2], c, 0.9f * taper);
+                    taper = 1f;
+                }
+                prev = p;
+            }
+        }
+    }
+
+    /** Three tilted ellipses around the body with an electron on each. */
+    private void atom(float cx, float cy, float cz, float r, float h, float time, Camera camera) {
+        float my = cy + h * 0.55f;
+        float rr = Math.max(r * 1.15f, h * 0.55f);
+        for (int k = 0; k < 3; k++) {
+            float yaw = k * MathHelper.PI / 3f + time * 0.4f, tilt = 1.15f;
+            int c = color(k / 3f + time * 0.05f);
+            float[] prev = null;
+            for (int i = 0; i <= SEG; i++) {
+                float a = MathHelper.TAU * i / SEG;
+                float[] p = tilted(MathHelper.cos(a) * rr, 0, MathHelper.sin(a) * rr * 0.45f, tilt, yaw);
+                if (prev != null) line(cx + prev[0], my + prev[1], cz + prev[2], cx + p[0], my + p[1], cz + p[2], c, 0.75f);
+                prev = p;
+            }
+            float ea = time * 3f + k * 2.1f;
+            float[] e = tilted(MathHelper.cos(ea) * rr, 0, MathHelper.sin(ea) * rr * 0.45f, tilt, yaw);
+            star(cx + e[0], my + e[1], cz + e[2], 0.08f, color(k / 3f + 0.5f), 1f, camera, time * 5f);
+        }
+    }
+
+    /** Six spinning octahedron crystals circling the waist. */
+    private void crystals(float cx, float cy, float cz, float r, float h, float time) {
+        for (int k = 0; k < 6; k++) {
+            float a = time * 1.2f + k * MathHelper.TAU / 6f;
+            float x = cx + MathHelper.cos(a) * r * 1.1f, z = cz + MathHelper.sin(a) * r * 1.1f;
+            float y = cy + h * 0.5f + MathHelper.sin(time * 2f + k) * 0.12f;
+            float s = 0.11f, spin = time * 2.5f + k;
+            float ox = MathHelper.cos(spin) * s, oz = MathHelper.sin(spin) * s;
+            float[][] eq = {{x + ox, y, z + oz}, {x - oz, y, z + ox}, {x - ox, y, z - oz}, {x + oz, y, z - ox}};
+            int c = color(k / 6f + time * 0.05f);
+            for (int i = 0; i < 4; i++) {
+                float[] p = eq[i], q = eq[(i + 1) % 4];
+                line(p[0], p[1], p[2], q[0], q[1], q[2], c, 0.9f);
+                line(p[0], p[1], p[2], x, y + s * 1.6f, z, c, 0.9f);
+                line(p[0], p[1], p[2], x, y - s * 1.6f, z, c, 0.9f);
+            }
+        }
+    }
+
+    /** Rounded target brackets facing you, slowly turning and breathing. */
+    private void corners(float cx, float cy, float cz, float r, float h, float time, Camera camera) {
+        Vector3f right = new Vector3f(camera.getDiagonalPlane()).negate(), up = new Vector3f(camera.getVerticalPlane());
+        float my = cy + h * 0.5f;
+        float half = Math.max(r, h * 0.5f) * (1.05f + 0.06f * MathHelper.sin(time * 3f));
+        float rot = MathHelper.sin(time * 0.8f) * 0.35f;
+        float arm = half * 0.45f;
+        for (int k = 0; k < 4; k++) {
+            float ang = rot + k * MathHelper.HALF_PI + MathHelper.PI / 4f;
+            // corner point on the diagonal, arms along the two edges
+            float u0 = MathHelper.cos(ang) * half * 1.414f, v0 = MathHelper.sin(ang) * half * 1.414f;
+            float ea = rot + k * MathHelper.HALF_PI + MathHelper.PI, eb = ea + MathHelper.HALF_PI;
+            int c = color(k / 4f + time * 0.06f);
+            float[] p = bill(cx, my, cz, right, up, u0, v0);
+            float[] a = bill(cx, my, cz, right, up, u0 + MathHelper.cos(ea) * arm, v0 + MathHelper.sin(ea) * arm);
+            float[] b = bill(cx, my, cz, right, up, u0 + MathHelper.cos(eb) * arm, v0 + MathHelper.sin(eb) * arm);
+            line(p[0], p[1], p[2], a[0], a[1], a[2], c, 1f);
+            line(p[0], p[1], p[2], b[0], b[1], b[2], c, 1f);
+        }
+        star(cx, my, cz, 0.06f + 0.02f * MathHelper.sin(time * 4f), color(time * 0.1f), 0.8f, camera, time * 2f);
+    }
+
+    /** Ripples spreading out from the feet. */
+    private void pulse(float cx, float cy, float cz, float r, long now) {
+        double spd = settings().speed;
+        long period = (long) (700 / spd);
+        for (int k = 0; k < 3; k++) {
+            float t = ((now + k * period / 3) % period) / (float) period;
+            float rad = r * (0.3f + 1.4f * t);
+            circle(cx, cy + 0.03f, cz, rad, (1f - t) * (1f - t), k / 3f + t * 0.2f);
+        }
+    }
+
+    /** Cherry-blossom petals drifting down around the target, swaying as they fall. */
+    private void sakura(float cx, float cy, float cz, float r, float h, long now, Camera camera) {
+        double spd = settings().speed;
+        if (now >= nextPetal) {
+            ThreadLocalRandom rnd = ThreadLocalRandom.current();
+            petals.add(new Heart(rnd.nextDouble() * Math.PI * 2, h + 0.3 + rnd.nextDouble() * 0.4, now, rnd.nextFloat()));
+            nextPetal = now + (long) (160 / spd);
+        }
+        long life = (long) (2200 / Math.max(0.5, spd));
+        Vector3f right = new Vector3f(camera.getDiagonalPlane()).negate(), up = new Vector3f(camera.getVerticalPlane());
+        for (Iterator<Heart> it = petals.iterator(); it.hasNext(); ) {
+            Heart pt = it.next();
+            float t = (now - pt.born()) / (float) life;
+            if (t >= 1f) {
+                it.remove();
+                continue;
+            }
+            float a = t < 0.1f ? t / 0.1f : 1f - Math.max(0f, (t - 0.6f) / 0.4f);
+            float sway = MathHelper.sin(t * 9f + pt.hue() * 6f) * 0.18f;
+            float rad = r * (1.1f + 0.3f * pt.hue());
+            float ang = (float) pt.angle() + t * 1.2f;
+            float x = cx + MathHelper.cos(ang) * rad + sway, z = cz + MathHelper.sin(ang) * rad;
+            float y = cy + (float) pt.height() * (1f - t);
+            petal(x, y, z, 0.11f, t * 6f + pt.hue() * 3f, pt.hue() < 0.5f ? 0xFFB7D5 : 0xFFD6E7, a, right, up);
+        }
+    }
+
     // ---------------------------------------------------------------- shapes
+
+    /** Rotate a local point: tilt about X, then yaw about Y. */
+    private static float[] tilted(float x, float y, float z, float tilt, float yaw) {
+        float ct = MathHelper.cos(tilt), st = MathHelper.sin(tilt);
+        float y1 = y * ct - z * st, z1 = y * st + z * ct;
+        float cy = MathHelper.cos(yaw), sy = MathHelper.sin(yaw);
+        return new float[] {x * cy - z1 * sy, y1, x * sy + z1 * cy};
+    }
+
+    private static float[] bill(float x, float y, float z, Vector3f right, Vector3f up, float u, float v) {
+        return new float[] {x + right.x * u + up.x * v, y + right.y * u + up.y * v, z + right.z * u + up.z * v};
+    }
+
+    /** A teardrop petal facing the camera, turning as it falls. */
+    private void petal(float x, float y, float z, float s, float spin, int rgb, float a, Vector3f right, Vector3f up) {
+        int n = 18;
+        float[] prev = null;
+        float cs = MathHelper.cos(spin), sn = MathHelper.sin(spin);
+        for (int i = 0; i <= n; i++) {
+            double t = Math.PI * 2 * i / n;
+            float u = (float) (Math.sin(t) * Math.sin(t / 2) * s * 0.8);
+            float v = (float) (Math.cos(t) * s);
+            float ru = u * cs - v * sn, rv = u * sn + v * cs;
+            float[] p = bill(x, y, z, right, up, ru, rv);
+            if (prev != null) line(prev[0], prev[1], prev[2], p[0], p[1], p[2], rgb, a);
+            prev = p;
+        }
+    }
 
     private void circle(float cx, float y, float cz, float r, float a, float hueShift) {
         for (int i = 0; i < SEG; i++) {
@@ -262,9 +434,19 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
         normal.set(x1 - x0, y1 - y0, z1 - z0);
         if (normal.lengthSquared() < 1e-10f) return;
         normal.normalize();
+        float w = Math.max(1f, width * taper);
+        if (glow) { // soft wide halo under the line
+            int ga = (Math.round(Math.min(1f, alpha) * 0.22f * 255) << 24) | (lerp(rgb, 0xFFFFFF, 0.25f) & 0xFFFFFF);
+            lines.vertex(entry, x0, y0, z0).color(ga).normal(entry, normal).lineWidth(w * 2.6f);
+            lines.vertex(entry, x1, y1, z1).color(ga).normal(entry, normal).lineWidth(w * 2.6f);
+        }
         int argb = (Math.round(Math.min(1f, alpha) * 255) << 24) | (rgb & 0xFFFFFF);
-        lines.vertex(entry, x0, y0, z0).color(argb).normal(entry, normal).lineWidth(LINE_WIDTH);
-        lines.vertex(entry, x1, y1, z1).color(argb).normal(entry, normal).lineWidth(LINE_WIDTH);
+        lines.vertex(entry, x0, y0, z0).color(argb).normal(entry, normal).lineWidth(w);
+        lines.vertex(entry, x1, y1, z1).color(argb).normal(entry, normal).lineWidth(w);
+    }
+
+    private static int lerp(int a, int b, float t) {
+        return dev.bimbimbambam.client.ui.Ui.lerpRgb(a, b, t);
     }
 
     private int color(float u) {
