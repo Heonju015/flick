@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.Shadow;
 
 import dev.bimbimbambam.client.module.BackTrackModule;
+import dev.bimbimbambam.client.module.BlinkModule;
 import dev.bimbimbambam.client.module.LagModule;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
@@ -33,11 +34,16 @@ public abstract class ClientConnectionMixin {
     @Inject(method = "send(Lnet/minecraft/network/packet/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",
             at = @At("HEAD"), cancellable = true)
     private void bimbimbambam$delaySend(Packet<?> packet, ChannelFutureListener listener, boolean flush, CallbackInfo ci) {
+        if (BlinkModule.intercept((ClientConnection) (Object) this, packet, listener, flush)) {
+            ci.cancel();
+            return;
+        }
         if (LagModule.intercept((ClientConnection) (Object) this, packet, listener, flush)) ci.cancel();
     }
 
     @Inject(method = "transitionOutbound", at = @At("HEAD"))
     private void bimbimbambam$flushBeforeTransition(NetworkState<?> state, CallbackInfo ci) {
+        BlinkModule.beforeOutboundTransition((ClientConnection) (Object) this);
         LagModule.beforeOutboundTransition((ClientConnection) (Object) this);
     }
 }

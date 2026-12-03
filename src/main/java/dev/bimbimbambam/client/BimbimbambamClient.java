@@ -24,6 +24,8 @@ import dev.bimbimbambam.client.module.PrinterModule;
 import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.module.AnchorMacroModule;
 import dev.bimbimbambam.client.module.AnimationModule;
+import dev.bimbimbambam.client.module.BlinkModule;
+import dev.bimbimbambam.client.module.NoClipModule;
 import dev.bimbimbambam.client.module.SafeAnchorModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
@@ -71,12 +73,13 @@ public final class BimbimbambamClient implements ClientModInitializer {
         KeyStrokesModule keyStrokes = new KeyStrokesModule(settings, store);
         JumpCirclesModule jumpCircles = new JumpCirclesModule(settings, store);
         SafeAnchorModule safeAnchor = new SafeAnchorModule(settings, store);
+        BlinkModule blink = new BlinkModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), aura, new HitSelectModule(settings, store),
                 new CrystalAuraModule(settings, store), new AnchorMacroModule(settings, store, safeAnchor), safeAnchor,
                 new InventoryTotemModule(settings, store),
-                new KeepDistanceModule(settings, store),
+                new KeepDistanceModule(settings, store), blink, new NoClipModule(settings, store),
                 new NoSlowModule(settings, store), new PearlCatchModule(settings, store), esp,
                 new ViewModelModule(settings, store), new AnimationModule(settings, store), new PlayerFreezeModule(settings, store),
                 keyStrokes, jumpCircles,
@@ -91,6 +94,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> printer.onFrame(MinecraftClient.getInstance()));
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> aura.onFrame(MinecraftClient.getInstance()));
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(jumpCircles::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
+                new ServerPosRenderer(blink::startBox, () -> BlinkSettings.START_POS_COLOR)::render);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "keystrokes"), keyStrokes::renderHud);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
