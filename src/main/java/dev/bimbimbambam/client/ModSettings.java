@@ -44,6 +44,7 @@ public final class ModSettings {
     public TargetHudSettings targethud = new TargetHudSettings();
     public TargetAuraSettings targetaura = new TargetAuraSettings();
     public ArrayListSettings arraylist = new ArrayListSettings();
+    public HitSoundSettings hitsound = new HitSoundSettings();
     public KeyStrokesSettings keystrokes = new KeyStrokesSettings();
     public JumpCirclesSettings jumpcircles = new JumpCirclesSettings();
 
@@ -108,6 +109,8 @@ public final class ModSettings {
         targetaura.sanitize();
         if (arraylist == null) arraylist = new ArrayListSettings();
         arraylist.sanitize();
+        if (hitsound == null) hitsound = new HitSoundSettings();
+        hitsound.sanitize();
         if (keystrokes == null) keystrokes = new KeyStrokesSettings();
         keystrokes.sanitize();
         if (jumpcircles == null) jumpcircles = new JumpCirclesSettings();

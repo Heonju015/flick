@@ -92,7 +92,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new NoSlowModule(settings, store), new PearlCatchModule(settings, store), esp,
                 new ViewModelModule(settings, store), new AnimationModule(settings, store), new PlayerFreezeModule(settings, store),
                 keyStrokes, targetHud, targetAura, arrayList, jumpCircles,
-                printer);
+                new dev.bimbimbambam.client.module.HitSoundModule(settings, store), printer);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 

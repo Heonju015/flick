@@ -25,6 +25,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
         CritModule.onAttack(player, target);
         BackTrackModule.onAttack(target);
         dev.bimbimbambam.client.TargetTracker.onAttack(target);
+        dev.bimbimbambam.client.module.HitSoundModule.onAttack(target);
     }
 
     @Inject(method = "interactBlock", at = @At("HEAD"))

@@ -70,7 +70,9 @@ public enum KeySlot {
     TARGETAURA_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.targetaura.toggleKey, (s, k) -> s.targetaura.toggleKey = k),
     ARRAYLIST_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.arraylist.toggleKey, (s, k) -> s.arraylist.toggleKey = k);
+            s -> s.arraylist.toggleKey, (s, k) -> s.arraylist.toggleKey = k),
+    HITSOUND_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.hitsound.toggleKey, (s, k) -> s.hitsound.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

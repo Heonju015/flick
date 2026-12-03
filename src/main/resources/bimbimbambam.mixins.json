@@ -22,7 +22,8 @@
     "LivingEntityRendererBodyRotationMixin",
     "LivingEntitySwingMixin",
     "MinecraftClientMixin",
-    "ServerListPingerProxyMixin"
+    "ServerListPingerProxyMixin",
+    "SoundManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

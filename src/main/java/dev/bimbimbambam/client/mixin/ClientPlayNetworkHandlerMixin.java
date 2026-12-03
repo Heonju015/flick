@@ -24,6 +24,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
         KnockbackModule.onDamage(packet.entityId());
         LagModule.onDamage(packet.entityId());
         CrystalAuraModule.onDamage(packet);
+        dev.bimbimbambam.client.module.HitSoundModule.onDamage(packet);
     }
 
     @Inject(method = "onEntityVelocityUpdate", at = @At(value = "INVOKE", target = FORCE_MAIN_THREAD, shift = At.Shift.AFTER),
