@@ -319,11 +319,12 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
      * (feet level, on solid ground, facing direction snapped to the grid) → place a crystal on it and
      * break it, {@code crystals} times → start over. A step that can't complete within
      * {@link #WAIT_TIMEOUT} ticks shows the reason and pauses {@link #PAUSE_TICKS} before retrying.
-     * The held slot is restored after each combo.
+     * After the last crystal breaks a sword is selected right away; the next combo starts as soon as a
+     * player is in reach and the hit is charged.
      */
     private final class Combo {
         private static final int WAIT_TIMEOUT = 20;
-        private static final int PAUSE_TICKS = 40;
+        private static final int PAUSE_TICKS = 10;
         private static final float CHARGED = 0.9f;
 
         private enum Step { HIT, OBSIDIAN, WAIT_OBSIDIAN, PLACE_CRYSTAL, WAIT_CRYSTAL, WAIT_GONE }
@@ -421,7 +422,10 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
                     if (crystal.isRemoved() || !crystal.isAlive()) {
                         broken++;
                         retries = 0;
-                        if (broken >= s.crystals) reset(client, true); // combo done: next one starts next tick
+                        if (broken >= s.crystals) { // combo done: sword out now, next combo as soon as someone is in reach
+                            holdSword(client);
+                            reset(client, false);
+                        }
                         else next(Step.PLACE_CRYSTAL);
                     } else if (timer > WAIT_TIMEOUT) {
                         if (++retries > 2) fail(client, "break_failed");
@@ -454,6 +458,21 @@ public final class CrystalAuraModule extends SimpleModule<CrystalAuraSettings> {
             }
             reset(client, true);
             wait = PAUSE_TICKS;
+        }
+
+        /** Select and sync a hotbar sword (falls back to the pre-combo slot when there is none). */
+        private void holdSword(MinecraftClient client) {
+            ClientPlayerEntity player = client.player;
+            int slot = weaponSlot(player.getInventory(), CrystalAuraSettings.Weapon.SWORD);
+            if (slot < 0 && !player.getInventory().getSelectedStack().isIn(ItemTags.SWORDS)) {
+                restoreSlot(client);
+                return;
+            }
+            returnSlot = -1;
+            if (slot >= 0) {
+                player.getInventory().setSelectedSlot(slot);
+                ((ClientPlayerInteractionManagerAccessor) client.interactionManager).bimbimbambam$syncSelectedSlot();
+            }
         }
 
         private void restoreSlot(MinecraftClient client) {
