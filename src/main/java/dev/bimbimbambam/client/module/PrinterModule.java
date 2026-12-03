@@ -53,6 +53,7 @@ import net.minecraft.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.block.enums.BedPart;
 import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.block.enums.SlabType;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
@@ -61,6 +62,7 @@ import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.fluid.Fluid;
 import net.minecraft.fluid.Fluids;
@@ -81,7 +83,10 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.Util;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -117,7 +122,11 @@ public final class PrinterModule implements Module {
     private static final long CONTAINER_RECHECK_MS = 15_000;
     private static final long SHULKER_PLACE_TIMEOUT_MS = 1500;
     private static final long SHULKER_BREAK_TIMEOUT_MS = 8000;
-    private static final long SHULKER_PICKUP_TIMEOUT_MS = 3000;
+    private static final long SHULKER_PICKUP_TIMEOUT_MS = 6000;
+    /** How far from the box a dropped box is looked for, and the most it will walk to it. */
+    private static final double DROP_SEARCH = 4.0;
+    /** Walk only while facing within this many degrees of the drop. */
+    private static final float WALK_FACING_DEG = 20f;
     private static final long STATUS_INTERVAL_MS = 2000;
     /** The view counts as arrived within this many degrees on both axes. */
     private static final float ARRIVED_DEG = 0.15f;
@@ -173,6 +182,8 @@ public final class PrinterModule implements Module {
     private long shulkerDeadlineMs;
     /** Slot selected before the pickaxe was picked for mining the box, or -1. */
     private int breakReturnSlot = -1;
+    /** True while this module holds the forward key to walk to the dropped box. */
+    private boolean walking;
 
     public PrinterModule(ModSettings root, SettingsStore store) {
         this.root = root;
@@ -222,6 +233,7 @@ public final class PrinterModule implements Module {
     /** GUI opened: drop the current aim; a shulker box run carries on afterwards. */
     @Override
     public void cancel(MinecraftClient client) {
+        stopWalking(client);
         task = null;
         aiming = false;
         if (client.interactionManager != null && shulkerStage == ShulkerStage.BREAK) {
@@ -290,7 +302,10 @@ public final class PrinterModule implements Module {
             if (task != null || shulkerStage != ShulkerStage.NONE) abort(player, im);
             return;
         }
-        if (!inGame || player.isSpectator()) return; // paused; resumes when the screen closes
+        if (!inGame || player.isSpectator()) { // paused; resumes when the screen closes
+            stopWalking(client);
+            return;
+        }
 
         if (task != null) {
             tickTask(world, player, im);
@@ -883,16 +898,78 @@ public final class PrinterModule implements Module {
                 player.swingHand(Hand.MAIN_HAND);
             }
             case PICKUP -> {
+                MinecraftClient client = MinecraftClient.getInstance();
                 if (countItem(player, shulkerItem) >= shulkerCountBefore) {
+                    stopWalking(client);
                     shulkerStage = ShulkerStage.NONE;
                     cooldown = 2;
                 } else if (now > shulkerDeadlineMs) {
+                    stopWalking(client);
                     status(player, "bimbimbambam.msg.printer.shulker_dropped", shulkerPos.toShortString());
                     shulkerStage = ShulkerStage.NONE;
+                } else {
+                    walkToDrop(client, world, player);
                 }
             }
             default -> shulkerStage = ShulkerStage.NONE;
         }
+    }
+
+    /**
+     * Turns toward the dropped box and holds forward until it is picked up. Never walks off a drop of more
+     * than one block; stops (and lets the timeout report it) when the next step would.
+     */
+    private void walkToDrop(MinecraftClient client, World world, ClientPlayerEntity player) {
+        ItemEntity drop = null;
+        double best = Double.MAX_VALUE;
+        for (ItemEntity e : world.getEntitiesByClass(ItemEntity.class, new Box(shulkerPos).expand(DROP_SEARCH),
+                e -> e.isAlive() && e.getStack().isOf(shulkerItem))) {
+            double d = e.squaredDistanceTo(player);
+            if (d < best) {
+                best = d;
+                drop = e;
+            }
+        }
+        if (drop == null) { // not spawned yet, or already being picked up
+            stopWalking(client);
+            return;
+        }
+        double dx = drop.getX() - player.getX();
+        double dz = drop.getZ() - player.getZ();
+        double horiz = Math.sqrt(dx * dx + dz * dz);
+        if (horiz < 0.5) { // on top of it: pickup happens on its own
+            stopWalking(client);
+            return;
+        }
+        float yaw = Rotations.nearestEquivalent(player.getYaw(), Rotations.yawToward(player.getX(), player.getZ(), drop.getX(), drop.getZ()));
+        float pitch = (float) -Math.toDegrees(Math.atan2(drop.getY() - player.getEyeY(), horiz));
+        aimAt(yaw, MathHelper.clamp(pitch, -90f, 90f));
+        boolean facing = Math.abs(Rotations.wrapDegrees(player.getYaw() - yaw)) < WALK_FACING_DEG;
+        if (facing && safeStep(world, player, dx / horiz, dz / horiz)) {
+            client.options.forwardKey.setPressed(true);
+            walking = true;
+        } else {
+            stopWalking(client);
+        }
+    }
+
+    /** False when the ground a step ahead is missing for more than one block down. */
+    private static boolean safeStep(World world, ClientPlayerEntity player, double dirX, double dirZ) {
+        double x = player.getX() + dirX * 0.7;
+        double z = player.getZ() + dirZ * 0.7;
+        BlockPos feet = BlockPos.ofFloored(x, player.getY() - 0.01, z);
+        return !world.getBlockState(feet).getCollisionShape(world, feet).isEmpty()
+                || !world.getBlockState(feet.down()).getCollisionShape(world, feet.down()).isEmpty();
+    }
+
+    /** Lets go of the forward key, unless you are physically holding it yourself. */
+    private void stopWalking(MinecraftClient client) {
+        if (!walking) return;
+        walking = false;
+        KeyBinding forward = client.options.forwardKey;
+        InputUtil.Key key = KeyBindingHelper.getBoundKeyOf(forward);
+        boolean held = key.getCategory() == InputUtil.Type.KEYSYM && InputUtil.isKeyPressed(client.getWindow(), key.getCode());
+        forward.setPressed(held);
     }
 
     private void beginBreak() {
@@ -936,6 +1013,7 @@ public final class PrinterModule implements Module {
     }
 
     private void resetAll() {
+        stopWalking(MinecraftClient.getInstance());
         task = null;
         aiming = false;
         fetchPos = null;
