@@ -13,13 +13,12 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.render.RenderTickCounter;
 
 /**
  * Key Strokes HUD. Reads the vanilla key bindings (so rebinding movement keys is respected).
  * Clicks per second count rising edges of attack/use over the last second, sampled every frame.
  */
-public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> {
+public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> implements dev.bimbimbambam.client.hud.HudElement {
     private static final int KEY = 22;
     private static final int GAP = 2;
     private static final long CPS_WINDOW_MS = 1000;
@@ -49,10 +48,58 @@ public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> {
     public void onTick(MinecraftClient client, boolean inGame) {
     }
 
-    public void renderHud(DrawContext ctx, RenderTickCounter counter) {
+    // ---------------------------------------------------------------- HudElement
+
+    @Override
+    public net.minecraft.text.Text hudName() {
+        return name();
+    }
+
+    @Override
+    public boolean hudEnabled() {
+        return isEnabled();
+    }
+
+    @Override
+    public void setHudEnabled(boolean on) {
+        setEnabled(on);
+    }
+
+    @Override
+    public int hudWidth(boolean preview) {
+        return (int) Math.ceil((3 * KEY + 2 * GAP) * settings().scale);
+    }
+
+    @Override
+    public int hudHeight(boolean preview) {
+        return (int) Math.ceil((3 * (KEY + GAP) + (settings().showSpace ? 12 + GAP : 0)) * settings().scale);
+    }
+
+    @Override
+    public double hudX() {
+        return settings().x / 100.0;
+    }
+
+    @Override
+    public double hudY() {
+        return settings().y / 100.0;
+    }
+
+    @Override
+    public void setHudPos(double x, double y) {
+        settings().x = x * 100.0;
+        settings().y = y * 100.0;
+    }
+
+    @Override
+    public void resetHudPos() {
+        setHudPos(0.02, 0.30);
+    }
+
+    @Override
+    public void renderHud(DrawContext ctx, int hx, int hy, boolean preview) {
         KeyStrokesSettings s = settings();
         MinecraftClient client = MinecraftClient.getInstance();
-        if (!s.enabled || client.player == null || client.options.hudHidden) return;
         GameOptions o = client.options;
 
         long now = System.currentTimeMillis();
@@ -65,14 +112,12 @@ public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> {
         trim(rightClicks, now);
 
         int full = 3 * KEY + 2 * GAP;
-        int height = 3 * (KEY + GAP) + (s.showSpace ? 12 + GAP : 0);
         float scale = (float) s.scale;
-        int maxX = Math.max(0, Math.round(ctx.getScaledWindowWidth() / scale) - full);
-        int maxY = Math.max(0, Math.round(ctx.getScaledWindowHeight() / scale) - height);
-        int x0 = (int) (maxX * s.x / 100.0), y0 = (int) (maxY * s.y / 100.0);
+        int x0 = 0, y0 = 0;
 
         TextRenderer tr = client.textRenderer;
         ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(hx, hy);
         ctx.getMatrices().scale(scale, scale);
         int row1 = y0, row2 = y0 + KEY + GAP, row3 = row2 + KEY + GAP;
         key(ctx, tr, x0 + KEY + GAP, row1, KEY, KEY, label(o.forwardKey), o.forwardKey.isPressed());
@@ -85,7 +130,7 @@ public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> {
         if (s.showSpace) {
             int sy = row3 + KEY + GAP;
             boolean down = o.jumpKey.isPressed();
-            ctx.fill(x0, sy, x0 + full, sy + 12, down ? 0xC0FFFFFF : 0x80000000);
+            dev.bimbimbambam.client.ui.Ui.roundRect(ctx, x0, sy, full, 12, 6, down ? 0xC0FFFFFF : 0x80000000);
             int bar = full / 3;
             ctx.fill(x0 + (full - bar) / 2, sy + 5, x0 + (full + bar) / 2, sy + 7, down ? 0xFF000000 : 0xFFFFFFFF);
         }
@@ -93,7 +138,7 @@ public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> {
     }
 
     private static void key(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h, String text, boolean down) {
-        ctx.fill(x, y, x + w, y + h, down ? 0xC0FFFFFF : 0x80000000);
+        dev.bimbimbambam.client.ui.Ui.roundRect(ctx, x, y, w, h, 5, down ? 0xC0FFFFFF : 0x80000000);
         int tw = dev.bimbimbambam.client.ui.Ui.width(tr, text);
         ctx.drawText(tr, dev.bimbimbambam.client.ui.Ui.f(text), x + (w - tw) / 2, y + (h - 8) / 2, down ? 0xFF000000 : 0xFFFFFFFF, false);
     }

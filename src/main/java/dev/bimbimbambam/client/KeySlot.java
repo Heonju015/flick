@@ -64,7 +64,13 @@ public enum KeySlot {
     BLINK_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.blink.toggleKey, (s, k) -> s.blink.toggleKey = k),
     NOCLIP_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.noclip.toggleKey, (s, k) -> s.noclip.toggleKey = k);
+            s -> s.noclip.toggleKey, (s, k) -> s.noclip.toggleKey = k),
+    TARGETHUD_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.targethud.toggleKey, (s, k) -> s.targethud.toggleKey = k),
+    TARGETAURA_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.targetaura.toggleKey, (s, k) -> s.targetaura.toggleKey = k),
+    ARRAYLIST_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.arraylist.toggleKey, (s, k) -> s.arraylist.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

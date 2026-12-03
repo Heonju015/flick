@@ -24,6 +24,7 @@ public abstract class ClientPlayerInteractionManagerMixin {
         // Send the fake fall before the attack packet so the server scores a crit.
         CritModule.onAttack(player, target);
         BackTrackModule.onAttack(target);
+        dev.bimbimbambam.client.TargetTracker.onAttack(target);
     }
 
     @Inject(method = "interactBlock", at = @At("HEAD"))

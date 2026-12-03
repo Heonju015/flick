@@ -92,7 +92,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         }
 
         int rows() {
-            return category == null ? 1 : modules.size();
+            return category == null ? 2 : modules.size();
         }
 
         int bodyH() {
@@ -420,7 +420,11 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             for (int i = 0; i < panel.rows(); i++) {
                 if (!panel.row(i).contains(mx, my)) continue;
                 if (panel.category == null) {
-                    if (left || right) toggleWindow(modules.size());
+                    if (i == 0 && (left || right)) toggleWindow(modules.size());
+                    else if (i == 1 && (left || right) && client != null) {
+                        store.save(root);
+                        client.setScreen(new HudEditorScreen(this, root, store));
+                    }
                 } else {
                     int index = panel.modules.get(i);
                     if (left) {
@@ -557,11 +561,11 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
         // Row under the cursor (topmost panel only) drives hover and the description line.
         int hoveredModule = -1;
-        boolean hoveredGeneral = false;
+        int hoveredClient = -1;
         if (top != null && !top.folded()) {
             for (int i = 0; i < top.rows(); i++) {
                 if (!top.row(i).contains(mouseX, mouseY)) continue;
-                if (top.category == null) hoveredGeneral = true;
+                if (top.category == null) hoveredClient = i;
                 else hoveredModule = top.modules.get(i);
             }
         }
@@ -600,7 +604,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
                     scale, true);
         }
 
-        drawStatusLine(ctx, fade, hoveredModule, hoveredGeneral);
+        drawStatusLine(ctx, fade, hoveredModule, hoveredClient);
         super.render(ctx, mouseX, mouseY, delta);
     }
 
@@ -709,9 +713,9 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             int textY = r.y() + (r.h() - 8) / 2 + 1;
 
             if (panel.category == null) {
-                boolean open = windowFor == modules.size();
+                boolean open = i == 0 && windowFor == modules.size();
                 if (hover || open) roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 4, argb(SURFACE, (open ? 0.08f : 0.055f) * fade));
-                String general = Text.translatable("bimbimbambam.gui.section.general").getString();
+                String general = Text.translatable(i == 0 ? "bimbimbambam.gui.section.general" : "bimbimbambam.gui.hud_edit").getString();
                 ctx.drawText(textRenderer, f(general), r.x() + 8, textY, argb(open || hover ? TEXT : SUBTEXT, fade), false);
                 String arrow = "›";
                 ctx.drawText(textRenderer, f(arrow), r.x() + r.w() - 8 - width(textRenderer, arrow), textY,
@@ -806,7 +810,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     }
 
     /** Bottom pill: hovered module's name and description, otherwise the controls hint. */
-    private void drawStatusLine(DrawContext ctx, float fade, int hoveredModule, boolean hoveredGeneral) {
+    private void drawStatusLine(DrawContext ctx, float fade, int hoveredModule, int hoveredClient) {
         String title = null;
         String body;
         int dotColor = -1;
@@ -815,8 +819,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             title = m.name().getString();
             body = m.description().getString();
             dotColor = m.category().color;
-        } else if (hoveredGeneral) {
-            body = Text.translatable("bimbimbambam.gui.section.general").getString();
+        } else if (hoveredClient >= 0) {
+            body = Text.translatable(hoveredClient == 0 ? "bimbimbambam.gui.section.general" : "bimbimbambam.gui.hud_edit.desc").getString();
             dotColor = ACCENT;
         } else {
             body = Text.translatable("bimbimbambam.gui.click.hint").getString();

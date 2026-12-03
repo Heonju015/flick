@@ -11,8 +11,8 @@ public final class KeyStrokesSettings extends ModuleSettings {
 
     @Override
     protected void sanitize() {
-        x = snap(x, 0, 100, 1);
-        y = snap(y, 0, 100, 1);
+        x = snap(x, 0, 100, 0);
+        y = snap(y, 0, 100, 0);
         scale = snap(scale, 0.5, 2.0, 0.1);
     }
 }

@@ -24,6 +24,10 @@ import dev.bimbimbambam.client.module.PrinterModule;
 import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.module.AnchorMacroModule;
 import dev.bimbimbambam.client.module.AnimationModule;
+import dev.bimbimbambam.client.module.ArrayListModule;
+import dev.bimbimbambam.client.module.TargetAuraModule;
+import dev.bimbimbambam.client.module.TargetHudModule;
+import dev.bimbimbambam.client.hud.HudElements;
 import dev.bimbimbambam.client.module.BlinkModule;
 import dev.bimbimbambam.client.module.NoClipModule;
 import dev.bimbimbambam.client.module.SafeAnchorModule;
@@ -76,6 +80,9 @@ public final class BimbimbambamClient implements ClientModInitializer {
         JumpCirclesModule jumpCircles = new JumpCirclesModule(settings, store);
         SafeAnchorModule safeAnchor = new SafeAnchorModule(settings, store);
         BlinkModule blink = new BlinkModule(settings, store);
+        TargetHudModule targetHud = new TargetHudModule(settings, store);
+        TargetAuraModule targetAura = new TargetAuraModule(settings, store);
+        ArrayListModule arrayList = new ArrayListModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), aura, new HitSelectModule(settings, store),
@@ -84,7 +91,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new KeepDistanceModule(settings, store), blink, new NoClipModule(settings, store),
                 new NoSlowModule(settings, store), new PearlCatchModule(settings, store), esp,
                 new ViewModelModule(settings, store), new AnimationModule(settings, store), new PlayerFreezeModule(settings, store),
-                keyStrokes, jumpCircles,
+                keyStrokes, targetHud, targetAura, arrayList, jumpCircles,
                 printer);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
@@ -96,10 +103,14 @@ public final class BimbimbambamClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> printer.onFrame(MinecraftClient.getInstance()));
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> aura.onFrame(MinecraftClient.getInstance()));
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(jumpCircles::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(targetAura::render);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
                 new ServerPosRenderer(blink::startBox, () -> BlinkSettings.START_POS_COLOR)::render);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
-        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "keystrokes"), keyStrokes::renderHud);
+        arrayList.setModules(modules);
+        HudElements.register("keystrokes", keyStrokes);
+        HudElements.register("targethud", targetHud);
+        HudElements.register("arraylist", arrayList);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "toggles"), ToggleToasts::render);
         UiFx.settings = settings;
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);

@@ -41,6 +41,9 @@ public final class ModSettings {
     public SafeAnchorSettings safeanchor = new SafeAnchorSettings();
     public BlinkSettings blink = new BlinkSettings();
     public NoClipSettings noclip = new NoClipSettings();
+    public TargetHudSettings targethud = new TargetHudSettings();
+    public TargetAuraSettings targetaura = new TargetAuraSettings();
+    public ArrayListSettings arraylist = new ArrayListSettings();
     public KeyStrokesSettings keystrokes = new KeyStrokesSettings();
     public JumpCirclesSettings jumpcircles = new JumpCirclesSettings();
 
@@ -99,6 +102,12 @@ public final class ModSettings {
         blink.sanitize();
         if (noclip == null) noclip = new NoClipSettings();
         noclip.sanitize();
+        if (targethud == null) targethud = new TargetHudSettings();
+        targethud.sanitize();
+        if (targetaura == null) targetaura = new TargetAuraSettings();
+        targetaura.sanitize();
+        if (arraylist == null) arraylist = new ArrayListSettings();
+        arraylist.sanitize();
         if (keystrokes == null) keystrokes = new KeyStrokesSettings();
         keystrokes.sanitize();
         if (jumpcircles == null) jumpcircles = new JumpCirclesSettings();
