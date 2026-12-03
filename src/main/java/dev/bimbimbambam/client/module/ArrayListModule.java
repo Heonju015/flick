@@ -234,7 +234,9 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
 
     /** Soft looping pastel: pink → lavender → baby blue → mint → back. */
     static int pastel(float u) {
-        int[] stops = {0xFFA6C9, 0xC4A8FF, 0x9CC9FF, 0xA8EBD6};
+        Category[] cats = Category.values();
+        int[] stops = new int[cats.length];
+        for (int i = 0; i < cats.length; i++) stops[i] = cats[i].color; // follows the theme
         u = u - (float) Math.floor(u);
         float p = u * stops.length;
         int i = (int) p;

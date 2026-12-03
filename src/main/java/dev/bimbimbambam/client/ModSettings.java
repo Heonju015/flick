@@ -17,6 +17,8 @@ public final class ModSettings {
     public boolean smoothFont = true;
     /** Menu / toggle sound volume, percent; 0 = off. */
     public int uiVolume = 70;
+    /** Menu / HUD colour theme. */
+    public UiTheme theme = UiTheme.BLUEBERRY;
     public FlickSettings flick = new FlickSettings();
     public SpearSettings spear = new SpearSettings();
     public LagSettings lag = new LagSettings();
@@ -55,6 +57,8 @@ public final class ModSettings {
      */
     public ModSettings sanitize() {
         uiVolume = (int) ModuleSettings.snap(uiVolume, 0, 100, 10);
+        if (theme == null) theme = UiTheme.BLUEBERRY;
+        theme.apply();
         if (flick == null) flick = new FlickSettings();
         flick.sanitize();
         if (spear == null) spear = new SpearSettings();

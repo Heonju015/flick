@@ -8,7 +8,8 @@ public enum Category {
     MISC(0xA8EBD6);     // mint
 
     /** Accent dot drawn beside the group header (RGB). */
-    public final int color;
+    /** Set by the colour theme. */
+    public int color;
 
     Category(int color) {
         this.color = color;

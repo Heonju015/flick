@@ -10,18 +10,18 @@ import net.minecraft.util.Identifier;
 public final class Ui {
     private Ui() {}
 
-    // Palette (RGB; alpha applied at draw time so panels can fade in).
-    public static final int ACCENT = 0xB8A4FF;    // lavender
-    public static final int ACCENT_2 = 0xFFA6C9;  // sakura pink, end of accent gradients
-    public static final int PANEL = 0x18161F;     // panel / window body
-    public static final int SIDEBAR = 0x110F17;   // headers and title bars
-    public static final int SURFACE = 0xFFFFFF;   // drawn at low alpha for hovers / fields / hairlines
-    public static final int TEXT = 0xF5F2FB;
-    public static final int SUBTEXT = 0x9A95B0;
-    public static final int TRACK_OFF = 0x34304A;
-    public static final int ON_ACCENT = 0x1E1630;
-    public static final int GOOD = 0x8FE3C1;      // mint
-    public static final int WARN = 0xFF8FA3;
+    // Palette (RGB; alpha applied at draw time so panels can fade in). Set by UiTheme.apply().
+    public static int ACCENT = 0xB8A4FF;    // lavender
+    public static int ACCENT_2 = 0xFFA6C9;  // sakura pink, end of accent gradients
+    public static int PANEL = 0x18161F;     // panel / window body
+    public static int SIDEBAR = 0x110F17;   // headers and title bars
+    public static int SURFACE = 0xFFFFFF;   // drawn at low alpha for hovers / fields / hairlines
+    public static int TEXT = 0xF5F2FB;
+    public static int SUBTEXT = 0x9A95B0;
+    public static int TRACK_OFF = 0x34304A;
+    public static int ON_ACCENT = 0x1E1630;
+    public static int GOOD = 0x8FE3C1;      // mint
+    public static int WARN = 0xFF8FA3;
 
     /**
      * Jua (rounded, assets/bimbimbambam/font/smooth.json); glyphs it lacks come from Pretendard Medium,

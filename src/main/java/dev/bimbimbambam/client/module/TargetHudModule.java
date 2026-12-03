@@ -32,7 +32,7 @@ import net.minecraft.util.Formatting;
 public final class TargetHudModule extends SimpleModule<TargetHudSettings> implements HudElement {
     private static final int W = 156, H = 46, PAD = 6, HEAD = 30;
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    private static final int PINK = 0xFFA6C9, LAVENDER = 0xC4A8FF, GOLD = 0xFFE08A;
+    private static final int GOLD = 0xFFE08A;
 
     private LivingEntity shown;
     private float alpha, shownHp = -1, ghostHp = -1, lastHp = -1;
@@ -155,17 +155,17 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
 
     private void draw(DrawContext ctx, TextRenderer tr, LivingEntity e, float hp, float max, float hurt, float a) {
         TargetHudSettings s = settings();
-        roundRect(ctx, -1, -1, W + 2, H + 2, 10, argb(lerpRgb(PINK, LAVENDER, 0.5f), 0.22f * a));
+        roundRect(ctx, -1, -1, W + 2, H + 2, 10, argb(lerpRgb(ACCENT_2, ACCENT, 0.5f), 0.22f * a));
         roundRect(ctx, 0, 0, W, H, 9, argb(PANEL, 0.92f * a));
 
         int left = PAD;
         if (s.showHead) {
             int hx = PAD, hy = (H - HEAD) / 2;
-            roundRect(ctx, hx - 1, hy - 1, HEAD + 2, HEAD + 2, 5, argb(lerpRgb(PINK, 0xFFFFFF, 0.3f), 0.55f * a));
+            roundRect(ctx, hx - 1, hy - 1, HEAD + 2, HEAD + 2, 5, argb(lerpRgb(ACCENT_2, 0xFFFFFF, 0.3f), 0.55f * a));
             if (e instanceof AbstractClientPlayerEntity p) {
                 PlayerSkinDrawer.draw(ctx, p.getSkin(), hx, hy, HEAD, argb(lerpRgb(0xFFFFFF, 0xFF8090, hurt), a));
             } else {
-                roundRect(ctx, hx, hy, HEAD, HEAD, 4, argb(LAVENDER, 0.35f * a));
+                roundRect(ctx, hx, hy, HEAD, HEAD, 4, argb(ACCENT, 0.35f * a));
                 String c = e.getName().getString().isEmpty() ? "?" : e.getName().getString().substring(0, 1);
                 ctx.drawText(tr, f(Text.literal(c).formatted(Formatting.BOLD)), hx + (HEAD - width(tr, c)) / 2, hy + 11,
                         argb(TEXT, a), false);
@@ -176,7 +176,7 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
 
         String hpText = "♥ " + fmt(hp);
         int hpW = width(tr, hpText);
-        ctx.drawText(tr, f(hpText), right - hpW, 7, argb(PINK, a), false);
+        ctx.drawText(tr, f(hpText), right - hpW, 7, argb(ACCENT_2, a), false);
         Text name = Text.literal(trim(tr, e.getName().getString(), right - hpW - 6 - left)).formatted(Formatting.BOLD);
         ctx.drawText(tr, f(name), left, 7, argb(TEXT, a), false);
 
@@ -187,7 +187,7 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
         int ghostW = Math.round(bw * Math.min(1f, Math.min(ghostHp, max) / max));
         if (ghostW > 0) roundRect(ctx, bx, by, ghostW, bh, 3, argb(0xFFFFFF, 0.28f * a));
         int hw = Math.round(bw * Math.min(1f, Math.min(shownHp, healthOnly) / max));
-        if (hw > 0) roundRectHGradient(ctx, bx, by, hw, bh, 3, argb(PINK, a), argb(LAVENDER, a), true, true);
+        if (hw > 0) roundRectHGradient(ctx, bx, by, hw, bh, 3, argb(ACCENT_2, a), argb(ACCENT, a), true, true);
         float abs = e.getAbsorptionAmount();
         if (abs > 0) {
             int aw = Math.round(bw * Math.min(1f, abs / max));

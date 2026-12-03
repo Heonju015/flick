@@ -688,5 +688,13 @@
   "bimbimbambam.gui.targetaura.style.firefly": "반딧불",
   "bimbimbambam.gui.search": "검색",
   "bimbimbambam.gui.search.results": "검색 결과",
-  "bimbimbambam.gui.search.none": "찾는 모듈이 없어요"
+  "bimbimbambam.gui.search.none": "찾는 모듈이 없어요",
+  "bimbimbambam.gui.theme": "테마",
+  "bimbimbambam.gui.theme.desc": "메뉴와 HUD 색 (누르면 바로 바뀜)",
+  "bimbimbambam.gui.theme.blueberry": "블루베리",
+  "bimbimbambam.gui.theme.milktea": "밀크티",
+  "bimbimbambam.gui.theme.mintchoco": "민트초코",
+  "bimbimbambam.gui.theme.peach": "복숭아",
+  "bimbimbambam.gui.theme.lavender": "라벤더",
+  "bimbimbambam.gui.theme.cloud": "구름 (밝은 테마)"
 }
