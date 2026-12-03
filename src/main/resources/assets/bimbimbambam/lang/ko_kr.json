@@ -549,5 +549,7 @@
   "bimbimbambam.gui.noclip.speed": "속도",
   "bimbimbambam.gui.noclip.speed.desc": "수평 블록/틱",
   "bimbimbambam.gui.noclip.vertical": "수직 속도",
-  "bimbimbambam.gui.noclip.vertical.desc": "위·아래 블록/틱"
+  "bimbimbambam.gui.noclip.vertical.desc": "위·아래 블록/틱",
+  "bimbimbambam.gui.ui_sound": "메뉴 소리",
+  "bimbimbambam.gui.ui_sound.desc": "켜기·끄기, 창 열기·닫기 소리 (0 = 끔)"
 }

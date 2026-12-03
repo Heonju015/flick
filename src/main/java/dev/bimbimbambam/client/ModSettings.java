@@ -15,6 +15,8 @@ public final class ModSettings {
     public int menuKey = DEFAULT_MENU_KEY;
     /** GUI text in Pretendard instead of the vanilla font. */
     public boolean smoothFont = true;
+    /** Menu / toggle sound volume, percent; 0 = off. */
+    public int uiVolume = 70;
     public FlickSettings flick = new FlickSettings();
     public SpearSettings spear = new SpearSettings();
     public LagSettings lag = new LagSettings();
@@ -48,6 +50,7 @@ public final class ModSettings {
      * {@link KeySlot} declaration order: the earlier slot keeps the key.
      */
     public ModSettings sanitize() {
+        uiVolume = (int) ModuleSettings.snap(uiVolume, 0, 100, 10);
         if (flick == null) flick = new FlickSettings();
         flick.sanitize();
         if (spear == null) spear = new SpearSettings();

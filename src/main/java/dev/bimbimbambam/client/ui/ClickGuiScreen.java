@@ -143,7 +143,27 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     /** Draw order; the last panel is on top and gets clicks first. */
     private final List<Panel> panels = new ArrayList<>();
     private final float[] onT;
+    /** Spring velocity of {@link #onT} (per second); the switch wobbles into place. */
+    private final float[] onV;
     private final float[] hoverT;
+    /** When each module was last toggled from the GUI (ripple), 0 = never. */
+    private final long[] popAt;
+
+    /** Little hearts and sparkles that pop out of a switch turned on. */
+    private record Particle(float x, float y, float vx, float vy, long born, String glyph, int rgb) {}
+
+    private final List<Particle> particles = new ArrayList<>();
+    private static final long POP_MS = 420;
+    private static final long PARTICLE_MS = 750;
+    private static final long WIN_POP_MS = 260;
+    private static final long WIN_CLOSE_MS = 170;
+
+    /** A settings window drawn shrinking away after it was closed. */
+    private record Closing(BaseScreen pane, int x, int y, int h, int accent, String title, long at) {}
+
+    private Closing closing;
+    /** When the window last appeared (not for page changes inside it). */
+    private long windowShownAt;
     /** Settings panes cached per module (last entry: General) so their state survives reopening. */
     private final BaseScreen[] rootPanes;
     private final Deque<BaseScreen> stack = new ArrayDeque<>();
@@ -166,6 +186,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         this.store = store;
         this.onT = new float[this.modules.size()];
         this.hoverT = new float[this.modules.size()];
+        this.onV = new float[this.modules.size()];
+        this.popAt = new long[this.modules.size()];
         for (int i = 0; i < onT.length; i++) onT[i] = this.modules.get(i).isEnabled() ? 1f : 0f;
         this.rootPanes = new BaseScreen[this.modules.size() + 1];
         this.version = FabricLoader.getInstance().getModContainer("bimbimbambam")
@@ -279,7 +301,10 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         windowFor = index;
         scroll = 0;
         windowOpenedAt = Util.getMeasuringTimeMs();
+        windowShownAt = windowOpenedAt;
+        closing = null;
         layoutWindow();
+        UiFx.open();
     }
 
     /** Right-click on a row: open that row's settings, or close them when they are already shown. */
@@ -290,6 +315,11 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     private void closeWindow() {
         store.save(root);
+        BaseScreen p = pane();
+        if (p != null) {
+            closing = new Closing(p, wx, wy, wh, windowAccent(), windowTitle(), Util.getMeasuringTimeMs());
+            UiFx.close();
+        }
         stack.clear();
         windowFor = -1;
         dragWindow = false;
@@ -304,6 +334,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     @Override
     public void openPane(BaseScreen p) {
+        UiFx.page();
         stack.push(p);
         scroll = 0;
         windowOpenedAt = Util.getMeasuringTimeMs();
@@ -313,6 +344,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     @Override
     public void closePane() {
         if (stack.size() > 1) {
+            UiFx.page();
             stack.pop();
             scroll = 0;
             windowOpenedAt = Util.getMeasuringTimeMs();
@@ -394,6 +426,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
                     if (left) {
                         Module m = modules.get(index);
                         m.setEnabled(!m.isEnabled());
+                        onToggled(panel, i, index, m.isEnabled());
                     } else if (right) {
                         toggleWindow(index);
                     }
@@ -417,6 +450,45 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             return true;
         }
         return super.mouseScrolled(mx, my, horizontal, vertical);
+    }
+
+    /** Sound, ripple and (when turned on) a little burst of hearts and sparkles from the switch. */
+    private void onToggled(Panel panel, int row, int index, boolean on) {
+        long now = Util.getMeasuringTimeMs();
+        popAt[index] = now;
+        onV[index] += on ? 2.5f : -2.5f; // a flick so the knob overshoots a touch
+        UiFx.toggle(on);
+        if (!on) return;
+        Rect r = panel.rowPill(row, 0);
+        float cx = r.x() + r.w() - 6 - SWITCH_W / 2f;
+        float cy = r.y() + r.h() / 2f;
+        int accent = panel.accent();
+        String[] glyphs = {"✦", "♥", "✧", "♥", "✦", "·"};
+        for (int k = 0; k < glyphs.length; k++) {
+            double ang = -Math.PI / 2 + (k - (glyphs.length - 1) / 2.0) * 0.48 + (Math.random() - 0.5) * 0.25;
+            float speed = 55f + (float) Math.random() * 35f;
+            int rgb = k % 2 == 1 ? 0xFF9EC8 : (k == 4 ? ACCENT_2 : accent);
+            particles.add(new Particle(cx, cy, (float) Math.cos(ang) * speed, (float) Math.sin(ang) * speed, now,
+                    glyphs[k], rgb));
+        }
+    }
+
+    private void drawParticles(DrawContext ctx, long now) {
+        particles.removeIf(p -> now - p.born() > PARTICLE_MS);
+        for (Particle p : particles) {
+            float t = (now - p.born()) / 1000f;
+            float life = (now - p.born()) / (float) PARTICLE_MS;
+            float x = p.x() + p.vx() * t;
+            float y = p.y() + p.vy() * t + 140f * t * t; // gentle gravity
+            float a = life < 0.6f ? 1f : 1f - (life - 0.6f) / 0.4f;
+            float scale = 0.6f + 0.5f * UiFx.backOut(Math.min(1f, life * 4f)) - 0.3f * life;
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().translate(x, y);
+            ctx.getMatrices().scale(scale, scale);
+            int gw = textRenderer.getWidth(p.glyph());
+            ctx.drawText(textRenderer, Text.literal(p.glyph()), -gw / 2, -4, argb(p.rgb(), a), false);
+            ctx.getMatrices().popMatrix();
+        }
     }
 
     private void toggleFold(Panel panel) {
@@ -494,7 +566,9 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             }
         }
         for (int i = 0; i < onT.length; i++) {
-            onT[i] = approach(onT[i], modules.get(i).isEnabled() ? 1f : 0f, dtMs);
+            float[] sp = UiFx.spring(onT[i], onV[i], modules.get(i).isEnabled() ? 1f : 0f, dtMs);
+            onT[i] = sp[0];
+            onV[i] = sp[1];
             hoverT[i] = approach(hoverT[i], i == hoveredModule ? 1f : 0f, dtMs);
         }
 
@@ -506,7 +580,25 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             drawPanel(ctx, t, Math.round((1f - t) * 10f), panel, isTop ? mouseX : -1, isTop ? mouseY : -1);
         }
 
-        if (pane() != null) drawWindow(ctx, fade, mouseX, mouseY, dtMs, now);
+        drawParticles(ctx, now);
+
+        if (closing != null) {
+            float k = (now - closing.at()) / (float) WIN_CLOSE_MS;
+            if (k >= 1f || (pane() != null && pane() == closing.pane())) {
+                closing = null;
+            } else {
+                float e = easeOut(k);
+                drawWindow(ctx, fade * (1f - e), -1, -1, 0f, now, closing.pane(), closing.x(), closing.y(), closing.h(),
+                        closing.accent(), closing.title(), 1f - 0.08f * e, false);
+            }
+        }
+        if (pane() != null) {
+            float k = (now - windowShownAt) / (float) WIN_POP_MS;
+            float scale = 0.86f + 0.14f * UiFx.backOut(k);
+            float appear = easeOut(Math.min(1f, k * 1.8f));
+            drawWindow(ctx, fade * appear, mouseX, mouseY, dtMs, now, pane(), wx, wy, wh, windowAccent(), windowTitle(),
+                    scale, true);
+        }
 
         drawStatusLine(ctx, fade, hoveredModule, hoveredGeneral);
         super.render(ctx, mouseX, mouseY, delta);
@@ -544,11 +636,16 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     }
 
     /** Pill-shaped on/off indicator; {@code t} is the animated state, 0 off .. 1 on. */
-    private static void miniSwitch(DrawContext ctx, int x, int y, float t, int accent, float fade) {
-        roundRect(ctx, x, y, SWITCH_W, SWITCH_H, SWITCH_H / 2, argb(lerpRgb(TRACK_OFF, accent, t), fade));
+    /** {@code vel} (spring velocity) stretches the knob while it travels, jelly-like. */
+    private static void miniSwitch(DrawContext ctx, int x, int y, float t, float vel, int accent, float fade) {
+        float c = clamp01(t);
+        roundRect(ctx, x, y, SWITCH_W, SWITCH_H, SWITCH_H / 2, argb(lerpRgb(TRACK_OFF, accent, c), fade));
         int knob = SWITCH_H - 2;
-        int kx = x + 1 + Math.round(t * (SWITCH_W - knob - 2));
-        roundRect(ctx, kx, y + 1, knob, knob, knob / 2, argb(lerpRgb(0xA9ACBD, 0xFFFFFF, t), fade));
+        int stretch = Math.min(4, Math.round(Math.abs(vel) * 0.45f));
+        int kw = knob + stretch;
+        int kx = x + 1 + Math.round(t * (SWITCH_W - knob - 2)) - (vel < 0 ? 0 : stretch / 2);
+        kx = Math.max(x + 1, Math.min(kx, x + SWITCH_W - 1 - kw));
+        roundRect(ctx, kx, y + 1, kw, knob, knob / 2, argb(lerpRgb(0xA9ACBD, 0xFFFFFF, c), fade));
     }
 
     /** Title-bar wash: the accent tint fades out to the right. */
@@ -623,7 +720,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             }
 
             int index = panel.modules.get(i);
-            float t = onT[index], ht = hoverT[index];
+            float tRaw = onT[index], t = clamp01(tRaw), ht = hoverT[index];
             boolean open = windowFor == index;
 
             if (t > 0.01f) {
@@ -641,17 +738,40 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             ctx.drawText(textRenderer, f(name), nameX, textY, argb(color, fade), false);
 
             int sx = r.x() + r.w() - 6 - SWITCH_W;
-            miniSwitch(ctx, sx, r.y() + (r.h() - SWITCH_H) / 2, t, accent, fade);
+            long popAge = Util.getMeasuringTimeMs() - popAt[index];
+            if (popAt[index] != 0 && popAge < POP_MS) {
+                float p = popAge / (float) POP_MS;
+                float e = easeOut(p);
+                int rgb = modules.get(index).isEnabled() ? accent : SUBTEXT;
+                roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 4, argb(rgb, 0.10f * (1f - p) * fade));
+                int rad = Math.round(4 + 30 * e);
+                int ccx = sx + SWITCH_W / 2, ccy = r.y() + r.h() / 2;
+                roundRect(ctx, ccx - rad, ccy - rad, rad * 2, rad * 2, rad, argb(rgb, 0.22f * (1f - p) * fade));
+            }
+            miniSwitch(ctx, sx, r.y() + (r.h() - SWITCH_H) / 2, tRaw, onV[index], accent, fade);
             if (open) roundRect(ctx, sx - 7, r.y() + r.h() / 2 - 2, 4, 4, 2, argb(ACCENT, fade));
         }
         ctx.disableScissor();
     }
 
-    private void drawWindow(DrawContext ctx, float fade, int mx, int my, float dtMs, long now) {
-        BaseScreen p = pane();
-        float winFade = fade * easeOut(Math.min(1f, (now - windowOpenedAt) / (float) WIN_FADE_MS));
+    private int windowAccent() {
+        return windowFor >= 0 && windowFor < modules.size() ? modules.get(windowFor).category().color : ACCENT;
+    }
+
+    /**
+     * Draws a settings window. {@code scale} pops it in / shrinks it out around its centre; {@code live}
+     * is false for the closing copy (no scrollbar, no hover).
+     */
+    private void drawWindow(DrawContext ctx, float fade, int mx, int my, float dtMs, long now, BaseScreen p,
+                            int wx, int wy, int wh, int accent, String title, float scale, boolean live) {
+        if (fade <= 0.01f) return;
+        float winFade = fade * (live ? easeOut(Math.min(1f, (now - windowOpenedAt) / (float) WIN_FADE_MS)) : 1f);
         int totalH = GRAB_H + wh;
-        int accent = windowFor >= 0 && windowFor < modules.size() ? modules.get(windowFor).category().color : ACCENT;
+        ctx.getMatrices().pushMatrix();
+        float pcx = wx + WIN_W / 2f, pcy = wy + totalH / 2f;
+        ctx.getMatrices().translate(pcx, pcy);
+        ctx.getMatrices().scale(scale, scale);
+        ctx.getMatrices().translate(-pcx, -pcy);
 
         shadow(ctx, wx, wy, WIN_W, totalH, fade);
         roundRect(ctx, wx - 1, wy - 1, WIN_W + 2, totalH + 2, WIN_RADIUS + 1, argb(SURFACE, 0.08f * fade));
@@ -661,19 +781,19 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         titleWash(ctx, wx, wy, WIN_W, GRAB_H, WIN_RADIUS, accent, false, fade);
         ctx.fill(wx + 6, wy + GRAB_H - 1, wx + WIN_W - 6, wy + GRAB_H, argb(SURFACE, 0.06f * fade));
         dot(ctx, wx + 11, wy + GRAB_H / 2, accent, fade);
-        ctx.drawText(textRenderer, f(windowTitle()), wx + 21, wy + (GRAB_H - 8) / 2 + 1, argb(SUBTEXT, fade), false);
-        Rect x = closeButton();
-        boolean xHover = x.contains(mx, my);
+        ctx.drawText(textRenderer, f(title), wx + 21, wy + (GRAB_H - 8) / 2 + 1, argb(SUBTEXT, fade), false);
+        Rect x = new Rect(wx + WIN_W - GRAB_H - 2, wy + 1, GRAB_H, GRAB_H - 2);
+        boolean xHover = live && x.contains(mx, my);
         if (xHover) roundRect(ctx, x.x() + 1, x.y() + 1, x.w() - 2, x.h() - 2, 4, argb(WARN, 0.28f * fade));
         ctx.drawText(textRenderer, f("✕"), x.x() + (x.w() - width(textRenderer, "✕")) / 2, wy + (GRAB_H - 8) / 2 + 1,
                 argb(xHover ? TEXT : SUBTEXT, fade), false);
 
-        boolean inside = inPaneArea(mx, my);
+        boolean inside = live && inPaneArea(mx, my);
         ctx.enableScissor(wx, wy + GRAB_H, wx + WIN_W, wy + GRAB_H + wh);
         p.renderPane(ctx, inside ? mx : -1, inside ? my : -1, winFade, dtMs);
         ctx.disableScissor();
 
-        int max = maxScroll();
+        int max = live ? maxScroll() : 0;
         if (max > 0) {
             int trackH = wh - 16;
             int thumbH = Math.max(18, trackH * wh / (wh + max));
@@ -682,6 +802,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             roundRect(ctx, sx, wy + GRAB_H + 8, 2, trackH, 1, argb(SURFACE, 0.05f * fade));
             roundRect(ctx, sx, thumbY, 2, thumbH, 1, argb(ACCENT, 0.7f * fade));
         }
+        ctx.getMatrices().popMatrix();
     }
 
     /** Bottom pill: hovered module's name and description, otherwise the controls hint. */

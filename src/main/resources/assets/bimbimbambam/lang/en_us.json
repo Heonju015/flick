@@ -564,5 +564,7 @@
   "bimbimbambam.gui.noclip.speed": "Speed",
   "bimbimbambam.gui.noclip.speed.desc": "Horizontal blocks per tick",
   "bimbimbambam.gui.noclip.vertical": "Vertical speed",
-  "bimbimbambam.gui.noclip.vertical.desc": "Up / down blocks per tick"
+  "bimbimbambam.gui.noclip.vertical.desc": "Up / down blocks per tick",
+  "bimbimbambam.gui.ui_sound": "Menu sounds",
+  "bimbimbambam.gui.ui_sound.desc": "Toggle and window sounds (0 = off)"
 }

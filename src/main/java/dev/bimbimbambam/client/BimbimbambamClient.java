@@ -29,6 +29,8 @@ import dev.bimbimbambam.client.module.NoClipModule;
 import dev.bimbimbambam.client.module.SafeAnchorModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
+import dev.bimbimbambam.client.ui.ToggleToasts;
+import dev.bimbimbambam.client.ui.UiFx;
 import dev.bimbimbambam.client.ui.ProxyScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -98,6 +100,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new ServerPosRenderer(blink::startBox, () -> BlinkSettings.START_POS_COLOR)::render);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "keystrokes"), keyStrokes::renderHud);
+        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "toggles"), ToggleToasts::render);
+        UiFx.settings = settings;
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);
@@ -139,8 +143,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
 
     private static void toggle(MinecraftClient client, Module module) {
         module.setEnabled(!module.isEnabled());
-        Text state = Text.translatable(module.isEnabled() ? "bimbimbambam.gui.on" : "bimbimbambam.gui.off");
-        client.player.sendMessage(Text.translatable("bimbimbambam.msg.module_toggled", module.name(), state), true);
+        UiFx.toggle(module.isEnabled());
+        ToggleToasts.show(module);
     }
 
     private static boolean isDown(MinecraftClient client, int key) {
