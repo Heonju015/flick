@@ -36,7 +36,7 @@
   "bimbimbambam.gui.category.render": "렌더",
   "bimbimbambam.gui.category.misc": "기타",
   "bimbimbambam.gui.category.client": "클라이언트",
-  "bimbimbambam.gui.click.hint": "클릭: 켜기/끄기  ·  우클릭: 설정  ·  헤더 드래그로 이동",
+  "bimbimbambam.gui.click.hint": "클릭 켜기/끄기 · 우클릭 또는 ⋯ 설정 · Ctrl+F 검색",
   "bimbimbambam.gui.on": "켬",
   "bimbimbambam.gui.off": "끔",
   "bimbimbambam.gui.main.hint": "모듈 클릭: 켜기/끄기 · 우클릭: 설정 · %s 닫기",
@@ -685,5 +685,8 @@
   "bimbimbambam.gui.targetaura.style.bubbles": "비눗방울",
   "bimbimbambam.gui.targetaura.style.snow": "눈송이",
   "bimbimbambam.gui.targetaura.style.wings": "날개",
-  "bimbimbambam.gui.targetaura.style.firefly": "반딧불"
+  "bimbimbambam.gui.targetaura.style.firefly": "반딧불",
+  "bimbimbambam.gui.search": "검색",
+  "bimbimbambam.gui.search.results": "검색 결과",
+  "bimbimbambam.gui.search.none": "찾는 모듈이 없어요"
 }
