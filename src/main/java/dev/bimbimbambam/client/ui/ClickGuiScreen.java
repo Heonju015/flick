@@ -585,6 +585,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         }
 
         drawParticles(ctx, now);
+        drawStatusLine(ctx, fade, hoveredModule, hoveredClient); // under the settings window
 
         if (closing != null) {
             float k = (now - closing.at()) / (float) WIN_CLOSE_MS;
@@ -604,7 +605,6 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
                     scale, true);
         }
 
-        drawStatusLine(ctx, fade, hoveredModule, hoveredClient);
         super.render(ctx, mouseX, mouseY, delta);
     }
 

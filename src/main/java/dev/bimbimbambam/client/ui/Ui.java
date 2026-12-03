@@ -11,17 +11,17 @@ public final class Ui {
     private Ui() {}
 
     // Palette (RGB; alpha applied at draw time so panels can fade in).
-    public static final int ACCENT = 0x9B8AFF;    // violet
-    public static final int ACCENT_2 = 0x62D0FF;  // cyan, end of accent gradients
-    public static final int PANEL = 0x14151C;     // panel / window body
-    public static final int SIDEBAR = 0x0E0F14;   // headers and title bars
+    public static final int ACCENT = 0xB8A4FF;    // lavender
+    public static final int ACCENT_2 = 0xFFA6C9;  // sakura pink, end of accent gradients
+    public static final int PANEL = 0x18161F;     // panel / window body
+    public static final int SIDEBAR = 0x110F17;   // headers and title bars
     public static final int SURFACE = 0xFFFFFF;   // drawn at low alpha for hovers / fields / hairlines
-    public static final int TEXT = 0xF1F2F7;
-    public static final int SUBTEXT = 0x8A8EA3;
-    public static final int TRACK_OFF = 0x2B2E3D;
-    public static final int ON_ACCENT = 0x16122E;
-    public static final int GOOD = 0x5EE3A1;
-    public static final int WARN = 0xFF6B81;
+    public static final int TEXT = 0xF5F2FB;
+    public static final int SUBTEXT = 0x9A95B0;
+    public static final int TRACK_OFF = 0x34304A;
+    public static final int ON_ACCENT = 0x1E1630;
+    public static final int GOOD = 0x8FE3C1;      // mint
+    public static final int WARN = 0xFF8FA3;
 
     /**
      * Jua (rounded, assets/bimbimbambam/font/smooth.json); glyphs it lacks come from Pretendard Medium,

@@ -334,15 +334,20 @@ public abstract class BaseScreen extends Screen {
 
     // ---------------------------------------------------------------- shared widgets
 
+    /** Section heading: small gradient pill marker + label. */
     protected void drawSectionLabel(DrawContext ctx, float fade, int y, Text label) {
-        ctx.drawText(textRenderer, f(label.copy().formatted(net.minecraft.util.Formatting.BOLD)), px + PAD, y + 3,
-                argb(ACCENT, 0.85f * fade), false);
+        roundRect(ctx, px + PAD, y + 4, 3, 8, 1, argb(ACCENT_2, 0.9f * fade));
+        ctx.drawText(textRenderer, f(label.copy().formatted(net.minecraft.util.Formatting.BOLD)), px + PAD + 7, y + 4,
+                argb(lerpRgb(ACCENT, TEXT, 0.25f), fade), false);
     }
 
+    /** Each setting sits on its own soft card; hovering lifts it a touch. */
     protected void drawRowBase(DrawContext ctx, float fade, int mx, int my, Rect row, String label, String desc) {
-        if (row.contains(mx, my)) roundRect(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 4, argb(SURFACE, 0.045f * fade));
+        boolean hover = row.contains(mx, my);
+        roundRect(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 7, argb(SURFACE, (hover ? 0.07f : 0.035f) * fade));
+        if (hover) roundRect(ctx, row.x(), row.y() + 6, 2, row.h() - 12, 1, argb(ACCENT, 0.9f * fade));
         ctx.drawText(textRenderer, f(Text.translatable(label)), px + PAD, row.y() + 5, argb(TEXT, fade), false);
-        ctx.drawText(textRenderer, f(Text.translatable(desc)), px + PAD, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
+        ctx.drawText(textRenderer, f(Text.translatable(desc)), px + PAD, row.y() + 15, argb(SUBTEXT, 0.9f * fade), false);
     }
 
     /** Row rect spanning the panel's inner width. */
@@ -362,11 +367,10 @@ public abstract class BaseScreen extends Screen {
 
         if (active) {
             float pulse = 0.55f + 0.45f * (float) Math.sin(Util.getMeasuringTimeMs() / 140.0);
-            roundRect(ctx, box.x() - 1, box.y() - 1, box.w() + 2, box.h() + 2, 4, argb(ACCENT, pulse * fade));
-            roundRect(ctx, box, argb(PANEL, fade));
+            roundRect(ctx, box.x() - 1, box.y() - 1, box.w() + 2, box.h() + 2, (box.h() + 2) / 2, argb(ACCENT_2, pulse * fade));
+            roundRect(ctx, box.x(), box.y(), box.w(), box.h(), box.h() / 2, argb(PANEL, fade));
         } else {
-            roundRect(ctx, box, argb(SURFACE, (hover ? 0.13f : 0.06f) * fade));
-            if (hover) roundRect(ctx, box.x(), box.y() + box.h() - 1, box.w(), 1, 0, argb(ACCENT, 0.7f * fade));
+            roundRect(ctx, box.x(), box.y(), box.w(), box.h(), box.h() / 2, argb(hover ? ACCENT : SURFACE, (hover ? 0.3f : 0.06f) * fade));
         }
 
         int key = slot.get(root);
@@ -389,26 +393,33 @@ public abstract class BaseScreen extends Screen {
 
     /** @param t knob position, 0 = off, 1 = on (animated by the caller) */
     protected void drawSwitch(DrawContext ctx, float fade, Rect s, float t) {
-        roundRect(ctx, s.x(), s.y(), s.w(), s.h(), s.h() / 2, argb(lerpRgb(TRACK_OFF, ACCENT, t), fade));
+        roundRect(ctx, s.x(), s.y(), s.w(), s.h(), s.h() / 2, argb(TRACK_OFF, fade));
+        if (t > 0.01f) {
+            roundRectHGradient(ctx, s.x(), s.y(), s.w(), s.h(), s.h() / 2, argb(ACCENT, t * fade), argb(ACCENT_2, t * fade),
+                    true, true);
+        }
         int knob = s.h() - 4;
         int knobX = s.x() + 2 + Math.round(t * (s.w() - knob - 4));
-        roundRect(ctx, knobX, s.y() + 2, knob, knob, knob / 2, argb(lerpRgb(0xB8BACA, 0xFFFFFF, t), fade));
+        roundRect(ctx, knobX, s.y() + 3, knob, knob, knob / 2, argb(0x000000, 0.18f * fade)); // tiny shadow
+        roundRect(ctx, knobX, s.y() + 2, knob, knob, knob / 2, argb(lerpRgb(0xC9C5D8, 0xFFFFFF, t), fade));
     }
 
     protected void drawStepper(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean usable) {
         boolean hover = usable && r.contains(mx, my);
-        if (hover) roundRect(ctx, r, argb(ACCENT, 0.35f * fade));
-        else roundRect(ctx, r, argb(SURFACE, (usable ? 0.07f : 0.03f) * fade));
+        int rad = Math.min(r.w(), r.h()) / 2;
+        if (hover) roundRect(ctx, r.x(), r.y(), r.w(), r.h(), rad, argb(ACCENT, 0.45f * fade));
+        else roundRect(ctx, r.x(), r.y(), r.w(), r.h(), rad, argb(SURFACE, (usable ? 0.08f : 0.03f) * fade));
         int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
         ctx.drawText(textRenderer, f(label), r.x() + (r.w() - width(textRenderer, label)) / 2 + 1, r.y() + 4, color, false);
     }
 
     /** Filled bar with a centered value; {@code t} is the fill fraction 0..1. */
     protected void drawValueBar(DrawContext ctx, float fade, Rect b, float t, Text value) {
-        roundRect(ctx, b, argb(SURFACE, 0.06f * fade));
-        int fill = Math.max(4, Math.round(Math.max(0f, Math.min(1f, t)) * b.w()));
-        hGradient(ctx, b.x(), b.y() + b.h() - 2, fill, 2, ACCENT, ACCENT_2, fade);
-        hGradient(ctx, b.x(), b.y(), fill, b.h() - 2, ACCENT, ACCENT_2, 0.22f * fade);
+        int rad = b.h() / 2;
+        roundRect(ctx, b.x(), b.y(), b.w(), b.h(), rad, argb(TRACK_OFF, 0.85f * fade));
+        int fill = Math.max(b.h(), Math.round(Math.max(0f, Math.min(1f, t)) * b.w()));
+        roundRectHGradient(ctx, b.x(), b.y(), fill, b.h(), rad, argb(ACCENT, 0.55f * fade), argb(ACCENT_2, 0.55f * fade),
+                true, true);
         ctx.drawText(textRenderer, f(value), b.x() + (b.w() - width(textRenderer, value)) / 2, b.y() + 4,
                 argb(TEXT, fade), true);
     }
