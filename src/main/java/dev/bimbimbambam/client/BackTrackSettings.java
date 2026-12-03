@@ -1,39 +1,42 @@
 package dev.bimbimbambam.client;
 
-/** BackTrack module: holds the hit target at an older position while it moves away. */
-public final class BackTrackSettings {
-    public static final int MIN_LATENCY_MS = 50;
-    public static final int MAX_LATENCY_MS = 1000;
-    public static final int LATENCY_STEP_MS = 50;
-    /** Vape-style tick BackTrack: how many past ticks of hitboxes can be hit. 0 = off. */
-    public static final int MAX_TICKS = 20;
-    /** Swatches offered for the server-position box (RGB). */
+/** BackTrack: delays incoming server packets so your target stays where it was while it backs off. */
+public final class BackTrackSettings extends ModuleSettings {
+    /** Swatches offered for outline colors (RGB); also used by ESP. */
     public static final int[] COLOR_PRESETS = {
             0xFF5555, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x55FFFF, 0x5555FF, 0xAA55FF, 0xFFFFFF
     };
 
-    public boolean enabled = false;
-    public int latencyMs = 300;
-    public boolean renderServerPos = true;
-    public int serverPosColor = 0xFF5555;
-    public int toggleKey = ModSettings.UNBOUND;
-    /** Past ticks whose hitboxes still take your hits; 0 disables tick BackTrack. */
-    public int ticks = 0;
-    /** Outline the stored past-tick hitboxes. */
-    public boolean renderTicks = true;
+    public enum Target { LAST_HIT, NEAREST }
 
-    void sanitize() {
-        latencyMs = clampLatency(latencyMs);
-        serverPosColor &= 0xFFFFFF;
-        ticks = clampTicks(ticks);
+    /** Names line up with {@link #COLOR_PRESETS}. */
+    public enum Color {
+        RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, WHITE;
+
+        public int rgb() {
+            return COLOR_PRESETS[ordinal()];
+        }
     }
 
-    public static int clampTicks(int t) {
-        return Math.max(0, Math.min(MAX_TICKS, t));
-    }
+    public int delayMs = 300;
+    /** Only hold while the target's real position is within this distance of you (blocks). */
+    public double range = 6.0;
+    public Target target = Target.LAST_HIT;
+    /** LAST_HIT: keep the target this long after your last hit on it. */
+    public int combatMs = 1500;
+    /** Release as soon as the target's real position is closer to you than the one you see. */
+    public boolean onlyRetreating = true;
+    /** Release everything the moment the server reports damage or knockback on you. */
+    public boolean flushOnHurt = true;
+    public boolean renderRealPos = true;
+    public Color color = Color.RED;
 
-    public static int clampLatency(int ms) {
-        int clamped = Math.max(MIN_LATENCY_MS, Math.min(MAX_LATENCY_MS, ms));
-        return Math.round(clamped / (float) LATENCY_STEP_MS) * LATENCY_STEP_MS;
+    @Override
+    protected void sanitize() {
+        delayMs = (int) snap(delayMs, 50, 1000, 25);
+        range = snap(range, 3, 8, 0.5);
+        combatMs = (int) snap(combatMs, 500, 5000, 250);
+        if (target == null) target = Target.LAST_HIT;
+        if (color == null) color = Color.RED;
     }
 }

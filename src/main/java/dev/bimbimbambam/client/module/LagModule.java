@@ -1,23 +1,20 @@
 package dev.bimbimbambam.client.module;
 
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Supplier;
 
 import dev.bimbimbambam.client.FakeLagMode;
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.LagSettings;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.PacketDelayQueue;
-import dev.bimbimbambam.client.PlayerFreezer;
 import dev.bimbimbambam.client.SettingsStore;
-import dev.bimbimbambam.client.ui.LagSettingsScreen;
+import dev.bimbimbambam.client.ui.Opt;
 import io.netty.channel.ChannelFutureListener;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.Entity;
 import net.minecraft.network.ClientConnection;
 import net.minecraft.network.NetworkSide;
 import net.minecraft.network.packet.Packet;
@@ -25,97 +22,78 @@ import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * FakeLag. Holds outgoing play packets for {@link LagSettings#delayMs} plus a random
- * {@link LagSettings#transmissionOffsetMs}, then sends them in order; {@link FakeLagMode} decides when
- * holding is on. Can also freeze other players on screen. Packets arrive from the main and netty threads, so the queue and its
- * owning connection are guarded by {@link #lock}. The queue is flushed before a protocol transition and
- * dropped when its connection closes or is replaced.
+ * FakeLag. Holds outgoing play packets and sends them later, in order, so the server sees you late.
+ *
+ * <p>Threads: packets are sent from the main thread and from netty, so the queue and the connection
+ * that owns it are guarded by {@link #lock}. The hold decision ({@link #holding}) is computed on the
+ * main thread at the end of each tick and only read by the send path.
+ *
+ * <p>Always sent immediately: keep-alive replies in BLINK (a held reply times you out in ~15 s), and,
+ * when enabled, attacks (everything held goes first). A teleport confirm flushes the queue first, so
+ * moves from before a server teleport never land after it. Held packets go out before any protocol
+ * transition and are dropped when their connection closes or is replaced.
+ *
+ * <p>Classification: outgoing timing only; the server applies everything, just late. Movement
+ * anticheats flag bursts of delayed moves. online: any detection = account ban, use an alt.
  */
-public final class LagModule implements Module {
+public final class LagModule extends SimpleModule<LagSettings> {
     /** ~13 minutes of movement packets; past this the oldest held packet is sent. */
     private static final int MAX_QUEUED = 16384;
-    /** "Forever" for the infinite delay; small enough that nanoTime + this cannot overflow. */
-    private static final long INFINITE_NANOS = Long.MAX_VALUE / 4;
-    /** Dynamic / Repel only engage against a player this close (blocks). */
-    private static final double COMBAT_RANGE = 6.0;
+    /** BLINK's "forever"; small enough that nanoTime + this cannot overflow. */
+    private static final long FOREVER_NANOS = Long.MAX_VALUE / 4;
     private static final double REPEL_EPSILON = 1.0E-4;
-    private static LagModule instance;
-    /** Set while re-sending a held packet so the send mixin lets it through. */
+    /** Set while a held packet is re-sent so the send hook lets it through. */
     private static final ThreadLocal<Boolean> RELEASING = ThreadLocal.withInitial(() -> false);
+
+    private static LagModule instance;
 
     private record Queued(Packet<?> packet, ChannelFutureListener listener, boolean flush) {}
 
-    private final ModSettings root;
-    private final SettingsStore store;
-    private final PlayerFreezer freezer = new PlayerFreezer();
     private final Object lock = new Object();
     private final PacketDelayQueue<Queued> queue = new PacketDelayQueue<>(MAX_QUEUED);
     private ClientConnection owner;
-    private final Supplier<Entity> freezeExclusion;
-    /** Mode decision, recomputed every end tick on the main thread and read by the send path. */
-    private volatile boolean holding = true;
+    private volatile boolean holding;
     /** Position in the last movement packet that actually left the client, or null. */
     private volatile Vec3d serverPos;
+    private volatile int selfId = -1;
 
-    /** @param freezeExclusion player the freezer must leave alone (BackTrack's held target), may return null */
-    public LagModule(ModSettings root, SettingsStore store, Supplier<Entity> freezeExclusion) {
-        this.root = root;
-        this.store = store;
-        this.freezeExclusion = freezeExclusion;
+    public LagModule(ModSettings root, SettingsStore store) {
+        super(root, store, "lag", Category.MOVEMENT, s -> s.lag, KeySlot.LAG_TOGGLE);
         instance = this;
     }
 
-    private boolean delaying() {
-        return settings().enabled && settings().delayOutgoing;
-    }
-
-    private LagSettings settings() {
-        return root.lag;
+    @Override
+    protected List<Opt> options() {
+        return List.of(
+                new Opt.Choice<>(key("mode"), key("mode.desc"), FakeLagMode.values(),
+                        () -> settings().mode, v -> settings().mode = v),
+                new Opt.Slider(key("delay"), key("delay.desc"), 50, 1000, 25, "%.0fms",
+                        () -> settings().delayMs, v -> settings().delayMs = (int) v),
+                new Opt.Slider(key("jitter"), key("jitter.desc"), 0, 200, 10, "%.0fms",
+                        () -> settings().jitterMs, v -> settings().jitterMs = (int) v),
+                new Opt.Slider(key("range"), key("range.desc"), 3, 10, 0.5, "%.1f",
+                        () -> settings().combatRange, v -> settings().combatRange = v),
+                new Opt.Toggle(key("flush_attack"), key("flush_attack.desc"),
+                        () -> settings().flushOnAttack, v -> settings().flushOnAttack = v),
+                new Opt.Toggle(key("flush_hurt"), key("flush_hurt.desc"),
+                        () -> settings().flushOnHurt, v -> settings().flushOnHurt = v),
+                new Opt.Slider(key("max_held"), key("max_held.desc"), 0, 500, 10, "%.0f",
+                        () -> settings().maxHeld, v -> settings().maxHeld = (int) v),
+                new Opt.Toggle(key("server_pos"), key("server_pos.desc"),
+                        () -> settings().showServerPos, v -> settings().showServerPos = v));
     }
 
     @Override
-    public Text name() {
-        return Text.translatable("bimbimbambam.module.lag");
-    }
-
-    @Override
-    public Text description() {
-        return Text.translatable("bimbimbambam.module.lag.desc");
-    }
-
-    @Override
-    public Category category() {
-        return Category.MOVEMENT;
-    }
-
-    @Override
-    public boolean isEnabled() {
-        return settings().enabled;
-    }
-
-    @Override
-    public void setEnabled(boolean enabled) {
+    protected void onDisable(MinecraftClient client) {
+        holding = false;
         synchronized (lock) {
-            settings().enabled = enabled;
-            if (!delaying()) releaseAll();
+            releaseAll();
         }
-        store.save(root);
-    }
-
-    @Override
-    public KeySlot toggleKey() {
-        return KeySlot.LAG_TOGGLE;
-    }
-
-    @Override
-    public Screen createSettingsScreen(Screen parent) {
-        return new LagSettingsScreen(parent, root, store);
     }
 
     @Override
@@ -127,35 +105,36 @@ public final class LagModule implements Module {
                 dropQueue();
                 return;
             }
-            if (!delaying()) releaseAll();
+            if (!settings().enabled) releaseAll();
             else releaseDue(System.nanoTime());
         }
     }
 
     @Override
     public void onEndTick(MinecraftClient client) {
-        if (client.player == null) serverPos = null;
-        boolean hold = computeHolding(client);
+        ClientPlayerEntity self = client.player;
+        if (self == null) serverPos = null;
+        selfId = self == null ? -1 : self.getId();
+        boolean hold = settings().enabled && computeHolding(client);
         holding = hold;
         if (!hold) {
             synchronized (lock) {
                 releaseAll();
             }
         }
-        freezer.update(client, playersFrozen(), targetFrozen() ? null : freezeExclusion.get(), settings().freezeRefreshMs);
     }
 
     private boolean computeHolding(MinecraftClient client) {
         FakeLagMode mode = settings().mode;
-        if (mode == FakeLagMode.LATENCY) return true;
+        if (mode == FakeLagMode.LATENCY || mode == FakeLagMode.BLINK) return true;
         ClientPlayerEntity self = client.player;
         if (self == null || client.world == null) return false;
-        PlayerEntity enemy = nearestEnemy(client, self);
+        PlayerEntity enemy = nearestEnemy(client, self, settings().combatRange);
         if (enemy == null) return false;
         if (mode == FakeLagMode.DYNAMIC) return true;
 
-        // REPEL: hold while we are closing in (this tick's movement brought us nearer), and keep holding
-        // while the server still has us farther from the enemy than we really are.
+        // REPEL: hold while this tick's movement brought us nearer, and keep holding while the server
+        // still has us farther from the enemy than we really are.
         Vec3d enemyPos = enemy.getEntityPos();
         double nowSq = self.getEntityPos().squaredDistanceTo(enemyPos);
         double prevSq = new Vec3d(self.lastX, self.lastY, self.lastZ).squaredDistanceTo(enemyPos);
@@ -164,12 +143,11 @@ public final class LagModule implements Module {
         return sent != null && nowSq < sent.squaredDistanceTo(enemyPos) - REPEL_EPSILON;
     }
 
-    /** Nearest other living, non-spectator player within {@link #COMBAT_RANGE}. No team filter. */
-    private static PlayerEntity nearestEnemy(MinecraftClient client, ClientPlayerEntity self) {
+    private static PlayerEntity nearestEnemy(MinecraftClient client, ClientPlayerEntity self, double range) {
         PlayerEntity best = null;
-        double bestSq = COMBAT_RANGE * COMBAT_RANGE;
+        double bestSq = range * range;
         for (PlayerEntity p : client.world.getPlayers()) {
-            if (p == self || p.isRemoved() || !p.isAlive() || p.isSpectator()) continue;
+            if (p == self || p.isRemoved() || !p.isAlive() || p.isSpectator() || self.isTeammate(p)) continue;
             double d = p.squaredDistanceTo(self);
             if (d <= bestSq) {
                 bestSq = d;
@@ -179,30 +157,21 @@ public final class LagModule implements Module {
         return best;
     }
 
+    /** True while FakeLag is on and currently holding packets (read by PlayerFreeze). */
     public static boolean isHolding() {
-        LagModule module = instance;
-        return module != null && module.delaying() && module.holding;
+        LagModule m = instance;
+        return m != null && m.settings().enabled && m.holding;
     }
 
-    public boolean playersFrozen() {
-        return settings().enabled && settings().freezePlayers;
+    public static int queuedCount() {
+        LagModule m = instance;
+        if (m == null) return 0;
+        synchronized (m.lock) {
+            return m.queue.size();
+        }
     }
 
-    /** Freeze is on and also covers the player you are hitting. */
-    public boolean targetFrozen() {
-        return playersFrozen() && settings().freezeTarget;
-    }
-
-    public static int frozenCount() {
-        LagModule module = instance;
-        return module == null ? 0 : module.freezer.frozenCount();
-    }
-
-    @Override
-    public void cancel(MinecraftClient client) {
-    }
-
-    /** Your hitbox at the last position the server received, while packets are held; else null. */
+    /** Your hitbox where the server last saw you, while packets are held; else null. */
     public Box serverPosBox() {
         if (!settings().enabled || !settings().showServerPos) return null;
         ClientPlayerEntity self = MinecraftClient.getInstance().player;
@@ -211,45 +180,48 @@ public final class LagModule implements Module {
         return self.getDimensions(self.getPose()).getBoxAt(pos);
     }
 
-    public static int queuedCount() {
-        LagModule module = instance;
-        if (module == null) return 0;
-        synchronized (module.lock) {
-            return module.queue.size();
+    /** Called on the main thread when the server reports damage on an entity. */
+    public static void onDamage(int entityId) {
+        LagModule m = instance;
+        if (m == null || !m.settings().enabled || !m.settings().flushOnHurt || entityId != m.selfId) return;
+        synchronized (m.lock) {
+            m.releaseAll();
         }
     }
+
+    // ---------------------------------------------------------------- send path
 
     /**
      * Called from {@code ClientConnection.send} HEAD.
      * @return true when the packet was queued and the original send must be cancelled
      */
     public static boolean intercept(ClientConnection connection, Packet<?> packet, ChannelFutureListener listener, boolean flush) {
-        LagModule module = instance;
-        if (module == null || connection.getSide() != NetworkSide.CLIENTBOUND) return false;
+        LagModule m = instance;
+        if (m == null || connection.getSide() != NetworkSide.CLIENTBOUND) return false;
         if (RELEASING.get()) {
-            module.noteSent(packet);
+            m.noteSent(packet);
             return false;
         }
-        // Only play-phase traffic is held; anything else (login, configuration) flushes what is queued first.
+        // Only play-phase traffic is held; anything else (login, configuration) flushes the queue first.
         if (!(connection.getPacketListener() instanceof ClientPlayNetworkHandler)) {
-            module.releaseFor(connection);
+            m.releaseFor(connection);
             return false;
         }
-        boolean queued = module.enqueue(connection, packet, listener, flush);
-        if (!queued) module.noteSent(packet);
+        boolean queued = m.enqueue(connection, packet, listener, flush);
+        if (!queued) m.noteSent(packet);
         return queued;
+    }
+
+    /** Called from {@code ClientConnection.transitionOutbound} HEAD: held packets belong to the old state. */
+    public static void beforeOutboundTransition(ClientConnection connection) {
+        LagModule m = instance;
+        if (m != null) m.releaseFor(connection);
     }
 
     private void noteSent(Packet<?> packet) {
         if (packet instanceof PlayerMoveC2SPacket move && move.changesPosition()) {
             serverPos = new Vec3d(move.getX(0), move.getY(0), move.getZ(0));
         }
-    }
-
-    /** Called from {@code ClientConnection.transitionOutbound} HEAD: held packets belong to the old state. */
-    public static void beforeOutboundTransition(ClientConnection connection) {
-        LagModule module = instance;
-        if (module != null) module.releaseFor(connection);
     }
 
     private void releaseFor(ClientConnection connection) {
@@ -259,33 +231,31 @@ public final class LagModule implements Module {
     }
 
     private boolean enqueue(ClientConnection connection, Packet<?> packet, ChannelFutureListener listener, boolean flush) {
+        LagSettings s = settings();
         synchronized (lock) {
             if (owner != null && owner != connection) dropQueue();
-            if (!delaying() || !holding || (settings().flushOnAttack && isAttack(packet))) {
+            if (!s.enabled || !holding || (s.flushOnAttack && isAttack(packet))) {
                 releaseAll();
                 return false;
             }
-            if (settings().movementOnly && !(packet instanceof PlayerMoveC2SPacket)) {
-                // The server ignores moves until it gets the teleport confirm, then expects moves from the
-                // new position; held pre-teleport moves after the confirm would rubber-band you.
-                if (packet instanceof TeleportConfirmC2SPacket) releaseAll();
+            if (packet instanceof TeleportConfirmC2SPacket) {
+                releaseAll();
                 return false;
             }
-            // Held keep-alive replies get you kicked for timing out (~15 s), so they skip an infinite hold.
-            if (settings().infiniteDelay && packet instanceof KeepAliveC2SPacket) return false;
+            boolean blink = s.mode == FakeLagMode.BLINK;
+            if (blink && packet instanceof KeepAliveC2SPacket) return false;
+
             long now = System.nanoTime();
             owner = connection;
             releaseDue(now);
-            int offset = settings().transmissionOffsetMs;
-            int jitterMs = offset > 0 ? ThreadLocalRandom.current().nextInt(offset + 1) : 0;
-            long delayNanos = settings().infiniteDelay ? INFINITE_NANOS : (settings().delayMs + jitterMs) * 1_000_000L;
+            int jitter = s.jitterMs > 0 ? ThreadLocalRandom.current().nextInt(s.jitterMs + 1) : 0;
+            long delayNanos = blink ? FOREVER_NANOS : (s.delayMs + jitter) * 1_000_000L;
             Queued evicted = queue.offer(new Queued(packet, listener, flush), now, delayNanos);
             if (evicted != null) {
                 sendNow(connection, evicted);
                 connection.flush();
             }
-            int threshold = settings().autoSendThreshold;
-            if (threshold > 0 && queue.size() >= threshold) releaseAll();
+            if (s.maxHeld > 0 && queue.size() >= s.maxHeld) releaseAll();
             return true;
         }
     }
@@ -314,7 +284,7 @@ public final class LagModule implements Module {
         if (owner == null) return;
         ClientConnection connection = owner;
         if (queue.releaseDue(nowNanos, q -> sendNow(connection, q)) > 0) connection.flush();
-        if (queue.isEmpty() && !delaying()) owner = null;
+        if (queue.isEmpty()) owner = null;
     }
 
     private void releaseAll() {

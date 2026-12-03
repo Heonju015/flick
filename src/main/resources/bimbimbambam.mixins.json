@@ -4,6 +4,7 @@
   "package": "dev.bimbimbambam.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ClientConnectionAccessor",
     "ClientConnectionMixin",
     "ClientConnectionProxyMixin",
     "ClientPlayNetworkHandlerMixin",
@@ -12,6 +13,7 @@
     "BlockItemInvoker",
     "ClientPlayerInteractionManagerAccessor",
     "ClientPlayerInteractionManagerMixin",
+    "EntityS2CPacketAccessor",
     "EntityTeamColorMixin",
     "EspOutlineMixin",
     "GameRendererAccessor",

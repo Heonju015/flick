@@ -1,24 +1,16 @@
 package dev.bimbimbambam.client;
 
-/** How FakeLag decides when to hold outgoing packets. */
+/** When FakeLag holds outgoing packets. Names match older configs. */
 public enum FakeLagMode {
-    /** Always hold every packet for the configured delay. */
-    LATENCY("bimbimbambam.gui.lag.mode.latency"),
-    /** Hold only while an enemy player is within combat range; send normally otherwise. */
-    DYNAMIC("bimbimbambam.gui.lag.mode.dynamic"),
+    /** Always hold each packet for the delay. */
+    LATENCY,
+    /** Hold only while an enemy player is within combat range. */
+    DYNAMIC,
     /**
-     * Hold only while your real position is closer to the nearest enemy than the position the server
-     * last received, so the server keeps you at the farther spot; release as soon as you back off.
+     * Hold only while you are closing in on the nearest enemy (or the server still has you farther
+     * away than you are), so the server keeps you at the farther spot; release once you back off.
      */
-    REPEL("bimbimbambam.gui.lag.mode.repel");
-
-    private final String translationKey;
-
-    FakeLagMode(String translationKey) {
-        this.translationKey = translationKey;
-    }
-
-    public String translationKey() {
-        return translationKey;
-    }
+    REPEL,
+    /** Hold everything until FakeLag is turned off or a flush event; keep-alives still go out. */
+    BLINK
 }
