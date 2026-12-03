@@ -17,16 +17,10 @@ import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.module.AnimationModule;
 import dev.bimbimbambam.client.module.ViewModelModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
-import dev.bimbimbambam.client.ui.ProxyScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -47,10 +41,6 @@ public final class BimbimbambamClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         settings = store.load();
-        ProxyManager.init(settings.proxy);
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof MultiplayerScreen) addProxyButton(screen, width);
-        });
         // New modules are registered here, in display order.
         EspModule esp = new EspModule(settings, store);
         LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
@@ -95,19 +85,6 @@ public final class BimbimbambamClient implements ClientModInitializer {
             for (Module module : modules) module.cancel(client);
             client.setScreen(new ClickGuiScreen(modules, settings, store));
         }
-    }
-
-    /** Proxy button at the top right of the Multiplayer (server list) screen. */
-    private void addProxyButton(net.minecraft.client.gui.screen.Screen screen, int width) {
-        ProxySettings p = settings.proxy;
-        Text label = Text.translatable(p.active() ? "bimbimbambam.gui.proxy.button_on" : "bimbimbambam.gui.proxy.button_off");
-        ButtonWidget button = ButtonWidget.builder(label,
-                        b -> MinecraftClient.getInstance().setScreen(new ProxyScreen(screen, settings, store)))
-                .dimensions(width - 106, 6, 100, 20)
-                .tooltip(Tooltip.of(p.active() ? Text.literal(p.type.name() + " " + p.host + ":" + p.port)
-                        : Text.translatable("bimbimbambam.gui.proxy.button_tip")))
-                .build();
-        Screens.getButtons(screen).add(button);
     }
 
     private static void toggle(MinecraftClient client, Module module) {
