@@ -102,6 +102,17 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
     @Override
     public void resetHudPos() {
         setHudPos(TargetHudSettings.DEFAULT_X, TargetHudSettings.DEFAULT_Y);
+        settings().hudScale = 1.0;
+    }
+
+    @Override
+    public double hudScale() {
+        return settings().hudScale;
+    }
+
+    @Override
+    public void setHudScale(double scale) {
+        settings().hudScale = scale;
     }
 
     @Override
@@ -126,6 +137,13 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
             e = client.player;
             a = 1f;
             pop = 1f;
+        }
+        if (preview && e == null) { // no player (title screen): placeholder card to position
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().translate(x, y);
+            draw(ctx, client.textRenderer, null, 20f, 20f, 0f, 1f);
+            ctx.getMatrices().popMatrix();
+            return;
         }
         if (e == null || a < 0.01f) {
             if (a < 0.01f) shown = null;
@@ -162,7 +180,10 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
         if (s.showHead) {
             int hx = PAD, hy = (H - HEAD) / 2;
             roundRect(ctx, hx - 1, hy - 1, HEAD + 2, HEAD + 2, 5, argb(lerpRgb(ACCENT_2, 0xFFFFFF, 0.3f), 0.55f * a));
-            if (e instanceof AbstractClientPlayerEntity p) {
+            if (e == null) {
+                roundRect(ctx, hx, hy, HEAD, HEAD, 4, argb(ACCENT, 0.35f * a));
+                ctx.drawText(tr, f("?"), hx + (HEAD - width(tr, "?")) / 2, hy + 11, argb(TEXT, a), false);
+            } else if (e instanceof AbstractClientPlayerEntity p) {
                 PlayerSkinDrawer.draw(ctx, p.getSkin(), hx, hy, HEAD, argb(lerpRgb(0xFFFFFF, 0xFF8090, hurt), a));
             } else {
                 roundRect(ctx, hx, hy, HEAD, HEAD, 4, argb(ACCENT, 0.35f * a));
@@ -177,18 +198,19 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
         String hpText = "♥ " + fmt(hp);
         int hpW = width(tr, hpText);
         ctx.drawText(tr, f(hpText), right - hpW, 7, argb(ACCENT_2, a), false);
-        Text name = Text.literal(trim(tr, e.getName().getString(), right - hpW - 6 - left)).formatted(Formatting.BOLD);
+        String rawName = e == null ? Text.translatable("bimbimbambam.gui.targethud.sample").getString() : e.getName().getString();
+        Text name = Text.literal(trim(tr, rawName, right - hpW - 6 - left)).formatted(Formatting.BOLD);
         ctx.drawText(tr, f(name), left, 7, argb(TEXT, a), false);
 
         // health bar: track, ghost (recent damage), health gradient, absorption
         int bx = left, by = 19, bw = right - left, bh = 6;
         roundRect(ctx, bx, by, bw, bh, 3, argb(TRACK_OFF, 0.9f * a));
-        float healthOnly = Math.min(e.getHealth(), max);
+        float healthOnly = e == null ? hp : Math.min(e.getHealth(), max);
         int ghostW = Math.round(bw * Math.min(1f, Math.min(ghostHp, max) / max));
         if (ghostW > 0) roundRect(ctx, bx, by, ghostW, bh, 3, argb(0xFFFFFF, 0.28f * a));
-        int hw = Math.round(bw * Math.min(1f, Math.min(shownHp, healthOnly) / max));
+        int hw = Math.round(bw * Math.min(1f, Math.min(e == null ? hp : shownHp, healthOnly) / max));
         if (hw > 0) roundRectHGradient(ctx, bx, by, hw, bh, 3, argb(ACCENT_2, a), argb(ACCENT, a), true, true);
-        float abs = e.getAbsorptionAmount();
+        float abs = e == null ? 0f : e.getAbsorptionAmount();
         if (abs > 0) {
             int aw = Math.round(bw * Math.min(1f, abs / max));
             roundRect(ctx, bx + bw - aw, by + 1, aw, bh - 2, 2, argb(GOLD, 0.85f * a));
@@ -197,10 +219,10 @@ public final class TargetHudModule extends SimpleModule<TargetHudSettings> imple
         if (!s.showArmor) return;
         int ix = left, iy = 28;
         for (EquipmentSlot slot : ARMOR) {
-            item(ctx, e.getEquippedStack(slot), ix, iy, a);
+            item(ctx, e == null ? ItemStack.EMPTY : e.getEquippedStack(slot), ix, iy, a);
             ix += 18;
         }
-        item(ctx, e.getMainHandStack(), ix + 4, iy, a);
+        item(ctx, e == null ? ItemStack.EMPTY : e.getMainHandStack(), ix + 4, iy, a);
     }
 
     /** Item at 3/4 size with a rounded durability bar under it. */

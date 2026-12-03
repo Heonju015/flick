@@ -57,7 +57,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     private final float[] onT, onV, hoverT;
     private final BaseScreen[] rootPanes;
     private final Deque<BaseScreen> stack = new ArrayDeque<>();
-    private final float[] railHover = new float[Category.values().length + 2];
+    private final float[] railHover = new float[Category.values().length + 3];
 
     private final long openedAt = Util.getMeasuringTimeMs();
     private long lastFrameMs = openedAt, catChangedAt = openedAt, pageAt;
@@ -67,6 +67,9 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     private int paneFor = -1;
     private float split, railSel = -1, scroll, scrollTarget, paneScroll;
     private int wx, wy, ww, wh;
+    /** Menu size (General → 메뉴 크기); everything is laid out in a virtual screen of width / ms. */
+    private float ms = 1f;
+    private int vw, vh;
 
     private record Particle(float x, float y, float vx, float vy, long born, String glyph, int rgb) {}
 
@@ -82,7 +85,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         onV = new float[n];
         hoverT = new float[n];
         for (int i = 0; i < n; i++) onT[i] = this.modules.get(i).isEnabled() ? 1f : 0f;
-        rootPanes = new BaseScreen[n + 1];
+        rootPanes = new BaseScreen[n + 2];
         version = FabricLoader.getInstance().getModContainer("bimbimbambam")
                 .map(c -> "v" + c.getMetadata().getVersion().getFriendlyString()).orElse("");
     }
@@ -95,10 +98,13 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     @Override
     protected void init() {
-        ww = Math.min(width - 24, 780);
-        wh = Math.min(height - 24, 450);
-        wx = (width - ww) / 2;
-        wy = (height - wh) / 2;
+        ms = (float) root.menuScale;
+        vw = Math.round(width / ms);
+        vh = Math.round(height / ms);
+        ww = Math.min(Math.round(vw * 0.86f), 720);  // leave some of the game visible around it
+        wh = Math.min(Math.round(vh * 0.84f), 410);
+        wx = (vw - ww) / 2;
+        wy = (vh - wh) / 2;
         layoutPane();
     }
 
@@ -197,12 +203,16 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         return Math.max(0, rows * (TILE_H + GAP) - GAP - (gridBottom() - gridTop()));
     }
 
+    /** Rail slot: categories from the top, theme / General / HUD from the bottom; squeezes on short windows. */
     private Rect railItem(int i) {
         Category[] cats = Category.values();
-        int x = wx + (RAIL_W - ICON) / 2;
-        if (i < cats.length) return new Rect(x, wy + 44 + i * (ICON + 6), ICON, ICON);
-        int fromBottom = cats.length + 2 - i; // 2 = General, 1 = HUD
-        return new Rect(x, wy + wh - 10 - fromBottom * (ICON + 6) + 6, ICON, ICON);
+        int total = cats.length + 3;
+        int step = Math.min(ICON + 6, (wh - 44 - 8 - 8) / total); // 8 = gap kept between the two groups
+        int size = Math.min(ICON, step - 3);
+        int x = wx + (RAIL_W - size) / 2;
+        if (i < cats.length) return new Rect(x, wy + 44 + i * step, size, size);
+        int fromBottom = total - i; // 3 = theme, 2 = General, 1 = HUD
+        return new Rect(x, wy + wh - 8 - fromBottom * step + (step - size), size, size);
     }
 
     private Rect searchRect() {
@@ -233,6 +243,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         if (p == null) {
             if (index == modules.size()) {
                 p = new GeneralSettingsScreen(this, root, store);
+            } else if (index == modules.size() + 1) {
+                p = new ThemeScreen(this, root, store);
             } else {
                 Screen s = modules.get(index).createSettingsScreen(this);
                 if (!(s instanceof BaseScreen b)) throw new IllegalStateException(modules.get(index).name().getString() + " pane");
@@ -263,6 +275,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     private String paneTitle() {
         if (paneFor < 0) return "";
         if (paneFor == modules.size()) return Text.translatable("bimbimbambam.gui.section.general").getString();
+        if (paneFor == modules.size() + 1) return Text.translatable("bimbimbambam.gui.theme").getString();
         return Text.translatable(modules.get(paneFor).category().translationKey()).getString();
     }
 
@@ -344,19 +357,20 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        double mx = click.x(), my = click.y();
+        double mx = click.x() / ms, my = click.y() / ms;
         int button = click.button();
         boolean left = button == GLFW.GLFW_MOUSE_BUTTON_LEFT, right = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
         BaseScreen p = pane();
         if (p != null && p.isListening()) return p.paneClick(mx, my, button);
 
         Category[] cats = Category.values();
-        for (int i = 0; i < cats.length + 2; i++) {
+        for (int i = 0; i < cats.length + 3; i++) {
             if (!railItem(i).contains(mx, my)) continue;
             if (i < cats.length) selectCategory(cats[i]);
-            else if (i == cats.length) {
-                if (paneFor == modules.size()) closeWindow();
-                else openWindow(modules.size());
+            else if (i == cats.length || i == cats.length + 1) {
+                int target = i == cats.length ? modules.size() + 1 : modules.size();
+                if (paneFor == target) closeWindow();
+                else openWindow(target);
             } else if (client != null) {
                 store.save(root);
                 client.setScreen(new HudEditorScreen(this, root, store));
@@ -404,7 +418,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+    public boolean mouseScrolled(double rawX, double rawY, double horizontal, double vertical) {
+        double mx = rawX / ms, my = rawY / ms;
         BaseScreen p = pane();
         if (p != null && paneCard().contains(mx, my)) {
             if (p.paneScroll(mx, my, vertical)) return true;
@@ -418,7 +433,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget - (float) vertical * 26f));
             return true;
         }
-        return super.mouseScrolled(mx, my, horizontal, vertical);
+        return super.mouseScrolled(rawX, rawY, horizontal, vertical);
     }
 
     private void selectCategory(Category c) {
@@ -476,7 +491,12 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         }
 
         super.render(ctx, mouseX, mouseY, delta);
+        if (Math.abs(ms - (float) root.menuScale) > 1e-3) init(); // size changed in General
+        mouseX = (int) (mouseX / ms);
+        mouseY = (int) (mouseY / ms);
 
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().scale(ms, ms);
         ctx.getMatrices().pushMatrix();
         float pcx = wx + ww / 2f, pcy = wy + wh / 2f;
         ctx.getMatrices().translate(pcx, pcy);
@@ -492,6 +512,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         drawPane(ctx, fade, mouseX, mouseY, dt, now);
         drawRailTooltip(ctx, fade, mouseX, mouseY);
 
+        ctx.getMatrices().popMatrix();
         ctx.getMatrices().popMatrix();
     }
 
@@ -525,17 +546,17 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
             roundRect(ctx, r.x(), y, r.w(), r.h(), 10, argb(accent, 0.22f * fade));
             roundRect(ctx, wx + 2, y + 9, 3, r.h() - 18, 1, argb(accent, fade));
         }
-        for (int i = 0; i < cats.length + 2; i++) {
+        for (int i = 0; i < cats.length + 3; i++) {
             Rect r = railItem(i);
             boolean hover = r.contains(mx, my);
             railHover[i] += ((hover ? 1f : 0f) - railHover[i]) * Math.min(1f, dt / 60f);
-            boolean active = i == sel || (i == cats.length && paneFor == modules.size());
+            boolean paneHere = (i == cats.length && paneFor == modules.size() + 1)
+                    || (i == cats.length + 1 && paneFor == modules.size());
+            boolean active = i == sel || paneHere;
             if (railHover[i] > 0.01f && !active) {
                 roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 10, argb(SURFACE, 0.06f * railHover[i] * fade));
             }
-            if (i == cats.length && paneFor == modules.size()) {
-                roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 10, argb(ACCENT, 0.22f * fade));
-            }
+            if (paneHere) roundRect(ctx, r.x(), r.y(), r.w(), r.h(), 10, argb(ACCENT, 0.22f * fade));
             int color = i < cats.length ? cats[i].color : ACCENT;
             int ic = active ? lerpRgb(color, TEXT, 0.15f) : lerpRgb(SUBTEXT, TEXT, railHover[i] * 0.6f);
             int cx = r.x() + r.w() / 2, cy = r.y() + r.h() / 2;
@@ -544,7 +565,8 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
                 case 1 -> iconMove(ctx, cx, cy, argb(ic, fade));
                 case 2 -> iconEye(ctx, cx, cy, argb(ic, fade), argb(active ? SIDEBAR : SIDEBAR, fade));
                 case 3 -> iconDots(ctx, cx, cy, argb(ic, fade));
-                case 4 -> iconSliders(ctx, cx, cy, argb(ic, fade));
+                case 4 -> iconPalette(ctx, cx, cy, argb(ic, fade), argb(SIDEBAR, fade), fade);
+                case 5 -> iconSliders(ctx, cx, cy, argb(ic, fade));
                 default -> iconLayout(ctx, cx, cy, argb(ic, fade));
             }
             if (i < cats.length) { // tiny "n on" dot when something in the category is on
@@ -557,11 +579,12 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     private void drawRailTooltip(DrawContext ctx, float fade, int mx, int my) {
         Category[] cats = Category.values();
-        for (int i = 0; i < cats.length + 2; i++) {
+        for (int i = 0; i < cats.length + 3; i++) {
             Rect r = railItem(i);
             if (!r.contains(mx, my)) continue;
             String label = i < cats.length ? Text.translatable(cats[i].translationKey()).getString()
-                    : i == cats.length ? Text.translatable("bimbimbambam.gui.section.general").getString()
+                    : i == cats.length ? Text.translatable("bimbimbambam.gui.theme").getString()
+                    : i == cats.length + 1 ? Text.translatable("bimbimbambam.gui.section.general").getString()
                     : Text.translatable("bimbimbambam.gui.hud_edit").getString();
             int w = width(textRenderer, label) + 14;
             int x = r.x() + r.w() + 10, y = r.y() + (r.h() - 16) / 2;
@@ -792,6 +815,15 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     private static void iconDots(DrawContext ctx, int cx, int cy, int c) {
         for (int i = 0; i < 4; i++) roundRect(ctx, cx - 6 + (i % 2) * 7, cy - 6 + (i / 2) * 7, 5, 5, 2, c);
+    }
+
+    /** Paint palette: a round board with three colour blobs. */
+    private static void iconPalette(DrawContext ctx, int cx, int cy, int c, int bg, float fade) {
+        roundRect(ctx, cx - 8, cy - 7, 16, 14, 7, c);
+        roundRect(ctx, cx - 6, cy - 5, 12, 10, 5, bg);
+        roundRect(ctx, cx - 5, cy - 3, 4, 4, 2, argb(ACCENT, fade));
+        roundRect(ctx, cx, cy - 4, 4, 4, 2, argb(ACCENT_2, fade));
+        roundRect(ctx, cx + 1, cy + 1, 4, 4, 2, argb(GOOD, fade));
     }
 
     private static void iconSliders(DrawContext ctx, int cx, int cy, int c) {

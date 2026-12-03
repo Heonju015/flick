@@ -19,6 +19,11 @@ public final class ModSettings {
     public int uiVolume = 70;
     /** Menu / HUD colour theme. */
     public UiTheme theme = UiTheme.BLUEBERRY;
+    /** CUSTOM theme: the two accent hues (degrees) and light / dark base. */
+    public double customHue1 = 250, customHue2 = 330;
+    public boolean customLight = false;
+    /** Size of the click GUI (1 = full). */
+    public double menuScale = 0.85;
     public FlickSettings flick = new FlickSettings();
     public SpearSettings spear = new SpearSettings();
     public LagSettings lag = new LagSettings();
@@ -58,7 +63,10 @@ public final class ModSettings {
     public ModSettings sanitize() {
         uiVolume = (int) ModuleSettings.snap(uiVolume, 0, 100, 10);
         if (theme == null) theme = UiTheme.BLUEBERRY;
-        theme.apply();
+        customHue1 = snap360(customHue1);
+        customHue2 = snap360(customHue2);
+        menuScale = ModuleSettings.snap(menuScale, 0.6, 1.2, 0.05);
+        theme.apply(this);
         if (flick == null) flick = new FlickSettings();
         flick.sanitize();
         if (spear == null) spear = new SpearSettings();
@@ -164,5 +172,9 @@ public final class ModSettings {
      */
     public static boolean isAssignable(int key) {
         return key >= GLFW.GLFW_KEY_SPACE && key <= GLFW.GLFW_KEY_LAST && key != GLFW.GLFW_KEY_ESCAPE;
+    }
+
+    private static double snap360(double v) {
+        return Double.isNaN(v) ? 0 : ((Math.round(v) % 360) + 360) % 360;
     }
 }

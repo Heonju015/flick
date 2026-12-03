@@ -139,6 +139,17 @@ public final class ArrayListModule extends SimpleModule<ArrayListSettings> imple
     @Override
     public void resetHudPos() {
         setHudPos(ArrayListSettings.DEFAULT_X, ArrayListSettings.DEFAULT_Y);
+        settings().hudScale = 1.0;
+    }
+
+    @Override
+    public double hudScale() {
+        return settings().hudScale;
+    }
+
+    @Override
+    public void setHudScale(double scale) {
+        settings().hudScale = scale;
     }
 
     @Override

@@ -65,7 +65,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         settings = store.load();
-        settings.theme.apply();
+        settings.theme.apply(settings);
         ProxyManager.init(settings.proxy);
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof MultiplayerScreen) addProxyButton(screen, width);

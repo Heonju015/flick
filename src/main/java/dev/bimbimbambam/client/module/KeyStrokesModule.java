@@ -94,6 +94,22 @@ public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> imp
     @Override
     public void resetHudPos() {
         setHudPos(0.02, 0.30);
+        settings().scale = 1.0;
+    }
+
+    @Override
+    public double hudScale() {
+        return settings().scale;
+    }
+
+    @Override
+    public void setHudScale(double scale) {
+        settings().scale = scale;
+    }
+
+    @Override
+    public boolean selfScaled() {
+        return true;
     }
 
     @Override

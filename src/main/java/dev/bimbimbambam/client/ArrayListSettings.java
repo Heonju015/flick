@@ -8,6 +8,8 @@ public final class ArrayListSettings extends ModuleSettings {
 
     public double hudX = DEFAULT_X;
     public double hudY = DEFAULT_Y;
+    /** Size set in the HUD editor. */
+    public double hudScale = 1.0;
     public Sort sort = Sort.LENGTH;
     public boolean background = true;
     public boolean dot = true;
@@ -20,6 +22,7 @@ public final class ArrayListSettings extends ModuleSettings {
     protected void sanitize() {
         hudX = snap(hudX, 0, 1, 0);
         hudY = snap(hudY, 0, 1, 0);
+        hudScale = snap(hudScale, 0.5, 2.0, 0.05);
         if (sort == null) sort = Sort.LENGTH;
     }
 }

@@ -22,7 +22,7 @@ public final class HudElements {
             if (client.currentScreen instanceof HudEditorScreen) return;
             int x = HudElement.originX(e, ctx.getScaledWindowWidth(), false);
             int y = HudElement.originY(e, ctx.getScaledWindowHeight(), false);
-            e.renderHud(ctx, x, y, false);
+            HudElement.draw(e, ctx, x, y, false);
         });
     }
 

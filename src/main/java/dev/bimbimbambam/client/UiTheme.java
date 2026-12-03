@@ -14,7 +14,9 @@ public enum UiTheme {
     MINTCHOCO(0x7FE0C4, 0x7CC8F0, 0x131817, 0x0D1110, 0xFFFFFF, 0xEEF7F4, 0x88A39B, 0x2A3632, 0x0E2620, 0x7FE0C4, 0xFF9C9C, 0xFFA6B8, 0x9FD8F2, 0x7FE0C4, 0xD9C7A3),
     PEACH    (0xFFB38A, 0xFF9EB5, 0x1C1517, 0x140F11, 0xFFFFFF, 0xFBF1F2, 0xA8939A, 0x3A2C31, 0x2E1712, 0xA8E6C4, 0xFF8A9A, 0xFF9EB5, 0xFFC48A, 0xA6D8FF, 0xC9B3FF),
     LAVENDER (0xB8A4FF, 0xFFA6C9, 0x18161F, 0x110F17, 0xFFFFFF, 0xF5F2FB, 0x9A95B0, 0x34304A, 0x1E1630, 0x8FE3C1, 0xFF8FA3, 0xFFA6C9, 0xC4A8FF, 0x9CC9FF, 0xA8EBD6),
-    CLOUD    (0x8A7CF0, 0xF08AB4, 0xF7F6FB, 0xEDEBF5, 0x000000, 0x2A2735, 0x7C7892, 0xDAD6E6, 0xFFFFFF, 0x3FB98C, 0xE0567A, 0xF08AB4, 0x9A88F2, 0x5FA3F0, 0x45C2A0);
+    CLOUD    (0x8A7CF0, 0xF08AB4, 0xF7F6FB, 0xEDEBF5, 0x000000, 0x2A2735, 0x7C7892, 0xDAD6E6, 0xFFFFFF, 0x3FB98C, 0xE0567A, 0xF08AB4, 0x9A88F2, 0x5FA3F0, 0x45C2A0),
+    /** Built from {@link ModSettings#customHue1}, {@link ModSettings#customHue2} and {@link ModSettings#customLight}. */
+    CUSTOM   (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     public final int accent, accent2, panel, sidebar, surface, text, subtext, trackOff, onAccent, good, warn;
     private final int[] categories;
@@ -35,7 +37,68 @@ public enum UiTheme {
         this.categories = new int[] {combat, movement, render, misc};
     }
 
-    public void apply() {
+    /** Applies this theme; CUSTOM builds its palette from the settings' hues. */
+    public void apply(ModSettings s) {
+        if (this == CUSTOM) {
+            custom(s.customHue1, s.customHue2, s.customLight).applyColors();
+            return;
+        }
+        applyColors();
+    }
+
+    /** Palette for two hues (degrees) on a dark or light base. */
+    public static Palette custom(double hue1, double hue2, boolean light) {
+        float h1 = (float) (hue1 / 360.0), h2 = (float) (hue2 / 360.0);
+        float mid = mixHue(h1, h2);
+        if (light) {
+            return new Palette(hsv(h1, 0.50f, 0.92f), hsv(h2, 0.48f, 0.94f), hsv(h1, 0.03f, 0.98f), hsv(h1, 0.06f, 0.94f),
+                    0x000000, hsv(h1, 0.18f, 0.18f), hsv(h1, 0.12f, 0.52f), hsv(h1, 0.09f, 0.86f), 0xFFFFFF, 0x3FB98C,
+                    0xE0567A, new int[] {hsv(h2, 0.5f, 0.94f), hsv(h1, 0.5f, 0.92f), hsv(mid, 0.5f, 0.92f),
+                    hsv(h1 + 0.4f, 0.5f, 0.85f)});
+        }
+        return new Palette(hsv(h1, 0.42f, 1f), hsv(h2, 0.40f, 1f), hsv(h1, 0.25f, 0.11f), hsv(h1, 0.28f, 0.08f),
+                0xFFFFFF, hsv(h1, 0.04f, 0.98f), hsv(h1, 0.14f, 0.68f), hsv(h1, 0.24f, 0.27f), hsv(h1, 0.5f, 0.15f),
+                0x8FE3C1, 0xFF8FA3, new int[] {hsv(h2, 0.38f, 1f), hsv(h1, 0.38f, 1f), hsv(mid, 0.38f, 1f),
+                hsv(h1 + 0.4f, 0.32f, 0.95f)});
+    }
+
+    /** A full palette (used for CUSTOM and for preview swatches). */
+    public record Palette(int accent, int accent2, int panel, int sidebar, int surface, int text, int subtext,
+                          int trackOff, int onAccent, int good, int warn, int[] categories) {
+        void applyColors() {
+            Ui.ACCENT = accent;
+            Ui.ACCENT_2 = accent2;
+            Ui.PANEL = panel;
+            Ui.SIDEBAR = sidebar;
+            Ui.SURFACE = surface;
+            Ui.TEXT = text;
+            Ui.SUBTEXT = subtext;
+            Ui.TRACK_OFF = trackOff;
+            Ui.ON_ACCENT = onAccent;
+            Ui.GOOD = good;
+            Ui.WARN = warn;
+            Category[] cats = Category.values();
+            for (int i = 0; i < cats.length && i < categories.length; i++) cats[i].color = categories[i];
+        }
+    }
+
+    /** This preset's palette (CUSTOM: from the given settings). */
+    public Palette palette(ModSettings s) {
+        if (this == CUSTOM) return custom(s.customHue1, s.customHue2, s.customLight);
+        return new Palette(accent, accent2, panel, sidebar, surface, text, subtext, trackOff, onAccent, good, warn, categories);
+    }
+
+    private static int hsv(float h, float s, float v) {
+        return java.awt.Color.HSBtoRGB(h - (float) Math.floor(h), s, v) & 0xFFFFFF;
+    }
+
+    private static float mixHue(float a, float b) {
+        float d = b - a;
+        d -= (float) Math.floor(d + 0.5f);
+        return a + d / 2f;
+    }
+
+    private void applyColors() {
         Ui.ACCENT = accent;
         Ui.ACCENT_2 = accent2;
         Ui.PANEL = panel;

@@ -20,8 +20,9 @@ import net.minecraft.util.Util;
 
 /**
  * HUD editor. Every HUD element is shown (with placeholder content when it has nothing to show; off
- * ones dimmed). Drag to move: edges and centre lines snap, with a guide line while snapped. Right-click
- * turns an element's module on/off. "Reset" puts everything back. ESC returns to the menu and saves.
+ * ones dimmed). Drag to move: edges and centre lines snap, with a guide line while snapped. Drag the
+ * corner handle or scroll over an element to resize it (50-200%). Right-click turns an element's module
+ * on/off. "Reset" puts positions and sizes back. ESC returns to the menu and saves.
  */
 public final class HudEditorScreen extends Screen {
     private static final int SNAP = 5;
@@ -33,8 +34,10 @@ public final class HudEditorScreen extends Screen {
     private final List<HudElement> elements = HudElements.all();
     private final long openedAt = Util.getMeasuringTimeMs();
 
-    private HudElement drag;
+    private HudElement drag, resize;
     private int dragOffX, dragOffY;
+    private long scaleShownAt;
+    private HudElement scaleShownFor;
     private boolean guideX, guideY;
     private int guideXPos, guideYPos;
     private float[] hoverT;
@@ -62,7 +65,7 @@ public final class HudEditorScreen extends Screen {
     }
 
     private Rect bounds(HudElement e) {
-        int w = e.hudWidth(true), h = e.hudHeight(true);
+        int w = e.outerWidth(true), h = e.outerHeight(true);
         return new Rect(HudElement.originX(e, width, true), HudElement.originY(e, height, true), w, h);
     }
 
@@ -70,6 +73,17 @@ public final class HudEditorScreen extends Screen {
         String label = Text.translatable("bimbimbambam.gui.hudedit.reset").getString();
         int w = width(textRenderer, label) + 20;
         return new Rect((width - w) / 2, height - 46, w, 16);
+    }
+
+    private static Rect handle(Rect r) {
+        return new Rect(r.x() + r.w() - 3, r.y() + r.h() - 3, 9, 9);
+    }
+
+    private HudElement handleAt(double mx, double my) {
+        for (int i = elements.size() - 1; i >= 0; i--) {
+            if (handle(bounds(elements.get(i))).contains(mx, my)) return elements.get(i);
+        }
+        return null;
     }
 
     private HudElement at(double mx, double my) {
@@ -99,6 +113,12 @@ public final class HudEditorScreen extends Screen {
             UiFx.page();
             return true;
         }
+        HudElement h = click.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT ? handleAt(mx, my) : null;
+        if (h != null) {
+            resize = h;
+            UiFx.page();
+            return true;
+        }
         HudElement e = at(mx, my);
         if (e == null) return super.mouseClicked(click, doubled);
         if (click.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -117,9 +137,44 @@ public final class HudEditorScreen extends Screen {
         return super.mouseClicked(click, doubled);
     }
 
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        HudElement e = at(mx, my);
+        if (e == null || vertical == 0) return super.mouseScrolled(mx, my, horizontal, vertical);
+        setScaleKeepingCorner(e, e.hudScale() + Math.signum(vertical) * 0.05);
+        return true;
+    }
+
+    /** Change the scale but keep the element's top-left corner where it is. */
+    private void setScaleKeepingCorner(HudElement e, double scale) {
+        Rect before = bounds(e);
+        e.setHudScale(Math.round(Math.max(0.5, Math.min(2.0, scale)) * 20.0) / 20.0);
+        int w = e.outerWidth(true), h = e.outerHeight(true);
+        int x = Math.max(0, Math.min(width - w, before.x())), y = Math.max(0, Math.min(height - h, before.y()));
+        e.setHudPos(width > w ? x / (double) (width - w) : 0, height > h ? y / (double) (height - h) : 0);
+        scaleShownFor = e;
+        scaleShownAt = Util.getMeasuringTimeMs();
+    }
+
+    private void updateResize(int mx, int my) {
+        if (resize == null) return;
+        boolean held = client != null
+                && GLFW.glfwGetMouseButton(client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        if (!held) {
+            resize = null;
+            store.save(root);
+            return;
+        }
+        Rect r = bounds(resize);
+        double baseW = r.w() / resize.hudScale(), baseH = r.h() / resize.hudScale();
+        double sx = (mx - r.x()) / Math.max(1, baseW), sy = (my - r.y()) / Math.max(1, baseH);
+        setScaleKeepingCorner(resize, Math.max(sx, sy));
+    }
+
     /** Polled each frame (like the click GUI): follows the cursor while the left button is held. */
     private void updateDrag(int mx, int my) {
         guideX = guideY = false;
+        updateResize(mx, my);
         if (drag == null) return;
         boolean held = client != null
                 && GLFW.glfwGetMouseButton(client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
@@ -128,7 +183,7 @@ public final class HudEditorScreen extends Screen {
             store.save(root);
             return;
         }
-        int w = drag.hudWidth(true), h = drag.hudHeight(true);
+        int w = drag.outerWidth(true), h = drag.outerHeight(true);
         int x = mx - dragOffX, y = my - dragOffY;
         int roomX = Math.max(1, width - w), roomY = Math.max(1, height - h);
         // snap: left / centre / right, top / centre / bottom
@@ -175,7 +230,7 @@ public final class HudEditorScreen extends Screen {
         if (guideX) ctx.fill(guideXPos, 0, guideXPos + 1, height, argb(ACCENT, 0.6f * fade));
         if (guideY) ctx.fill(0, guideYPos, width, guideYPos + 1, argb(ACCENT, 0.6f * fade));
 
-        HudElement hover = drag != null ? drag : at(mouseX, mouseY);
+        HudElement hover = drag != null ? drag : resize != null ? resize : at(mouseX, mouseY);
         for (int i = 0; i < elements.size(); i++) {
             HudElement e = elements.get(i);
             Rect r = bounds(e);
@@ -185,9 +240,21 @@ public final class HudEditorScreen extends Screen {
             // soft frame behind the element
             roundRect(ctx, r.x() - 4, r.y() - 4, r.w() + 8, r.h() + 8, 7,
                     argb(e.hudEnabled() ? ACCENT : SUBTEXT, (0.10f + 0.12f * ht) * fade));
-            e.renderHud(ctx, r.x(), r.y(), true);
+            HudElement.draw(e, ctx, r.x(), r.y(), true);
             if (!e.hudEnabled()) roundRect(ctx, r.x() - 4, r.y() - 4, r.w() + 8, r.h() + 8, 7, argb(PANEL, 0.55f * fade));
             outline(ctx, r.x() - 4, r.y() - 4, r.w() + 8, r.h() + 8, argb(e == drag ? ACCENT_2 : ACCENT, (0.35f + 0.5f * ht) * fade));
+
+            // resize handle (bottom-right) and a size label while resizing / just scrolled
+            Rect hr = handle(r);
+            boolean hh = hr.contains(mouseX, mouseY) || e == resize;
+            roundRect(ctx, hr.x(), hr.y(), hr.w(), hr.h(), 4, argb(hh ? ACCENT_2 : ACCENT, (0.55f + 0.45f * Math.max(ht, hh ? 1 : 0)) * fade));
+            roundRect(ctx, hr.x() + 3, hr.y() + 3, 3, 3, 1, argb(0xFFFFFF, 0.9f * fade));
+            if (e == resize || (e == scaleShownFor && now - scaleShownAt < 900)) {
+                String pct = Math.round(e.hudScale() * 100) + "%";
+                int pw = width(textRenderer, pct) + 10;
+                roundRect(ctx, r.x() + r.w() - pw, r.y() + r.h() + 8, pw, 12, 6, argb(ACCENT, 0.9f * fade));
+                ctx.drawText(textRenderer, f(pct), r.x() + r.w() - pw + 5, r.y() + r.h() + 10, argb(0xFFFFFF, fade), false);
+            }
 
             // name tag above
             String name = e.hudName().getString()
