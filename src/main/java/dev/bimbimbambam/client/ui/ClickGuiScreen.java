@@ -69,6 +69,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
     private int wx, wy, ww, wh;
     /** Menu size (General → 메뉴 크기); everything is laid out in a virtual screen of width / ms. */
     private float ms = 1f;
+    private double requestedScale = -1;
     private int vw, vh;
 
     private record Particle(float x, float y, float vx, float vy, long born, String glyph, int rgb) {}
@@ -98,7 +99,10 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
     @Override
     protected void init() {
-        ms = (float) root.menuScale;
+        // Snap the menu size so one GUI pixel is a whole number of screen pixels (crisp text).
+        requestedScale = root.menuScale;
+        double g = client != null ? client.getWindow().getScaleFactor() : 2;
+        ms = (float) (Math.max(1, Math.round(g * root.menuScale)) / g);
         vw = Math.round(width / ms);
         vh = Math.round(height / ms);
         ww = Math.min(Math.round(vw * 0.86f), 720);  // leave some of the game visible around it
@@ -479,7 +483,6 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         lastFrameMs = now;
         float k = (now - openedAt) / (float) OPEN_MS;
         float fade = easeOut(Math.min(1f, k));
-        float scale = 0.96f + 0.04f * easeOut(Math.min(1f, k));
 
         split += ((pane() != null ? 1f : 0f) - split) * Math.min(1f, dt / 70f);
         scrollTarget = Math.max(0, Math.min(maxScroll(), scrollTarget));
@@ -491,17 +494,15 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         }
 
         super.render(ctx, mouseX, mouseY, delta);
-        if (Math.abs(ms - (float) root.menuScale) > 1e-3) init(); // size changed in General
+        if (requestedScale != root.menuScale) init(); // size changed in General
+        Ui.extraScale = ms;
         mouseX = (int) (mouseX / ms);
         mouseY = (int) (mouseY / ms);
 
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().scale(ms, ms);
         ctx.getMatrices().pushMatrix();
-        float pcx = wx + ww / 2f, pcy = wy + wh / 2f;
-        ctx.getMatrices().translate(pcx, pcy);
-        ctx.getMatrices().scale(scale, scale);
-        ctx.getMatrices().translate(-pcx, -pcy);
+        ctx.getMatrices().translate(0, Math.round((1f - fade) * 6f)); // whole-pixel slide in, no scaling
 
         drawWindow(ctx, fade);
         drawRail(ctx, fade, mouseX, mouseY, dt);
@@ -514,6 +515,7 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
 
         ctx.getMatrices().popMatrix();
         ctx.getMatrices().popMatrix();
+        Ui.extraScale = 1f;
     }
 
     private void drawWindow(DrawContext ctx, float fade) {
@@ -599,19 +601,20 @@ public final class ClickGuiScreen extends Screen implements BaseScreen.PaneHost 
         String title = search.isEmpty() ? Text.translatable(category.translationKey()).getString()
                 : Text.translatable("bimbimbambam.gui.search.results").getString();
         Text t = Text.literal(title).formatted(Formatting.BOLD);
+        // 2x heading: an exact multiple, drawn with the font rasterised for 2x
         ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(x, wy + 15);
-        ctx.getMatrices().scale(1.4f, 1.4f);
-        ctx.drawText(textRenderer, f(t), 0, 0, argb(TEXT, fade), false);
+        ctx.getMatrices().translate(x, wy + 13);
+        ctx.getMatrices().scale(2f, 2f);
+        ctx.drawText(textRenderer, fAt(t, 2f), 0, 0, argb(TEXT, fade), false);
         ctx.getMatrices().popMatrix();
-        int tw = Math.round(width(textRenderer, t) * 1.4f);
+        int tw = textRenderer.getWidth(fAt(t, 2f)) * 2;
         int on = 0;
         List<Integer> vis = visible();
         for (int i : vis) if (modules.get(i).isEnabled()) on++;
         String count = on + " / " + vis.size();
         int cw = width(textRenderer, count) + 12;
-        roundRect(ctx, x + tw + 8, wy + 15, cw, 13, 6, argb(SURFACE, 0.06f * fade));
-        ctx.drawText(textRenderer, f(count), x + tw + 14, wy + 18, argb(on > 0 ? ACCENT : SUBTEXT, fade), false);
+        roundRect(ctx, x + tw + 8, wy + 16, cw, 13, 6, argb(SURFACE, 0.06f * fade));
+        ctx.drawText(textRenderer, f(count), x + tw + 14, wy + 19, argb(on > 0 ? ACCENT : SUBTEXT, fade), false);
         if (!version.isEmpty() && search.isEmpty()) {
             ctx.drawText(textRenderer, f("bimbimbambam " + version), x + tw + cw + 16, wy + 18, argb(SUBTEXT, 0.45f * fade), false);
         }

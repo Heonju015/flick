@@ -291,12 +291,9 @@ public abstract class BaseScreen extends Screen {
                     argb(hover ? ACCENT : SUBTEXT, fade), false);
             textX += 14;
         }
-        // Title at 1.25x, accent underline below it.
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(textX, py + 8);
-        ctx.getMatrices().scale(1.25f, 1.25f);
-        ctx.drawText(textRenderer, f(title), 0, 0, argb(TEXT, fade), false);
-        ctx.getMatrices().popMatrix();
+        // Bold title at 1x (whole pixels keep the font crisp), accent underline below it.
+        ctx.drawText(textRenderer, f(title.copy().formatted(net.minecraft.util.Formatting.BOLD)), textX, py + 10,
+                argb(TEXT, fade), false);
         ctx.drawText(textRenderer, f(subtitle()), textX, py + 23, argb(SUBTEXT, fade), false);
 
         Text badge = badge();

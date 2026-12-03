@@ -1,5 +1,6 @@
 package dev.bimbimbambam.client.ui;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.StyleSpriteSource;
@@ -27,14 +28,40 @@ public final class Ui {
      * Jua (rounded, assets/bimbimbambam/font/smooth.json); glyphs it lacks come from Pretendard Medium,
      * then the vanilla font.
      */
-    private static final StyleSpriteSource SMOOTH_FONT =
-            new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "smooth"));
+    /**
+     * The smooth font rasterised at 1-8 screen pixels per GUI pixel (font/smooth_N.json). Drawing a glyph
+     * with exactly as many texels as screen pixels keeps every stroke; a fixed 4x atlas drawn at 2x / 3x
+     * (nearest filtering) drops rows and looks broken.
+     */
+    private static final StyleSpriteSource[] SMOOTH_FONTS = new StyleSpriteSource[9];
+
+    static {
+        for (int k = 1; k <= 8; k++) SMOOTH_FONTS[k] = new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "smooth_" + k));
+    }
+
     /** Set by the menu each frame from {@code ModSettings.smoothFont}. */
     public static volatile boolean smoothFont = true;
+    /** Extra scale applied around GUI drawing (the click GUI's menu size); 1 elsewhere. */
+    public static float extraScale = 1f;
+
+    /** Screen pixels per GUI pixel for text drawn at {@code mul} times normal size, 1-8. */
+    public static int pixelsPer(float mul) {
+        double g = 2;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.getWindow() != null) g = client.getWindow().getScaleFactor();
+        return (int) Math.max(1, Math.min(8, Math.round(g * extraScale * mul)));
+    }
 
     /** Text in the GUI font. */
     public static Text f(Text text) {
-        return smoothFont ? text.copy().styled(s -> s.withFont(SMOOTH_FONT)) : text;
+        return fAt(text, 1f);
+    }
+
+    /** Text in the GUI font, for drawing at {@code mul} times normal size (e.g. 2 for a 2x heading). */
+    public static Text fAt(Text text, float mul) {
+        if (!smoothFont) return text;
+        StyleSpriteSource font = SMOOTH_FONTS[pixelsPer(mul)];
+        return text.copy().styled(s -> s.withFont(font));
     }
 
     public static Text f(String text) {
