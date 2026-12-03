@@ -508,7 +508,7 @@
   "bimbimbambam.gui.anchormacro.subtitle": "리스폰 앵커를 설치하면 실행",
   "bimbimbambam.gui.anchormacro.enabled.desc": "설치한 앵커 충전 후 터트리기",
   "bimbimbambam.gui.anchormacro.step_delay": "단계 딜레이",
-  "bimbimbambam.gui.anchormacro.step_delay.desc": "단계 사이 틱",
+  "bimbimbambam.gui.anchormacro.step_delay.desc": "틱마다 모드: 단계 사이 추가 틱",
   "bimbimbambam.gui.anchormacro.switch_back": "원래 아이템으로",
   "bimbimbambam.gui.anchormacro.switch_back.desc": "끝나면 원래 들던 칸으로 (끄면 불토 유지)",
   "bimbimbambam.module.safeanchor": "세이프 앵커",
@@ -519,9 +519,11 @@
   "bimbimbambam.gui.safeanchor.note.desc": "앵커의 내 쪽 옆면에 발광석 블록 설치",
   "bimbimbambam.msg.anchormacro.no_glowstone": "앵커 매크로: 핫바에 발광석 없음",
   "bimbimbambam.msg.anchormacro.no_totem": "앵커 매크로: 핫바에 불토 없음",
-  "bimbimbambam.msg.anchormacro.charge_failed": "앵커 매크로: 충전 실패",
   "bimbimbambam.msg.anchormacro.out_of_reach": "앵커 매크로: 앵커가 사거리 밖",
   "bimbimbambam.msg.anchormacro.sneaking": "앵커 매크로: 웅크리기 해제",
   "bimbimbambam.msg.anchormacro.no_shield_spot": "앵커 매크로: 발광석 막을 자리 없음",
-  "bimbimbambam.msg.anchormacro.shield_failed": "앵커 매크로: 발광석 설치 실패"
+  "bimbimbambam.gui.anchormacro.speed": "속도",
+  "bimbimbambam.gui.anchormacro.speed.desc": "즉시: 설치한 틱에 전부 실행",
+  "bimbimbambam.gui.anchormacro.speed.instant": "즉시",
+  "bimbimbambam.gui.anchormacro.speed.tick": "틱마다"
 }

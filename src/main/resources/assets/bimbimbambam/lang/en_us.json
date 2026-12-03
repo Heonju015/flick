@@ -523,7 +523,7 @@
   "bimbimbambam.gui.anchormacro.subtitle": "Runs when you place a respawn anchor",
   "bimbimbambam.gui.anchormacro.enabled.desc": "Charge and blow anchors you place",
   "bimbimbambam.gui.anchormacro.step_delay": "Step delay",
-  "bimbimbambam.gui.anchormacro.step_delay.desc": "Ticks between steps",
+  "bimbimbambam.gui.anchormacro.step_delay.desc": "Per tick only: extra ticks between steps",
   "bimbimbambam.gui.anchormacro.switch_back": "Switch back",
   "bimbimbambam.gui.anchormacro.switch_back.desc": "Hold your previous item afterwards (off: keep the totem)",
   "bimbimbambam.module.safeanchor": "Safe Anchor",
@@ -534,9 +534,11 @@
   "bimbimbambam.gui.safeanchor.note.desc": "Places a glowstone block on the anchor's side facing you",
   "bimbimbambam.msg.anchormacro.no_glowstone": "Anchor Macro: no glowstone in hotbar",
   "bimbimbambam.msg.anchormacro.no_totem": "Anchor Macro: no totem in hotbar",
-  "bimbimbambam.msg.anchormacro.charge_failed": "Anchor Macro: anchor didn't charge",
   "bimbimbambam.msg.anchormacro.out_of_reach": "Anchor Macro: anchor out of reach",
   "bimbimbambam.msg.anchormacro.sneaking": "Anchor Macro: stop sneaking",
   "bimbimbambam.msg.anchormacro.no_shield_spot": "Anchor Macro: no spot for the glowstone shield",
-  "bimbimbambam.msg.anchormacro.shield_failed": "Anchor Macro: shield didn't place"
+  "bimbimbambam.gui.anchormacro.speed": "Speed",
+  "bimbimbambam.gui.anchormacro.speed.desc": "Instant: everything in the placement tick",
+  "bimbimbambam.gui.anchormacro.speed.instant": "Instant",
+  "bimbimbambam.gui.anchormacro.speed.tick": "Per tick"
 }

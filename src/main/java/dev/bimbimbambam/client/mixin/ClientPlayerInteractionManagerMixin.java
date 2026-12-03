@@ -31,4 +31,10 @@ public abstract class ClientPlayerInteractionManagerMixin {
                                               CallbackInfoReturnable<ActionResult> cir) {
         AnchorMacroModule.onInteractBlock(player, hand, hit);
     }
+
+    @Inject(method = "interactBlock", at = @At("RETURN"))
+    private void bimbimbambam$afterInteractBlock(ClientPlayerEntity player, Hand hand, BlockHitResult hit,
+                                                 CallbackInfoReturnable<ActionResult> cir) {
+        AnchorMacroModule.afterInteractBlock(cir.getReturnValue());
+    }
 }
