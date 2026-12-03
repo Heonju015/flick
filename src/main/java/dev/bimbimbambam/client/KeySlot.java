@@ -38,7 +38,9 @@ public enum KeySlot {
     PEARLCATCH_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.pearlcatch.toggleKey, (s, k) -> s.pearlcatch.toggleKey = k),
     PEARLCATCH_CATCH("bimbimbambam.gui.pearlcatch.key", "bimbimbambam.gui.pearlcatch.key.desc", false,
-            s -> s.pearlcatch.catchKey, (s, k) -> s.pearlcatch.catchKey = k);
+            s -> s.pearlcatch.catchKey, (s, k) -> s.pearlcatch.catchKey = k),
+    PRINTER_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.printer.toggleKey, (s, k) -> s.printer.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

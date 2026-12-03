@@ -11,7 +11,7 @@ public final class SwapGate {
     public static final long MIN_GAP_MS = 100;
     public static final long MAX_GAP_MS = 200;
 
-    public enum Source { SPEAR, AUTOMACE, PEARLCATCH }
+    public enum Source { SPEAR, AUTOMACE, PEARLCATCH, PRINTER }
 
     /** Shared by the client's modules. */
     public static final SwapGate SHARED = new SwapGate();

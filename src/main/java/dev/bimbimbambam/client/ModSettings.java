@@ -27,6 +27,7 @@ public final class ModSettings {
     public EspSettings esp = new EspSettings();
     public ViewModelSettings viewmodel = new ViewModelSettings();
     public AnimationSettings animations = new AnimationSettings();
+    public PrinterSettings printer = new PrinterSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -58,6 +59,8 @@ public final class ModSettings {
         keepdist.sanitize();
         if (pearlcatch == null) pearlcatch = new PearlCatchSettings();
         pearlcatch.sanitize();
+        if (printer == null) printer = new PrinterSettings();
+        printer.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();
