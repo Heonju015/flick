@@ -208,7 +208,7 @@ public final class EspModule implements Module {
             ctx.fill(bx, top, bx + 1, y1, hp);
         }
         if (s.name) {
-            Text name = s.useDisplayName ? p.getDisplayName() : p.getName();
+            Text name = dev.bimbimbambam.client.ui.Ui.f(s.useDisplayName ? p.getDisplayName() : p.getName());
             int w = client.textRenderer.getWidth(name);
             int tx = (x0 + x1) / 2 - w / 2;
             int ty = y0 - 11;

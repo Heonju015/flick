@@ -23,7 +23,10 @@ public final class Ui {
     public static final int GOOD = 0x5EE3A1;
     public static final int WARN = 0xFF6B81;
 
-    /** Pretendard Medium (assets/bimbimbambam/font/smooth.json), falls back to the vanilla font per glyph. */
+    /**
+     * Jua (rounded, assets/bimbimbambam/font/smooth.json); glyphs it lacks come from Pretendard Medium,
+     * then the vanilla font.
+     */
     private static final StyleSpriteSource SMOOTH_FONT =
             new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "smooth"));
     /** Set by the menu each frame from {@code ModSettings.smoothFont}. */

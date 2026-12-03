@@ -94,8 +94,8 @@ public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> {
 
     private static void key(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h, String text, boolean down) {
         ctx.fill(x, y, x + w, y + h, down ? 0xC0FFFFFF : 0x80000000);
-        int tw = tr.getWidth(text);
-        ctx.drawText(tr, text, x + (w - tw) / 2, y + (h - 8) / 2, down ? 0xFF000000 : 0xFFFFFFFF, false);
+        int tw = dev.bimbimbambam.client.ui.Ui.width(tr, text);
+        ctx.drawText(tr, dev.bimbimbambam.client.ui.Ui.f(text), x + (w - tw) / 2, y + (h - 8) / 2, down ? 0xFF000000 : 0xFFFFFFFF, false);
     }
 
     private static String label(KeyBinding binding) {

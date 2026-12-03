@@ -13,7 +13,7 @@ public final class ModSettings {
     public enum RebindResult { ASSIGNED, SWAPPED, UNBOUND, REJECTED_REQUIRED, REJECTED_INVALID }
 
     public int menuKey = DEFAULT_MENU_KEY;
-    /** GUI text in Pretendard instead of the vanilla font. */
+    /** Mod text (menu, toasts, HUD, ESP names) in the rounded Jua font instead of the vanilla font. */
     public boolean smoothFont = true;
     /** Menu / toggle sound volume, percent; 0 = off. */
     public int uiVolume = 70;
