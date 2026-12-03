@@ -40,7 +40,19 @@ public enum KeySlot {
     PEARLCATCH_CATCH("bimbimbambam.gui.pearlcatch.key", "bimbimbambam.gui.pearlcatch.key.desc", false,
             s -> s.pearlcatch.catchKey, (s, k) -> s.pearlcatch.catchKey = k),
     PRINTER_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.printer.toggleKey, (s, k) -> s.printer.toggleKey = k);
+            s -> s.printer.toggleKey, (s, k) -> s.printer.toggleKey = k),
+    AURA_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.aura.toggleKey, (s, k) -> s.aura.toggleKey = k),
+    HITSELECT_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.hitselect.toggleKey, (s, k) -> s.hitselect.toggleKey = k),
+    NOSLOW_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.noslow.toggleKey, (s, k) -> s.noslow.toggleKey = k),
+    CRYSTALAURA_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.crystalaura.toggleKey, (s, k) -> s.crystalaura.toggleKey = k),
+    KEYSTROKES_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.keystrokes.toggleKey, (s, k) -> s.keystrokes.toggleKey = k),
+    JUMPCIRCLES_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.jumpcircles.toggleKey, (s, k) -> s.jumpcircles.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

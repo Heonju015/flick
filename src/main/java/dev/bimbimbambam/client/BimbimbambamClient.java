@@ -2,7 +2,13 @@ package dev.bimbimbambam.client;
 
 import java.util.List;
 
+import dev.bimbimbambam.client.module.AuraModule;
 import dev.bimbimbambam.client.module.AutoMaceModule;
+import dev.bimbimbambam.client.module.CrystalAuraModule;
+import dev.bimbimbambam.client.module.HitSelectModule;
+import dev.bimbimbambam.client.module.JumpCirclesModule;
+import dev.bimbimbambam.client.module.KeyStrokesModule;
+import dev.bimbimbambam.client.module.NoSlowModule;
 import dev.bimbimbambam.client.module.BackTrackModule;
 import dev.bimbimbambam.client.module.CritModule;
 import dev.bimbimbambam.client.module.KeepDistanceModule;
@@ -34,7 +40,7 @@ import net.minecraft.util.Identifier;
 
 /**
  * Keys are polled directly instead of registered as vanilla KeyBindings, so they
- * don't appear in Options > Controls. The menu key (P by default) opens
+ * don't appear in Options > Controls. The menu key (Right Shift by default) opens
  * the click GUI, where every module and key is configured.
  */
 public final class BimbimbambamClient implements ClientModInitializer {
@@ -57,10 +63,16 @@ public final class BimbimbambamClient implements ClientModInitializer {
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
         SpearModule spear = new SpearModule(settings, store);
         PrinterModule printer = new PrinterModule(settings, store);
+        AuraModule aura = new AuraModule(settings, store);
+        KeyStrokesModule keyStrokes = new KeyStrokesModule(settings, store);
+        JumpCirclesModule jumpCircles = new JumpCirclesModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
-                new CritModule(settings, store), new KeepDistanceModule(settings, store), new PearlCatchModule(settings, store), esp,
-                new ViewModelModule(settings, store), new AnimationModule(settings, store), printer);
+                new CritModule(settings, store), aura, new HitSelectModule(settings, store),
+                new CrystalAuraModule(settings, store), new KeepDistanceModule(settings, store),
+                new NoSlowModule(settings, store), new PearlCatchModule(settings, store), esp,
+                new ViewModelModule(settings, store), new AnimationModule(settings, store), keyStrokes, jumpCircles,
+                printer);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
@@ -70,7 +82,10 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> spear.onFrame(MinecraftClient.getInstance()));
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> printer.onFrame(MinecraftClient.getInstance()));
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> aura.onFrame(MinecraftClient.getInstance()));
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(jumpCircles::render);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
+        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "keystrokes"), keyStrokes::renderHud);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module module : modules) module.onEndTick(client);

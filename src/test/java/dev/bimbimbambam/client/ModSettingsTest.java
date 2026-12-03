@@ -8,12 +8,12 @@ import dev.bimbimbambam.client.ModSettings.RebindResult;
 
 class ModSettingsTest {
     // GLFW key codes (inlined constants; no native GLFW needed).
-    private static final int KEY_F = 70, KEY_G = 71, KEY_R = 82, KEY_ESC = 256, KEY_P = 80;
+    private static final int KEY_F = 70, KEY_G = 71, KEY_R = 82, KEY_ESC = 256, KEY_MENU = 344; // default menu key: Right Shift
 
     @Test
     void defaults() {
         ModSettings s = new ModSettings().sanitize();
-        assertEquals(KEY_P, s.menuKey);
+        assertEquals(KEY_MENU, s.menuKey);
         assertEquals(KEY_R, s.flick.dragHitKey);
         assertEquals(KEY_G, s.flick.toggleModeKey);
     }
@@ -34,19 +34,19 @@ class ModSettingsTest {
 
         assertEquals(RebindResult.SWAPPED, s.rebind(KeySlot.MENU, KEY_G));
         assertEquals(KEY_G, s.menuKey);
-        assertEquals(KEY_P, s.flick.dragHitKey);
+        assertEquals(KEY_MENU, s.flick.dragHitKey);
     }
 
     @Test
     void menuKeyNeverUnbound() {
         ModSettings s = new ModSettings();
         assertEquals(RebindResult.REJECTED_REQUIRED, s.unbind(KeySlot.MENU));
-        assertEquals(KEY_P, s.menuKey);
+        assertEquals(KEY_MENU, s.menuKey);
 
         // Taking the menu key from an unbound slot would leave the menu with nothing: refused.
         s.unbind(KeySlot.FLICK_DRAG_HIT);
-        assertEquals(RebindResult.REJECTED_REQUIRED, s.rebind(KeySlot.FLICK_DRAG_HIT, KEY_P));
-        assertEquals(KEY_P, s.menuKey);
+        assertEquals(RebindResult.REJECTED_REQUIRED, s.rebind(KeySlot.FLICK_DRAG_HIT, KEY_MENU));
+        assertEquals(KEY_MENU, s.menuKey);
         assertEquals(ModSettings.UNBOUND, s.flick.dragHitKey);
     }
 
@@ -63,10 +63,10 @@ class ModSettingsTest {
         s.menuKey = KEY_ESC;
         s.flick = null;
         s.sanitize();
-        assertEquals(KEY_P, s.menuKey);
+        assertEquals(KEY_MENU, s.menuKey);
         assertEquals(KEY_R, s.flick.dragHitKey);
 
-        s.flick.dragHitKey = KEY_P;      // collides with menu: menu wins
+        s.flick.dragHitKey = KEY_MENU;      // collides with menu: menu wins
         s.flick.toggleModeKey = 99999;    // out of range
         s.flick.webSearchRadius = 500;
         s.sanitize();

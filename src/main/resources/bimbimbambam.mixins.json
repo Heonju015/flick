@@ -8,6 +8,7 @@
     "ClientConnectionProxyMixin",
     "ClientPlayNetworkHandlerMixin",
     "ClientPlayerEntityBodyRotationMixin",
+    "ClientPlayerEntityNoSlowMixin",
     "BlockItemInvoker",
     "ClientPlayerInteractionManagerAccessor",
     "ClientPlayerInteractionManagerMixin",

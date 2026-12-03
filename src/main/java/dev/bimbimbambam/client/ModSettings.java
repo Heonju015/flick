@@ -8,7 +8,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class ModSettings {
     public static final int UNBOUND = GLFW.GLFW_KEY_UNKNOWN; // -1
-    public static final int DEFAULT_MENU_KEY = GLFW.GLFW_KEY_P;
+    public static final int DEFAULT_MENU_KEY = GLFW.GLFW_KEY_RIGHT_SHIFT;
 
     public enum RebindResult { ASSIGNED, SWAPPED, UNBOUND, REJECTED_REQUIRED, REJECTED_INVALID }
 
@@ -29,6 +29,12 @@ public final class ModSettings {
     public AnimationSettings animations = new AnimationSettings();
     public PrinterSettings printer = new PrinterSettings();
     public ProxySettings proxy = new ProxySettings();
+    public AuraSettings aura = new AuraSettings();
+    public HitSelectSettings hitselect = new HitSelectSettings();
+    public NoSlowSettings noslow = new NoSlowSettings();
+    public CrystalAuraSettings crystalaura = new CrystalAuraSettings();
+    public KeyStrokesSettings keystrokes = new KeyStrokesSettings();
+    public JumpCirclesSettings jumpcircles = new JumpCirclesSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -64,6 +70,18 @@ public final class ModSettings {
         printer.sanitize();
         if (proxy == null) proxy = new ProxySettings();
         proxy.sanitize();
+        if (aura == null) aura = new AuraSettings();
+        aura.sanitize();
+        if (hitselect == null) hitselect = new HitSelectSettings();
+        hitselect.sanitize();
+        if (noslow == null) noslow = new NoSlowSettings();
+        noslow.sanitize();
+        if (crystalaura == null) crystalaura = new CrystalAuraSettings();
+        crystalaura.sanitize();
+        if (keystrokes == null) keystrokes = new KeyStrokesSettings();
+        keystrokes.sanitize();
+        if (jumpcircles == null) jumpcircles = new JumpCirclesSettings();
+        jumpcircles.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();
