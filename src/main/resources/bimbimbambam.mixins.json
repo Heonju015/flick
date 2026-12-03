@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ClientConnectionMixin",
+    "ClientConnectionProxyMixin",
     "ClientPlayNetworkHandlerMixin",
     "ClientPlayerEntityBodyRotationMixin",
     "BlockItemInvoker",
@@ -16,7 +17,8 @@
     "HeldItemRendererMixin",
     "LivingEntityRendererBodyRotationMixin",
     "LivingEntitySwingMixin",
-    "MinecraftClientMixin"
+    "MinecraftClientMixin",
+    "ServerListPingerProxyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

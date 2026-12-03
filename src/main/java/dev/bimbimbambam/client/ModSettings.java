@@ -28,6 +28,7 @@ public final class ModSettings {
     public ViewModelSettings viewmodel = new ViewModelSettings();
     public AnimationSettings animations = new AnimationSettings();
     public PrinterSettings printer = new PrinterSettings();
+    public ProxySettings proxy = new ProxySettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -61,6 +62,8 @@ public final class ModSettings {
         pearlcatch.sanitize();
         if (printer == null) printer = new PrinterSettings();
         printer.sanitize();
+        if (proxy == null) proxy = new ProxySettings();
+        proxy.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();
