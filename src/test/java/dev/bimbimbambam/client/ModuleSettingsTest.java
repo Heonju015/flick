@@ -2,6 +2,7 @@ package dev.bimbimbambam.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -58,12 +59,9 @@ class ModuleSettingsTest {
         t.sanitize();
         assertEquals(500, t.swapDelayMs);
 
-        PearlOnHitSettings p = new PearlOnHitSettings();
-        assertFalse(p.enabled);
-        p.pitch = 200;
-        p.cooldownMs = 0;
-        p.sanitize();
-        assertEquals(90.0, p.pitch);
-        assertEquals(250, p.cooldownMs);
+        assertTrue(c.pearlOnHit);
+        c.pearlCooldownMs = 0;
+        c.sanitize();
+        assertEquals(250, c.pearlCooldownMs);
     }
 }

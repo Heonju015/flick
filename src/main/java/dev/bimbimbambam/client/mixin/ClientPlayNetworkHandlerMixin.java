@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import dev.bimbimbambam.client.module.KnockbackModule;
 import dev.bimbimbambam.client.module.LagModule;
-import dev.bimbimbambam.client.module.PearlOnHitModule;
+import dev.bimbimbambam.client.module.CrystalAuraModule;
 import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket;
 import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
@@ -23,7 +23,7 @@ public abstract class ClientPlayNetworkHandlerMixin {
     private void bimbimbambam$onDamage(EntityDamageS2CPacket packet, CallbackInfo ci) {
         KnockbackModule.onDamage(packet.entityId());
         LagModule.onDamage(packet.entityId());
-        PearlOnHitModule.onDamage(packet);
+        CrystalAuraModule.onDamage(packet);
     }
 
     @Inject(method = "onEntityVelocityUpdate", at = @At(value = "INVOKE", target = FORCE_MAIN_THREAD, shift = At.Shift.AFTER),

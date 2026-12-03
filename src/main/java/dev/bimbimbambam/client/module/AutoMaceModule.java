@@ -16,6 +16,8 @@ import dev.bimbimbambam.client.SwapGate;
 import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
 import dev.bimbimbambam.client.ui.AutoMaceSettingsScreen;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.AttackRangeComponent;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
@@ -305,13 +307,13 @@ public final class AutoMaceModule implements Module {
     }
 
     /** True when the rotation the server has (body/head, else camera), within reach, hits the target's hitbox. */
-    private static boolean crosshairOn(ClientPlayerEntity player, PlayerEntity target) {
+    private boolean crosshairOn(ClientPlayerEntity player, PlayerEntity target) {
         Vec3d eye = player.getEyePos();
-        Box box = target.getBoundingBox().expand(target.getTargetingMargin());
+        Box box = target.getBoundingBox().expand(target.getTargetingMargin() + hitboxMargin(player));
         if (box.contains(eye)) return true;
         BodyRotation body = BodyRotation.SHARED;
         Vec3d look = body.active() ? Vec3d.fromPolar(body.pitch(), body.yaw()) : player.getRotationVec(1.0f);
-        Vec3d end = eye.add(look.multiply(player.getEntityInteractionRange()));
+        Vec3d end = eye.add(look.multiply(reach(player)));
         return box.raycast(eye, end).isPresent();
     }
 
@@ -351,10 +353,36 @@ public final class AutoMaceModule implements Module {
         return best;
     }
 
-    private static boolean inReach(ClientPlayerEntity player, PlayerEntity target) {
-        double range = player.getEntityInteractionRange();
+    private boolean inReach(ClientPlayerEntity player, PlayerEntity target) {
+        double range = reach(player);
         Vec3d eye = player.getEyePos();
-        return target.getBoundingBox().squaredMagnitude(eye) <= range * range;
+        return target.getBoundingBox().expand(hitboxMargin(player)).squaredMagnitude(eye) <= range * range;
+    }
+
+    /**
+     * Reach for the smash: your entity interaction range, or the attack range of the item you hold
+     * when not mid-swap if that is longer (a spear's attack_range component, 4.5 in survival).
+     * The mace itself has no attack_range, so without this the swap only fired within 3 blocks.
+     * Vanilla servers check the attack against the held mace's range plus a 3.0 margin
+     * ({@code canAttackEntityIn(box, 3.0)}), so a 4.5 hit is inside what they accept;
+     * an anticheat may still treat >3 as reach.
+     */
+    private double reach(ClientPlayerEntity player) {
+        AttackRangeComponent r = baseRange(player);
+        double range = player.getEntityInteractionRange();
+        return r == null ? range : Math.max(range, r.getEffectiveMaxRange(player));
+    }
+
+    private double hitboxMargin(ClientPlayerEntity player) {
+        AttackRangeComponent r = baseRange(player);
+        return r == null ? 0.0 : r.hitboxMargin();
+    }
+
+    /** attack_range of the item in hand, or of the slot we will return to while the mace is held. */
+    private AttackRangeComponent baseRange(ClientPlayerEntity player) {
+        PlayerInventory inv = player.getInventory();
+        int slot = pendingReturn >= 0 ? pendingReturn : stunReturnSlot >= 0 ? stunReturnSlot : inv.getSelectedSlot();
+        return inv.getStack(slot).get(DataComponentTypes.ATTACK_RANGE);
     }
 
     // ---------------------------------------------------------------- aim / attack

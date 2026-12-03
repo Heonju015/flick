@@ -1,10 +1,14 @@
 package dev.bimbimbambam.client;
 
-/** CrystalAura: places end crystals next to a target and breaks them. */
+/**
+ * CrystalAura. Reach is vanilla's (block interaction range for placing, entity interaction range
+ * for hits); there is no reach setting.
+ */
 public final class CrystalAuraSettings extends ModuleSettings {
     /**
-     * COMBO: one sequence per activation: knockback hit, obsidian 2-3 ahead / 1 to the side, then
-     * place and break crystals on it {@link #crystals} times. AUTO: the continuous place/break loop.
+     * COMBO: knockback hit, obsidian 2-3 ahead / 1 to the side, then place and break crystals on it
+     * {@link #crystals} times, repeated for as long as the module is on. AUTO: the continuous
+     * place/break loop around the nearest player.
      */
     public enum Mode { COMBO, AUTO }
     public enum Weapon { SWORD, TOTEM, CURRENT }
@@ -20,13 +24,15 @@ public final class CrystalAuraSettings extends ModuleSettings {
     public int crystals = 3;
     /** Ticks between combo steps. */
     public int stepDelay = 1;
-    /** Turn CrystalAura off when the combo finishes, so the module key runs one combo per press. */
-    public boolean disableAfter = true;
-    /** Only engage players within this distance (blocks). */
+
+    /** When a player hits you while CrystalAura is on, throw an ender pearl straight down. */
+    public boolean pearlOnHit = true;
+    public int pearlCooldownMs = 1000;
+
+    // AUTO mode
+    /** Only engage players within this distance (blocks). Not a reach: hits still need vanilla reach. */
     public double targetRange = 8.0;
-    /** Max eye distance to the block a crystal is placed on / the crystal hit. */
-    public double placeRange = 4.5;
-    /** Crystals and placements closer than this to you are skipped so you don't blow yourself up. */
+    /** Crystals and placements closer than this to you are skipped. */
     public double selfDistance = 3.0;
     /** Placements farther than this from the target are not considered. */
     public double maxTargetDistance = 3.0;
@@ -44,8 +50,8 @@ public final class CrystalAuraSettings extends ModuleSettings {
         forward = (int) snap(forward, 2, 3, 1);
         crystals = (int) snap(crystals, 1, 5, 1);
         stepDelay = (int) snap(stepDelay, 0, 10, 1);
+        pearlCooldownMs = (int) snap(pearlCooldownMs, 250, 5000, 250);
         targetRange = snap(targetRange, 4, 12, 0.5);
-        placeRange = snap(placeRange, 2, 6, 0.1);
         selfDistance = snap(selfDistance, 0, 6, 0.5);
         maxTargetDistance = snap(maxTargetDistance, 1, 6, 0.5);
         placeDelay = (int) snap(placeDelay, 0, 20, 1);
