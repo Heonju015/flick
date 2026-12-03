@@ -30,6 +30,8 @@ public final class ModSettings {
     public PrinterSettings printer = new PrinterSettings();
     public ProxySettings proxy = new ProxySettings();
     public PlayerFreezeSettings playerfreeze = new PlayerFreezeSettings();
+    public InventoryTotemSettings invtotem = new InventoryTotemSettings();
+    public PearlOnHitSettings pearlhit = new PearlOnHitSettings();
     public AuraSettings aura = new AuraSettings();
     public HitSelectSettings hitselect = new HitSelectSettings();
     public NoSlowSettings noslow = new NoSlowSettings();
@@ -73,6 +75,10 @@ public final class ModSettings {
         proxy.sanitize();
         if (playerfreeze == null) playerfreeze = new PlayerFreezeSettings();
         playerfreeze.sanitize();
+        if (invtotem == null) invtotem = new InventoryTotemSettings();
+        invtotem.sanitize();
+        if (pearlhit == null) pearlhit = new PearlOnHitSettings();
+        pearlhit.sanitize();
         if (aura == null) aura = new AuraSettings();
         aura.sanitize();
         if (hitselect == null) hitselect = new HitSelectSettings();

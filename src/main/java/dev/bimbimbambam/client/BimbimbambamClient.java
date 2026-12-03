@@ -6,6 +6,8 @@ import dev.bimbimbambam.client.module.AuraModule;
 import dev.bimbimbambam.client.module.AutoMaceModule;
 import dev.bimbimbambam.client.module.CrystalAuraModule;
 import dev.bimbimbambam.client.module.HitSelectModule;
+import dev.bimbimbambam.client.module.InventoryTotemModule;
+import dev.bimbimbambam.client.module.PearlOnHitModule;
 import dev.bimbimbambam.client.module.JumpCirclesModule;
 import dev.bimbimbambam.client.module.KeyStrokesModule;
 import dev.bimbimbambam.client.module.NoSlowModule;
@@ -70,7 +72,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), aura, new HitSelectModule(settings, store),
-                new CrystalAuraModule(settings, store), new KeepDistanceModule(settings, store),
+                new CrystalAuraModule(settings, store), new InventoryTotemModule(settings, store),
+                new PearlOnHitModule(settings, store), new KeepDistanceModule(settings, store),
                 new NoSlowModule(settings, store), new PearlCatchModule(settings, store), esp,
                 new ViewModelModule(settings, store), new AnimationModule(settings, store), new PlayerFreezeModule(settings, store),
                 keyStrokes, jumpCircles,

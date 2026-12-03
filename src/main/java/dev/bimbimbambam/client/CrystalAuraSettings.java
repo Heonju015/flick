@@ -2,6 +2,26 @@ package dev.bimbimbambam.client;
 
 /** CrystalAura: places end crystals next to a target and breaks them. */
 public final class CrystalAuraSettings extends ModuleSettings {
+    /**
+     * COMBO: one sequence per activation: knockback hit, obsidian 2-3 ahead / 1 to the side, then
+     * place and break crystals on it {@link #crystals} times. AUTO: the continuous place/break loop.
+     */
+    public enum Mode { COMBO, AUTO }
+    public enum Weapon { SWORD, TOTEM, CURRENT }
+    public enum Side { AUTO, RIGHT, LEFT }
+
+    public Mode mode = Mode.COMBO;
+    /** What the knockback hit is made with. */
+    public Weapon weapon = Weapon.SWORD;
+    /** Blocks ahead of you (facing direction) the obsidian goes; the other of 2/3 is the fallback. */
+    public int forward = 3;
+    public Side side = Side.AUTO;
+    /** Crystals placed and broken on the obsidian per combo. */
+    public int crystals = 3;
+    /** Ticks between combo steps. */
+    public int stepDelay = 1;
+    /** Turn CrystalAura off when the combo finishes, so the module key runs one combo per press. */
+    public boolean disableAfter = true;
     /** Only engage players within this distance (blocks). */
     public double targetRange = 8.0;
     /** Max eye distance to the block a crystal is placed on / the crystal hit. */
@@ -18,6 +38,12 @@ public final class CrystalAuraSettings extends ModuleSettings {
 
     @Override
     protected void sanitize() {
+        if (mode == null) mode = Mode.COMBO;
+        if (weapon == null) weapon = Weapon.SWORD;
+        if (side == null) side = Side.AUTO;
+        forward = (int) snap(forward, 2, 3, 1);
+        crystals = (int) snap(crystals, 1, 5, 1);
+        stepDelay = (int) snap(stepDelay, 0, 10, 1);
         targetRange = snap(targetRange, 4, 12, 0.5);
         placeRange = snap(placeRange, 2, 6, 0.1);
         selfDistance = snap(selfDistance, 0, 6, 0.5);

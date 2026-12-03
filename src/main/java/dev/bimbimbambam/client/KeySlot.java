@@ -54,7 +54,11 @@ public enum KeySlot {
     JUMPCIRCLES_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.jumpcircles.toggleKey, (s, k) -> s.jumpcircles.toggleKey = k),
     PLAYERFREEZE_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.playerfreeze.toggleKey, (s, k) -> s.playerfreeze.toggleKey = k);
+            s -> s.playerfreeze.toggleKey, (s, k) -> s.playerfreeze.toggleKey = k),
+    INVTOTEM_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.invtotem.toggleKey, (s, k) -> s.invtotem.toggleKey = k),
+    PEARLHIT_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.pearlhit.toggleKey, (s, k) -> s.pearlhit.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

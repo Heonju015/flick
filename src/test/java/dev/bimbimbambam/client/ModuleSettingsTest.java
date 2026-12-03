@@ -35,4 +35,35 @@ class ModuleSettingsTest {
         assertFalse(root.noslow.enabled);
         assertEquals(1.0, root.noslow.itemSpeed);
     }
+
+    @Test
+    void comboAndNewModuleSettingsSanitize() {
+        CrystalAuraSettings c = new CrystalAuraSettings();
+        org.junit.jupiter.api.Assertions.assertEquals(CrystalAuraSettings.Mode.COMBO, c.mode);
+        c.forward = 9;
+        c.crystals = 0;
+        c.mode = null;
+        c.side = null;
+        c.weapon = null;
+        c.sanitize();
+        assertEquals(3, c.forward);
+        assertEquals(1, c.crystals);
+        assertEquals(CrystalAuraSettings.Mode.COMBO, c.mode);
+        assertEquals(CrystalAuraSettings.Side.AUTO, c.side);
+        assertEquals(CrystalAuraSettings.Weapon.SWORD, c.weapon);
+
+        InventoryTotemSettings t = new InventoryTotemSettings();
+        assertFalse(t.enabled);
+        t.swapDelayMs = 9999;
+        t.sanitize();
+        assertEquals(500, t.swapDelayMs);
+
+        PearlOnHitSettings p = new PearlOnHitSettings();
+        assertFalse(p.enabled);
+        p.pitch = 200;
+        p.cooldownMs = 0;
+        p.sanitize();
+        assertEquals(90.0, p.pitch);
+        assertEquals(250, p.cooldownMs);
+    }
 }
