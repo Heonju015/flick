@@ -80,8 +80,8 @@ public final class KeyStrokesModule extends SimpleModule<KeyStrokesSettings> {
         key(ctx, tr, x0 + KEY + GAP, row2, KEY, KEY, label(o.backKey), o.backKey.isPressed());
         key(ctx, tr, x0 + 2 * (KEY + GAP), row2, KEY, KEY, label(o.rightKey), o.rightKey.isPressed());
         int half = (full - GAP) / 2;
-        key(ctx, tr, x0, row3, half, KEY, s.showCps ? leftClicks.size() + " CPS" : "LMB", left);
-        key(ctx, tr, x0 + half + GAP, row3, full - half - GAP, KEY, s.showCps ? rightClicks.size() + " CPS" : "RMB", right);
+        key(ctx, tr, x0, row3, half, KEY, s.showCps ? leftClicks.size() + " 클릭" : "좌클릭", left);
+        key(ctx, tr, x0 + half + GAP, row3, full - half - GAP, KEY, s.showCps ? rightClicks.size() + " 클릭" : "우클릭", right);
         if (s.showSpace) {
             int sy = row3 + KEY + GAP;
             boolean down = o.jumpKey.isPressed();
