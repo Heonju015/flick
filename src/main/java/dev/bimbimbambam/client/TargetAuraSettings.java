@@ -2,7 +2,8 @@ package dev.bimbimbambam.client;
 
 /** Target Aura: an effect around the last thing you hit. */
 public final class TargetAuraSettings extends ModuleSettings {
-    public enum Style { RING, HALO, ORBIT, HEARTS, SPIRAL, GHOST, ATOM, CRYSTALS, CORNERS, PULSE, SAKURA }
+    public enum Style { RING, HALO, ORBIT, HEARTS, SPIRAL, GHOST, ATOM, CRYSTALS, CORNERS, PULSE, SAKURA,
+        SOUL, MARKER, PLUMBOB, BUBBLES, SNOW, WINGS, FIREFLY }
     public enum Palette { PASTEL, THEME, PINK, LAVENDER, SKY, MINT, WHITE }
 
     public Style style = Style.RING;

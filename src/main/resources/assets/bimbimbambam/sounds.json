@@ -145,5 +145,61 @@
         "name": "bimbimbambam:hit/gulp"
       }
     ]
+  },
+  "hit.punch": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/punch"
+      }
+    ]
+  },
+  "hit.slap": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/slap"
+      }
+    ]
+  },
+  "hit.smack": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/smack"
+      }
+    ]
+  },
+  "hit.heavy": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/heavy"
+      }
+    ]
+  },
+  "hit.whoosh": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/whoosh"
+      }
+    ]
+  },
+  "hit.crunch": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/crunch"
+      }
+    ]
+  },
+  "hit.pang": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/pang"
+      }
+    ]
+  },
+  "hit.crack": {
+    "sounds": [
+      {
+        "name": "bimbimbambam:hit/crack"
+      }
+    ]
   }
 }

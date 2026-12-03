@@ -2,7 +2,8 @@ package dev.bimbimbambam.client;
 
 /** Hit Sound: a cute sound of your choice when you hit a player. */
 public final class HitSoundSettings extends ModuleSettings {
-    public enum Sound { SPARKLE, POP, DING, XYLO, STAR, BUBBLE, COIN, CHU, MOCHI, BOING, BBOK, PONG, DUNG, PUFF, JELLY, GULP, RANDOM }
+    public enum Sound { SPARKLE, POP, DING, XYLO, STAR, BUBBLE, COIN, CHU, MOCHI, BOING, BBOK, PONG, DUNG, PUFF, JELLY, GULP,
+        PUNCH, SLAP, SMACK, HEAVY, WHOOSH, CRUNCH, PANG, CRACK, RANDOM }
     /** CONFIRMED: when the server reports the damage. INSTANT: the moment you click. */
     public enum Timing { CONFIRMED, INSTANT }
 

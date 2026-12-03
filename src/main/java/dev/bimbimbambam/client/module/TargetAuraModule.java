@@ -18,7 +18,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
@@ -39,6 +43,13 @@ import net.minecraft.util.math.Vec3d;
  *   <li>CORNERS: target brackets facing you, turning and breathing.</li>
  *   <li>PULSE: ripples spreading from the feet.</li>
  *   <li>SAKURA: blossom petals drifting down and swaying.</li>
+ *   <li>SOUL: glowing orbs on tilted orbits trailing soft light (textured sprites).</li>
+ *   <li>MARKER: a rotating, breathing target marker facing you.</li>
+ *   <li>PLUMBOB: a spinning diamond above the head.</li>
+ *   <li>BUBBLES: soap bubbles rising and popping.</li>
+ *   <li>SNOW: snowflakes drifting down.</li>
+ *   <li>WINGS: angel wings on the back, flapping.</li>
+ *   <li>FIREFLY: twinkling glow sprites drifting around.</li>
  * </ul>
  * Line width is {@link TargetAuraSettings#thickness} pixels, with an optional soft glow pass under
  * each line. Client-side only; nobody else sees it.
@@ -54,7 +65,13 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
     private long lastFrame, nextHeart;
 
     // per-frame drawing state
-    private VertexConsumer lines;
+    private VertexConsumerProvider consumers;
+    private Camera cam;
+    private static final Identifier GLOW = Identifier.of("bimbimbambam", "textures/aura/glow.png");
+    private static final Identifier MARKER = Identifier.of("bimbimbambam", "textures/aura/marker.png");
+    private static final Identifier BUBBLE = Identifier.of("bimbimbambam", "textures/aura/bubble.png");
+    private final List<Heart> bubbles = new ArrayList<>();
+    private long nextBubble;
     private MatrixStack.Entry entry;
     private final Vector3f normal = new Vector3f();
     private float fade, width = 5f, taper = 1f;
@@ -105,6 +122,7 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
             shown = live;
             hearts.clear();
             petals.clear();
+            bubbles.clear();
         }
         alpha += ((live != null ? 1f : 0f) - alpha) * Math.min(1f, dt / 140f);
         LivingEntity e = shown;
@@ -122,7 +140,8 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
         float r = (float) ((e.getWidth() * 0.5 + 0.25) * s.size);
         float time = (float) ((now % 600_000L) / 1000.0 * s.speed);
 
-        lines = context.consumers().getBuffer(RenderLayers.lines());
+        consumers = context.consumers();
+        this.cam = camera;
         entry = context.matrices().peek();
         fade = alpha;
         width = (float) s.thickness;
@@ -139,8 +158,16 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
             case CORNERS -> corners(cx, cy, cz, r, h, time, camera);
             case PULSE -> pulse(cx, cy, cz, r, now);
             case SAKURA -> sakura(cx, cy, cz, r, h, now, camera);
+            case SOUL -> soul(cx, cy, cz, r, h, time);
+            case MARKER -> marker(cx, cy, cz, h, time);
+            case PLUMBOB -> plumbob(cx, cy, cz, h, time);
+            case BUBBLES -> bubbles(cx, cy, cz, r, h, now);
+            case SNOW -> snow(cx, cy, cz, r, h, time, camera);
+            case WINGS -> wings(cx, cy, cz, h, time, e.getBodyYaw());
+            case FIREFLY -> firefly(cx, cy, cz, r, h, time);
         }
-        lines = null;
+        consumers = null;
+        this.cam = null;
         entry = null;
     }
 
@@ -356,7 +383,165 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
         }
     }
 
+    /** Glowing orbs on tilted orbits trailing soft light (sprites, not lines). */
+    private void soul(float cx, float cy, float cz, float r, float h, float time) {
+        float my = cy + h * 0.55f;
+        for (int k = 0; k < 3; k++) {
+            float tilt = 0.5f + k * 0.4f, yaw = k * MathHelper.TAU / 3f + time * 0.25f;
+            for (int j = 16; j >= 0; j--) {
+                float a = time * 2.4f + k * 2.1f - j * 0.07f;
+                float[] p = tilted(MathHelper.cos(a) * r * 1.2f, 0, MathHelper.sin(a) * r * 1.2f, tilt, yaw);
+                float tail = 1f - j / 17f;
+                int c = color(k / 3f + time * 0.06f + j * 0.01f);
+                sprite(GLOW, cx + p[0], my + p[1], cz + p[2], (0.16f + 0.22f * tail) * (j == 0 ? 1.3f : 1f), 0f, c, 0.85f * tail);
+            }
+        }
+    }
+
+    /** A rotating, breathing target marker facing you, with a soft glow behind it. */
+    private void marker(float cx, float cy, float cz, float h, float time) {
+        float my = cy + h * 0.5f;
+        float size = h * 0.55f * (1f + 0.06f * MathHelper.sin(time * 3f));
+        sprite(GLOW, cx, my, cz, size * 1.6f, 0f, color(time * 0.05f + 0.5f), 0.35f);
+        sprite(MARKER, cx, my, cz, size, time * 1.3f, color(time * 0.05f), 1f);
+    }
+
+    /** A spinning, bobbing diamond above the head with a glow inside. */
+    private void plumbob(float cx, float cy, float cz, float h, float time) {
+        float y = cy + h + 0.45f + MathHelper.sin(time * 2f) * 0.06f;
+        float s = 0.13f, tall = 0.26f, spin = time * 1.8f;
+        float[][] eq = new float[4][];
+        for (int i = 0; i < 4; i++) {
+            float a = spin + i * MathHelper.HALF_PI;
+            eq[i] = new float[] {cx + MathHelper.cos(a) * s, y, cz + MathHelper.sin(a) * s};
+        }
+        int c = color(time * 0.08f);
+        for (int i = 0; i < 4; i++) {
+            float[] p = eq[i], q = eq[(i + 1) % 4];
+            line(p[0], p[1], p[2], q[0], q[1], q[2], c, 1f);
+            line(p[0], p[1], p[2], cx, y + tall, cz, c, 1f);
+            line(p[0], p[1], p[2], cx, y - tall, cz, c, 1f);
+        }
+        sprite(GLOW, cx, y, cz, 0.45f, 0f, c, 0.5f);
+    }
+
+    /** Soap bubbles rising with a wobble and popping at the top. */
+    private void bubbles(float cx, float cy, float cz, float r, float h, long now) {
+        double spd = settings().speed;
+        if (now >= nextBubble) {
+            ThreadLocalRandom rnd = ThreadLocalRandom.current();
+            bubbles.add(new Heart(rnd.nextDouble() * Math.PI * 2, rnd.nextDouble() * h * 0.4, now, rnd.nextFloat()));
+            nextBubble = now + (long) (200 / spd);
+        }
+        long life = (long) (1800 / Math.max(0.5, spd));
+        for (Iterator<Heart> it = bubbles.iterator(); it.hasNext(); ) {
+            Heart b = it.next();
+            float t = (now - b.born()) / (float) life;
+            if (t >= 1f) {
+                it.remove();
+                continue;
+            }
+            float pop = t > 0.85f ? (t - 0.85f) / 0.15f : 0f;
+            float a = Math.min(1f, t / 0.1f) * (1f - pop);
+            float wob = MathHelper.sin(t * 12f + b.hue() * 6f) * 0.06f;
+            float rad = r * (1.0f + 0.25f * b.hue());
+            float x = cx + (float) Math.cos(b.angle()) * rad + wob, z = cz + (float) Math.sin(b.angle()) * rad;
+            float y = cy + (float) b.height() + t * h * 0.9f;
+            float size = (0.14f + 0.08f * b.hue()) * (1f + pop * 0.8f);
+            sprite(BUBBLE, x, y, z, size, 0f, lerp(color(b.hue()), 0xFFFFFF, 0.5f), a);
+        }
+    }
+
+    /** Six-armed snowflakes drifting down and turning. */
+    private void snow(float cx, float cy, float cz, float r, float h, float time, Camera camera) {
+        Vector3f right = new Vector3f(camera.getDiagonalPlane()).negate(), up = new Vector3f(camera.getVerticalPlane());
+        for (int i = 0; i < 8; i++) {
+            float seed = i * 0.618f;
+            float fall = (time * 0.25f + seed) % 1f;
+            float ang = seed * MathHelper.TAU + time * 0.3f;
+            float rad = r * (0.9f + 0.4f * ((seed * 7f) % 1f));
+            float x = cx + MathHelper.cos(ang) * rad, z = cz + MathHelper.sin(ang) * rad;
+            float y = cy + (h + 0.4f) * (1f - fall);
+            float a = Math.min(1f, Math.min(fall, 1f - fall) * 5f);
+            float s = 0.09f, spin = time * 1.5f + i;
+            int c = lerp(color(seed), 0xFFFFFF, 0.55f);
+            for (int k = 0; k < 6; k++) {
+                float ka = spin + k * MathHelper.PI / 3f;
+                float du = MathHelper.cos(ka), dv = MathHelper.sin(ka);
+                float[] o = bill(x, y, z, right, up, 0, 0), e = bill(x, y, z, right, up, du * s, dv * s);
+                line(o[0], o[1], o[2], e[0], e[1], e[2], c, a);
+                float bu = du * s * 0.6f, bv = dv * s * 0.6f; // little side twigs
+                for (int side = -1; side <= 1; side += 2) {
+                    float ta = ka + side * 0.7f;
+                    float[] b0 = bill(x, y, z, right, up, bu, bv);
+                    float[] b1 = bill(x, y, z, right, up, bu + MathHelper.cos(ta) * s * 0.35f, bv + MathHelper.sin(ta) * s * 0.35f);
+                    line(b0[0], b0[1], b0[2], b1[0], b1[1], b1[2], c, a * 0.9f);
+                }
+            }
+        }
+    }
+
+    /** Angel wings on the target's back, gently flapping. */
+    private void wings(float cx, float cy, float cz, float h, float time, float bodyYaw) {
+        float yaw = (float) Math.toRadians(bodyYaw);
+        float fx = -MathHelper.sin(yaw), fz = MathHelper.cos(yaw);   // facing
+        float sx = -fz, sz = fx;                                       // to its right
+        float sc = h / 1.8f;
+        float[][] outline = {{0.08f, 1.30f}, {0.40f, 1.55f}, {0.80f, 1.72f}, {1.05f, 1.62f}, {0.95f, 1.42f},
+                {1.02f, 1.22f}, {0.80f, 1.12f}, {0.84f, 0.95f}, {0.55f, 0.95f}, {0.50f, 0.82f}, {0.25f, 0.95f}, {0.08f, 1.15f}};
+        float flap = 0.35f + 0.25f * MathHelper.sin(time * 4f);
+        float bx = cx - fx * 0.22f * sc, bz = cz - fz * 0.22f * sc;     // just behind the back
+        for (int side = -1; side <= 1; side += 2) {
+            float ca = MathHelper.cos(flap), sa = MathHelper.sin(flap);
+            float[] prev = null, first = null;
+            for (int i = 0; i < outline.length; i++) {
+                float ox = outline[i][0] * sc, oy = outline[i][1] * sc;
+                float lx = ox * ca, back = ox * sa;
+                float[] p = {bx + sx * lx * side - fx * back, cy + oy, bz + sz * lx * side - fz * back};
+                int c = color(i / (float) outline.length * 0.5f + time * 0.05f);
+                if (prev != null) line(prev[0], prev[1], prev[2], p[0], p[1], p[2], c, 1f);
+                else first = p;
+                if (i >= 3 && i <= 9 && i % 2 == 1) { // feathers from the root
+                    float[] root = {bx, cy + 1.2f * sc, bz};
+                    line(root[0], root[1], root[2], p[0], p[1], p[2], c, 0.45f);
+                }
+                prev = p;
+            }
+            line(prev[0], prev[1], prev[2], first[0], first[1], first[2], color(time * 0.05f), 1f);
+        }
+    }
+
+    /** Twinkling fireflies drifting around the target (glow sprites). */
+    private void firefly(float cx, float cy, float cz, float r, float h, float time) {
+        for (int i = 0; i < 14; i++) {
+            float seed = i * 0.6180339f;
+            float ang = seed * MathHelper.TAU + time * (0.25f + 0.15f * (i % 3));
+            float rad = r * (1.0f + 0.35f * MathHelper.sin(time * 0.7f + i));
+            float y = cy + h * (0.1f + 0.85f * ((seed * 3.3f + time * 0.06f) % 1f)) + MathHelper.sin(time * 1.7f + i) * 0.1f;
+            float tw = 0.35f + 0.65f * (0.5f + 0.5f * MathHelper.sin(time * 3.2f + i * 1.7f));
+            float x = cx + MathHelper.cos(ang) * rad, z = cz + MathHelper.sin(ang) * rad;
+            int c = color(seed + time * 0.03f);
+            sprite(GLOW, x, y, z, 0.18f + 0.08f * tw, 0f, c, tw);
+        }
+    }
+
     // ---------------------------------------------------------------- shapes
+
+    /** Camera-facing textured quad (white texture tinted by {@code rgb}), full-bright, rotated by {@code rot}. */
+    private void sprite(Identifier tex, float x, float y, float z, float size, float rot, int rgb, float a) {
+        float alpha = a * fade;
+        if (alpha <= 0.01f || cam == null) return;
+        VertexConsumer vc = consumers.getBuffer(RenderLayers.entityTranslucentEmissive(tex));
+        Vector3f right = new Vector3f(cam.getDiagonalPlane()).negate(), up = new Vector3f(cam.getVerticalPlane());
+        float h = size / 2f, cs = MathHelper.cos(rot) * h, sn = MathHelper.sin(rot) * h;
+        int argb = (Math.round(Math.min(1f, alpha) * 255) << 24) | (rgb & 0xFFFFFF);
+        float[][] corners = {{-cs + sn, -sn - cs, 0, 1}, {cs + sn, sn - cs, 1, 1}, {cs - sn, sn + cs, 1, 0}, {-cs - sn, -sn + cs, 0, 0}};
+        for (float[] c : corners) {
+            vc.vertex(entry, x + right.x * c[0] + up.x * c[1], y + right.y * c[0] + up.y * c[1], z + right.z * c[0] + up.z * c[1])
+                    .color(argb).texture(c[2], c[3]).overlay(OverlayTexture.DEFAULT_UV)
+                    .light(LightmapTextureManager.MAX_LIGHT_COORDINATE).normal(entry, 0f, 1f, 0f);
+        }
+    }
 
     /** Rotate a local point: tilt about X, then yaw about Y. */
     private static float[] tilted(float x, float y, float z, float tilt, float yaw) {
@@ -434,6 +619,7 @@ public final class TargetAuraModule extends SimpleModule<TargetAuraSettings> {
         normal.set(x1 - x0, y1 - y0, z1 - z0);
         if (normal.lengthSquared() < 1e-10f) return;
         normal.normalize();
+        VertexConsumer lines = consumers.getBuffer(RenderLayers.lines()); // re-fetched: sprites use another layer
         float w = Math.max(1f, width * taper);
         if (glow) { // soft wide halo under the line
             int ga = (Math.round(Math.min(1f, alpha) * 0.22f * 255) << 24) | (lerp(rgb, 0xFFFFFF, 0.25f) & 0xFFFFFF);

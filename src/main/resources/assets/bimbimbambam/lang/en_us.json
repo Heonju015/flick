@@ -670,5 +670,20 @@
   "bimbimbambam.gui.targetaura.thickness": "두께",
   "bimbimbambam.gui.targetaura.thickness.desc": "선 굵기 (픽셀)",
   "bimbimbambam.gui.targetaura.glow": "빛 번짐",
-  "bimbimbambam.gui.targetaura.glow.desc": "선 아래 부드러운 빛"
+  "bimbimbambam.gui.targetaura.glow.desc": "선 아래 부드러운 빛",
+  "bimbimbambam.gui.hitsound.sound.punch": "퍽",
+  "bimbimbambam.gui.hitsound.sound.slap": "탁",
+  "bimbimbambam.gui.hitsound.sound.smack": "빡",
+  "bimbimbambam.gui.hitsound.sound.heavy": "쾅",
+  "bimbimbambam.gui.hitsound.sound.whoosh": "슉탁",
+  "bimbimbambam.gui.hitsound.sound.crunch": "뚝",
+  "bimbimbambam.gui.hitsound.sound.pang": "팡",
+  "bimbimbambam.gui.hitsound.sound.crack": "딱",
+  "bimbimbambam.gui.targetaura.style.soul": "영혼",
+  "bimbimbambam.gui.targetaura.style.marker": "마커",
+  "bimbimbambam.gui.targetaura.style.plumbob": "다이아",
+  "bimbimbambam.gui.targetaura.style.bubbles": "비눗방울",
+  "bimbimbambam.gui.targetaura.style.snow": "눈송이",
+  "bimbimbambam.gui.targetaura.style.wings": "날개",
+  "bimbimbambam.gui.targetaura.style.firefly": "반딧불"
 }
