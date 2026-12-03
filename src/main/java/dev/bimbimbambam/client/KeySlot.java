@@ -72,7 +72,13 @@ public enum KeySlot {
     ARRAYLIST_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
             s -> s.arraylist.toggleKey, (s, k) -> s.arraylist.toggleKey = k),
     HITSOUND_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
-            s -> s.hitsound.toggleKey, (s, k) -> s.hitsound.toggleKey = k);
+            s -> s.hitsound.toggleKey, (s, k) -> s.hitsound.toggleKey = k),
+    TITLESIZE_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.titlesize.toggleKey, (s, k) -> s.titlesize.toggleKey = k),
+    SCOREBOARD_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.scoreboard.toggleKey, (s, k) -> s.scoreboard.toggleKey = k),
+    CROSSHAIR_TOGGLE("bimbimbambam.gui.module_key", "bimbimbambam.gui.module_key.desc", false,
+            s -> s.crosshair.toggleKey, (s, k) -> s.crosshair.toggleKey = k);
 
     private final String labelKey;
     private final String descKey;

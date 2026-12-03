@@ -84,6 +84,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         TargetHudModule targetHud = new TargetHudModule(settings, store);
         TargetAuraModule targetAura = new TargetAuraModule(settings, store);
         ArrayListModule arrayList = new ArrayListModule(settings, store);
+        dev.bimbimbambam.client.module.ScoreboardModule scoreboard = new dev.bimbimbambam.client.module.ScoreboardModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), aura, new HitSelectModule(settings, store),
@@ -92,7 +93,9 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new KeepDistanceModule(settings, store), blink, new NoClipModule(settings, store),
                 new NoSlowModule(settings, store), new PearlCatchModule(settings, store), esp,
                 new ViewModelModule(settings, store), new AnimationModule(settings, store), new PlayerFreezeModule(settings, store),
-                keyStrokes, targetHud, targetAura, arrayList, jumpCircles,
+                keyStrokes, targetHud, targetAura, arrayList, scoreboard,
+                new dev.bimbimbambam.client.module.CrosshairModule(settings, store),
+                new dev.bimbimbambam.client.module.TitleSizeModule(settings, store), jumpCircles,
                 new dev.bimbimbambam.client.module.HitSoundModule(settings, store), printer);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
@@ -112,6 +115,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         HudElements.register("keystrokes", keyStrokes);
         HudElements.register("targethud", targetHud);
         HudElements.register("arraylist", arrayList);
+        HudElements.register("scoreboard", scoreboard);
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "toggles"), ToggleToasts::render);
         UiFx.settings = settings;
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);

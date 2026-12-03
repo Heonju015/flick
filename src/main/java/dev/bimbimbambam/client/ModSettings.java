@@ -52,6 +52,9 @@ public final class ModSettings {
     public TargetAuraSettings targetaura = new TargetAuraSettings();
     public ArrayListSettings arraylist = new ArrayListSettings();
     public HitSoundSettings hitsound = new HitSoundSettings();
+    public TitleSizeSettings titlesize = new TitleSizeSettings();
+    public ScoreboardSettings scoreboard = new ScoreboardSettings();
+    public CrosshairSettings crosshair = new CrosshairSettings();
     public KeyStrokesSettings keystrokes = new KeyStrokesSettings();
     public JumpCirclesSettings jumpcircles = new JumpCirclesSettings();
 
@@ -123,6 +126,12 @@ public final class ModSettings {
         arraylist.sanitize();
         if (hitsound == null) hitsound = new HitSoundSettings();
         hitsound.sanitize();
+        if (titlesize == null) titlesize = new TitleSizeSettings();
+        titlesize.sanitize();
+        if (scoreboard == null) scoreboard = new ScoreboardSettings();
+        scoreboard.sanitize();
+        if (crosshair == null) crosshair = new CrosshairSettings();
+        crosshair.sanitize();
         if (keystrokes == null) keystrokes = new KeyStrokesSettings();
         keystrokes.sanitize();
         if (jumpcircles == null) jumpcircles = new JumpCirclesSettings();
