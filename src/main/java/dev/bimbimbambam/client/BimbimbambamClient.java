@@ -46,10 +46,11 @@ public final class BimbimbambamClient implements ClientModInitializer {
         LagModule lag = new LagModule(settings, store, BackTrackModule::delayedTarget);
         BackTrackModule backTrack = new BackTrackModule(settings, store, lag::playersFrozen, lag::targetFrozen);
         SpearModule spear = new SpearModule(settings, store);
+        PrinterModule printer = new PrinterModule(settings, store);
         modules = List.of(new FlickModule(settings, store), spear, lag, backTrack,
                 new KnockbackModule(settings, store), new AutoMaceModule(settings, store),
                 new CritModule(settings, store), new KeepDistanceModule(settings, store), new PearlCatchModule(settings, store), esp,
-                new ViewModelModule(settings, store), new AnimationModule(settings, store), new PrinterModule(settings, store));
+                new ViewModelModule(settings, store), new AnimationModule(settings, store), printer);
         toggleEdges = new KeyEdge[modules.size()];
         for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
@@ -58,6 +59,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
                 new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
         WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> spear.onFrame(MinecraftClient.getInstance()));
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> printer.onFrame(MinecraftClient.getInstance()));
         HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

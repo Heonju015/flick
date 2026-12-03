@@ -14,16 +14,16 @@ import net.minecraft.text.Text;
 
 /** Settings of the Printer module, opened by right-clicking its card. */
 public final class PrinterSettingsScreen extends BaseScreen {
-    private static final int ROWS = 9;
+    private static final int ROWS = 11;
     private static final int BAR_W = 70;
 
     /** A "- [bar] +" control in a row. */
     private record Stepper(Rect minus, Rect bar, Rect plus) {}
 
-    private float enabledT, rotateT, fluidsT, fetchT;
-    private Rect rowEnabled, rowRange, rowPerTick, rowDelay, rowRotate, rowFluids, rowFetch, rowSlot, rowToggle;
-    private Rect enabledSwitch, rotateSwitch, fluidsSwitch, fetchSwitch, toggleKeyBox;
-    private Stepper range, perTick, delay, slot;
+    private float enabledT, rotateT, fluidsT, fetchT, shulkerT;
+    private Rect rowEnabled, rowRange, rowPerTick, rowDelay, rowRotate, rowSpeed, rowFluids, rowFetch, rowShulker, rowSlot, rowToggle;
+    private Rect enabledSwitch, rotateSwitch, fluidsSwitch, fetchSwitch, shulkerSwitch, toggleKeyBox;
+    private Stepper range, perTick, delay, speed, slot;
 
     public PrinterSettingsScreen(Screen parent, ModSettings root, SettingsStore store) {
         super(Text.translatable("bimbimbambam.module.printer"), parent, root, store);
@@ -32,6 +32,7 @@ public final class PrinterSettingsScreen extends BaseScreen {
         rotateT = s.rotate ? 1f : 0f;
         fluidsT = s.fluids ? 1f : 0f;
         fetchT = s.fetchBuckets ? 1f : 0f;
+        shulkerT = s.shulkerBuckets ? 1f : 0f;
     }
 
     private PrinterSettings pr() {
@@ -68,11 +69,17 @@ public final class PrinterSettingsScreen extends BaseScreen {
         rowRotate = rowAt(y);
         rotateSwitch = controlAt(rowRotate, 26, 12);
         y += ROW_H;
+        rowSpeed = rowAt(y);
+        speed = stepperIn(rowSpeed);
+        y += ROW_H;
         rowFluids = rowAt(y);
         fluidsSwitch = controlAt(rowFluids, 26, 12);
         y += ROW_H;
         rowFetch = rowAt(y);
         fetchSwitch = controlAt(rowFetch, 26, 12);
+        y += ROW_H;
+        rowShulker = rowAt(y);
+        shulkerSwitch = controlAt(rowShulker, 26, 12);
         y += ROW_H;
         rowSlot = rowAt(y);
         slot = stepperIn(rowSlot);
@@ -106,6 +113,9 @@ public final class PrinterSettingsScreen extends BaseScreen {
         } else if (stepClick(delay, mx, my, this::stepDelay, t -> s.delayTicks = PrinterSettings.MIN_DELAY
                 + (int) Math.round(t * (PrinterSettings.MAX_DELAY - PrinterSettings.MIN_DELAY)))) {
             return true;
+        } else if (stepClick(speed, mx, my, this::stepSpeed, t -> s.aimSpeed = stepSnap(PrinterSettings.MIN_AIM_SPEED
+                + t * (PrinterSettings.MAX_AIM_SPEED - PrinterSettings.MIN_AIM_SPEED)))) {
+            return true;
         } else if (stepClick(slot, mx, my, this::stepSlot, t -> s.hotbarSlot = 1 + (int) Math.round(t * 8))) {
             return true;
         } else if (rowRotate.contains(mx, my)) {
@@ -114,6 +124,8 @@ public final class PrinterSettingsScreen extends BaseScreen {
             s.fluids = !s.fluids;
         } else if (rowFetch.contains(mx, my)) {
             s.fetchBuckets = !s.fetchBuckets;
+        } else if (rowShulker.contains(mx, my)) {
+            s.shulkerBuckets = !s.shulkerBuckets;
         } else if (toggleKeyBox.contains(mx, my)) {
             listen(KeySlot.PRINTER_TOGGLE);
         } else {
@@ -149,6 +161,7 @@ public final class PrinterSettingsScreen extends BaseScreen {
         if (rowRange.contains(mx, my)) stepRange(dir);
         else if (rowPerTick.contains(mx, my)) stepPerTick(dir);
         else if (rowDelay.contains(mx, my)) stepDelay(dir);
+        else if (rowSpeed.contains(mx, my)) stepSpeed(dir);
         else if (rowSlot.contains(mx, my)) stepSlot(dir);
         else return false;
         return true;
@@ -166,6 +179,15 @@ public final class PrinterSettingsScreen extends BaseScreen {
         pr().delayTicks = PrinterSettings.clamp(pr().delayTicks + dir, PrinterSettings.MIN_DELAY, PrinterSettings.MAX_DELAY);
     }
 
+    private void stepSpeed(int dir) {
+        pr().aimSpeed = stepSnap(pr().aimSpeed + dir * PrinterSettings.AIM_SPEED_STEP);
+    }
+
+    private static int stepSnap(double v) {
+        int snapped = (int) Math.round(v / PrinterSettings.AIM_SPEED_STEP) * PrinterSettings.AIM_SPEED_STEP;
+        return PrinterSettings.clamp(snapped, PrinterSettings.MIN_AIM_SPEED, PrinterSettings.MAX_AIM_SPEED);
+    }
+
     private void stepSlot(int dir) {
         pr().hotbarSlot = PrinterSettings.clamp(pr().hotbarSlot + dir, 1, 9);
     }
@@ -177,6 +199,7 @@ public final class PrinterSettingsScreen extends BaseScreen {
         rotateT = approach(rotateT, s.rotate ? 1f : 0f, dtMs);
         fluidsT = approach(fluidsT, s.fluids ? 1f : 0f, dtMs);
         fetchT = approach(fetchT, s.fetchBuckets ? 1f : 0f, dtMs);
+        shulkerT = approach(shulkerT, s.shulkerBuckets ? 1f : 0f, dtMs);
 
         drawRowBase(ctx, fade, mx, my, rowEnabled, "bimbimbambam.gui.enabled", "bimbimbambam.gui.printer.enabled.desc");
         drawSwitch(ctx, fade, enabledSwitch, enabledT);
@@ -192,10 +215,15 @@ public final class PrinterSettingsScreen extends BaseScreen {
 
         drawRowBase(ctx, fade, mx, my, rowRotate, "bimbimbambam.gui.printer.rotate", "bimbimbambam.gui.printer.rotate.desc");
         drawSwitch(ctx, fade, rotateSwitch, rotateT);
+        drawStepperRow(ctx, fade, mx, my, rowSpeed, speed, "bimbimbambam.gui.printer.speed", s.aimSpeed,
+                PrinterSettings.MIN_AIM_SPEED, PrinterSettings.MAX_AIM_SPEED,
+                Text.translatable("bimbimbambam.gui.printer.speed.value", s.aimSpeed));
         drawRowBase(ctx, fade, mx, my, rowFluids, "bimbimbambam.gui.printer.fluids", "bimbimbambam.gui.printer.fluids.desc");
         drawSwitch(ctx, fade, fluidsSwitch, fluidsT);
         drawRowBase(ctx, fade, mx, my, rowFetch, "bimbimbambam.gui.printer.fetch", "bimbimbambam.gui.printer.fetch.desc");
         drawSwitch(ctx, fade, fetchSwitch, fetchT);
+        drawRowBase(ctx, fade, mx, my, rowShulker, "bimbimbambam.gui.printer.shulker", "bimbimbambam.gui.printer.shulker.desc");
+        drawSwitch(ctx, fade, shulkerSwitch, shulkerT);
 
         drawStepperRow(ctx, fade, mx, my, rowSlot, slot, "bimbimbambam.gui.printer.slot", s.hotbarSlot, 1, 9,
                 Text.literal(Integer.toString(s.hotbarSlot)));

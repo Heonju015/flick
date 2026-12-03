@@ -7,13 +7,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import dev.bimbimbambam.client.BodyRotation;
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.LitematicaBridge;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.PrinterSettings;
 import dev.bimbimbambam.client.Rotations;
 import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.SmoothAim;
 import dev.bimbimbambam.client.SwapGate;
 import dev.bimbimbambam.client.mixin.BlockItemInvoker;
 import dev.bimbimbambam.client.mixin.ClientPlayerInteractionManagerAccessor;
@@ -41,6 +41,7 @@ import net.minecraft.block.PistonExtensionBlock;
 import net.minecraft.block.PistonHeadBlock;
 import net.minecraft.block.RedstoneWireBlock;
 import net.minecraft.block.RespawnAnchorBlock;
+import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.block.SmithingTableBlock;
 import net.minecraft.block.StonecutterBlock;
 import net.minecraft.block.TrapdoorBlock;
@@ -58,6 +59,9 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.ContainerComponent;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.fluid.Fluid;
 import net.minecraft.fluid.Fluids;
 import net.minecraft.item.BlockItem;
@@ -79,33 +83,44 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 
 /**
  * Printer: places the blocks of the loaded Litematica schematic (the hologram) around you from your
- * inventory. Water and lava sources are poured from buckets; a missing bucket is taken from the nearest
- * chest, barrel or shulker box in reach (opened, shift-clicked, closed).
+ * inventory, turning the camera to look at each one before it clicks. Water and lava sources are poured
+ * from buckets. A missing bucket comes, in order, from a shulker box in your inventory (placed, opened,
+ * emptied of that bucket, mined back) or from the nearest chest, barrel or shulker box in reach.
+ *
+ * <p>Every action is "aim, then act": a tick picks the next click (face + rotation), the camera turns
+ * toward it each rendered frame ({@link #onFrame}, eased by {@link SmoothAim}), and the click is sent on
+ * the first tick the view has arrived. The rotation in the look packet sent with the click is the one on
+ * screen.
  *
  * <p>How a block gets its orientation: for each solid neighbour face (and, for rotation-dependent blocks,
  * a small grid of yaw/pitch), the item's own placement logic is run client-side against the real world
  * ({@link BlockItemInvoker}); the first click whose predicted state matches the schematic's facing, axis,
- * half, slab type, rotation, hinge, face or attachment is sent, with a look packet carrying that rotation
- * before it and one restoring yours after. Neighbour-dependent shape (stairs corners, fence links,
- * redstone connections) and waterlogging are not compared.
+ * half, slab type, rotation, hinge, face or attachment is used. Neighbour-dependent shape (stairs corners,
+ * fence links, redstone connections) and waterlogging are not compared.
  *
  * <p>Order: lowest layer first, then nearest, so supports exist before what rests on them. Blocks with
  * no solid neighbour, the upper half of doors/plants, bed heads and piston heads are not placed directly.
  *
- * <p>account-risk: on an anticheat server automatic placement, swaps and look packets can flag; use an alt.
+ * <p>account-risk: on an anticheat server automatic placement, swaps and fast turns can flag; use an alt.
  */
 public final class PrinterModule implements Module {
-    private static final int MAX_TRIES_PER_TICK = 24;
+    private static final long TASK_TIMEOUT_MS = 2000;
     private static final long CONTAINER_TIMEOUT_MS = 1500;
     /** A container that was opened is not tried again for this long. */
     private static final long CONTAINER_RECHECK_MS = 15_000;
+    private static final long SHULKER_PLACE_TIMEOUT_MS = 1500;
+    private static final long SHULKER_BREAK_TIMEOUT_MS = 8000;
+    private static final long SHULKER_PICKUP_TIMEOUT_MS = 3000;
     private static final long STATUS_INTERVAL_MS = 2000;
+    /** The view counts as arrived within this many degrees on both axes. */
+    private static final float ARRIVED_DEG = 0.15f;
 
     /** Properties set by how the block was placed; the rest come from neighbours or state changes. */
     private static final List<Property<?>> ORIENTATION = List.of(
@@ -121,19 +136,43 @@ public final class PrinterModule implements Module {
 
     private record Plan(BlockHitResult hit, float yaw, float pitch) {}
 
+    private enum Kind { PLACE, POUR, OPEN_CONTAINER, PLACE_SHULKER, OPEN_SHULKER }
+
+    /** One aimed action: the camera turns to {@code plan}'s rotation, then it runs. */
+    private record Task(Kind kind, BlockPos pos, Plan plan, int invSlot, Item item, long deadlineMs) {}
+
+    private enum ShulkerStage { NONE, WAIT_PLACED, WAIT_SCREEN, BREAK, PICKUP }
+
     private final ModSettings root;
     private final SettingsStore store;
 
     private int cooldown;
     private long lastStatusMs;
+    private Task task;
 
-    // Bucket fetch: container being opened, the bucket wanted, and when to give up.
+    // Camera aim, advanced per frame.
+    private boolean aiming;
+    private float aimYaw, aimPitch;
+    private long lastFrameNanos;
+
+    // Container being opened (nearby chest, or our placed shulker box), the bucket wanted, and when to give up.
     private BlockPos fetchPos;
     private Item fetchItem;
     private long fetchDeadlineMs;
     private int fetchScreenTicks;
     private final Map<BlockPos, Long> containerRetryAt = new HashMap<>();
     private World lastWorld;
+
+    // Shulker box taken from the inventory: where it stands, its item, how many we had before placing it.
+    private ShulkerStage shulkerStage = ShulkerStage.NONE;
+    private BlockPos shulkerPos;
+    private Item shulkerItem;
+    private int shulkerCountBefore;
+    /** Bucket the box is opened for. */
+    private Item shulkerBucket;
+    private long shulkerDeadlineMs;
+    /** Slot selected before the pickaxe was picked for mining the box, or -1. */
+    private int breakReturnSlot = -1;
 
     public PrinterModule(ModSettings root, SettingsStore store) {
         this.root = root;
@@ -180,20 +219,64 @@ public final class PrinterModule implements Module {
         return new PrinterSettingsScreen(parent, root, store);
     }
 
+    /** GUI opened: drop the current aim; a shulker box run carries on afterwards. */
     @Override
     public void cancel(MinecraftClient client) {
-        fetchPos = null;
-        fetchItem = null;
+        task = null;
+        aiming = false;
+        if (client.interactionManager != null && shulkerStage == ShulkerStage.BREAK) {
+            client.interactionManager.cancelBlockBreaking();
+        }
     }
+
+    // ---------------------------------------------------------------- per frame: turn the camera
+
+    /** Turns the camera toward the current aim at {@link PrinterSettings#aimSpeed}; registered on a render event. */
+    public void onFrame(MinecraftClient client) {
+        long now = System.nanoTime();
+        float dt = lastFrameNanos == 0L ? 0f : (now - lastFrameNanos) / 1.0e9f;
+        lastFrameNanos = now;
+        ClientPlayerEntity player = client.player;
+        if (!aiming || player == null || !settings().enabled || !settings().rotate) return;
+        if (client.currentScreen != null || !client.isWindowFocused()) return;
+        float yaw = player.getYaw();
+        float pitch = player.getPitch();
+        float[] d = SmoothAim.step(yaw, pitch, aimYaw, aimPitch, settings().aimSpeed, dt);
+        if (d[0] == 0f && d[1] == 0f) return;
+        setView(player, yaw + d[0], MathHelper.clamp(pitch + d[1], -90f, 90f));
+    }
+
+    /** Moves the camera, shifting the previous-tick values too (as mouse input does) so it doesn't jitter. */
+    private static void setView(ClientPlayerEntity player, float yaw, float pitch) {
+        player.lastYaw += yaw - player.getYaw();
+        player.lastPitch += pitch - player.getPitch();
+        player.setYaw(yaw);
+        player.setPitch(pitch);
+    }
+
+    private void aimAt(float yaw, float pitch) {
+        aiming = true;
+        aimYaw = yaw;
+        aimPitch = pitch;
+    }
+
+    private boolean arrived(ClientPlayerEntity player, float yaw, float pitch) {
+        if (!settings().rotate) return true;
+        return Math.abs(Rotations.wrapDegrees(player.getYaw() - yaw)) < ARRIVED_DEG
+                && Math.abs(player.getPitch() - pitch) < ARRIVED_DEG;
+    }
+
+    // ---------------------------------------------------------------- per tick
 
     @Override
     public void onTick(MinecraftClient client, boolean inGame) {
+        aiming = false; // re-set below while something is being aimed at
         ClientPlayerEntity player = client.player;
         ClientWorld world = client.world;
         ClientPlayerInteractionManager im = client.interactionManager;
         if (world != lastWorld) {
             containerRetryAt.clear();
-            fetchPos = null;
+            resetAll();
             lastWorld = world;
         }
         if (player == null || world == null || im == null) return;
@@ -203,7 +286,20 @@ public final class PrinterModule implements Module {
             tickFetch(client, player, im);
             return;
         }
-        if (!inGame || !settings().enabled || player.isSpectator()) return;
+        if (!settings().enabled) {
+            if (task != null || shulkerStage != ShulkerStage.NONE) abort(player, im);
+            return;
+        }
+        if (!inGame || player.isSpectator()) return; // paused; resumes when the screen closes
+
+        if (task != null) {
+            tickTask(world, player, im);
+            return;
+        }
+        if (shulkerStage != ShulkerStage.NONE) {
+            tickShulker(world, player, im);
+            return;
+        }
         if (cooldown > 0) {
             cooldown--;
             return;
@@ -216,53 +312,132 @@ public final class PrinterModule implements Module {
             return;
         }
         if (!SwapGate.SHARED.canSwap(SwapGate.Source.PRINTER, Util.getMeasuringTimeMs())) return;
+        pickNext(world, schematic, player, im);
+    }
 
-        int placed = 0;
-        int tries = 0;
+    /** Chooses the next click; runs it now when the view is already there, otherwise starts aiming. */
+    private void pickNext(World world, World schematic, ClientPlayerEntity player, ClientPlayerInteractionManager im) {
+        int done = 0;
         Item missing = null;
         Item missingBucket = null;
         for (BlockPos pos : targets(player, world, schematic)) {
-            if (placed >= settings().blocksPerTick || tries >= MAX_TRIES_PER_TICK) break;
-            tries++;
+            if (done >= settings().blocksPerTick) break;
             BlockState want = schematic.getBlockState(pos);
-
+            Task next;
             if (isFluidSource(want)) {
-                Fluid fluid = want.getFluidState().getFluid();
-                Item bucket = fluid.getBucketItem();
+                Item bucket = want.getFluidState().getFluid().getBucketItem();
                 int slot = findItem(player, bucket);
                 if (slot < 0) {
                     if (missingBucket == null) missingBucket = bucket;
                     continue;
                 }
-                Plan plan = planFluid(world, player, pos, fluid);
+                Plan plan = planFluid(world, player, pos, want.getFluidState().getFluid());
                 if (plan == null) continue;
-                use(player, im, slot, plan, false);
-                placed++;
+                next = new Task(Kind.POUR, pos, plan, slot, bucket, deadline());
+            } else {
+                Item item = want.getBlock().asItem();
+                int slot = findItem(player, item);
+                if (slot < 0) {
+                    if (missing == null) missing = item;
+                    continue;
+                }
+                Plan plan = planBlock(world, player, pos, want, world.getBlockState(pos), player.getInventory().getStack(slot));
+                if (plan == null) continue;
+                next = new Task(Kind.PLACE, pos, plan, slot, item, deadline());
+            }
+            if (arrived(player, next.plan().yaw(), next.plan().pitch())) {
+                execute(world, schematic, player, im, next);
+                done++;
                 continue;
             }
-
-            Item item = want.getBlock().asItem();
-            int slot = findItem(player, item);
-            if (slot < 0) {
-                if (missing == null) missing = item;
-                continue;
-            }
-            Plan plan = planBlock(world, player, pos, want, world.getBlockState(pos), player.getInventory().getStack(slot));
-            if (plan == null) continue;
-            use(player, im, slot, plan, true);
-            placed++;
+            task = next;
+            aimAt(next.plan().yaw(), next.plan().pitch());
+            return;
         }
 
-        if (placed > 0) {
+        if (done > 0) {
             cooldown = settings().delayTicks;
-        } else if (missingBucket != null && settings().fetchBuckets) {
-            if (!startFetch(world, player, im, missingBucket)) {
-                status(player, "bimbimbambam.msg.printer.no_bucket", missingBucket.getName());
-            }
         } else if (missingBucket != null) {
-            status(player, "bimbimbambam.msg.printer.missing", missingBucket.getName());
+            if (settings().shulkerBuckets && startShulker(world, schematic, player, missingBucket)) return;
+            if (settings().fetchBuckets && startContainerFetch(world, player, missingBucket)) return;
+            status(player, "bimbimbambam.msg.printer.no_bucket", missingBucket.getName());
         } else if (missing != null) {
             status(player, "bimbimbambam.msg.printer.missing", missing.getName());
+        }
+    }
+
+    private static long deadline() {
+        return Util.getMeasuringTimeMs() + TASK_TIMEOUT_MS;
+    }
+
+    private void tickTask(World world, ClientPlayerEntity player, ClientPlayerInteractionManager im) {
+        Task t = task;
+        if (Util.getMeasuringTimeMs() > t.deadlineMs()) {
+            task = null; // couldn't get there (you kept turning away); the next tick plans again
+            if (t.kind() == Kind.PLACE_SHULKER) shulkerStage = ShulkerStage.NONE;
+            if (t.kind() == Kind.OPEN_SHULKER) beginBreak();
+            return;
+        }
+        aimAt(t.plan().yaw(), t.plan().pitch());
+        if (!arrived(player, t.plan().yaw(), t.plan().pitch())) return;
+        task = null;
+        aiming = false;
+        execute(world, LitematicaBridge.schematicWorld(), player, im, t);
+    }
+
+    /** Runs an aimed action, re-checking that it still applies now that the view is there. */
+    private void execute(World world, World schematic, ClientPlayerEntity player, ClientPlayerInteractionManager im, Task t) {
+        PlayerInventory inv = player.getInventory();
+        switch (t.kind()) {
+            case PLACE -> {
+                if (schematic == null || !inv.getStack(t.invSlot()).isOf(t.item())) return;
+                BlockState want = schematic.getBlockState(t.pos());
+                if (!needsWork(want, world.getBlockState(t.pos()))) return;
+                if (!(inv.getStack(t.invSlot()).getItem() instanceof BlockItem item)) return;
+                boolean anySlab = !isSlabCompletion(want, world.getBlockState(t.pos())) && want.contains(Properties.SLAB_TYPE)
+                        && want.get(Properties.SLAB_TYPE) == SlabType.DOUBLE;
+                float yaw = player.getYaw();
+                float pitch = player.getPitch();
+                boolean ok;
+                try {
+                    ok = predicts(item, player, inv.getStack(t.invSlot()), t.plan().hit(), t.plan().yaw(), t.plan().pitch(),
+                            t.pos(), want, anySlab);
+                } finally {
+                    player.setYaw(yaw);
+                    player.setPitch(pitch);
+                }
+                if (!ok) return;
+                act(player, im, t.invSlot(), t.plan(), true);
+                cooldown = settings().delayTicks;
+            }
+            case POUR -> {
+                if (!inv.getStack(t.invSlot()).isOf(t.item())) return;
+                act(player, im, t.invSlot(), t.plan(), false);
+                cooldown = settings().delayTicks;
+            }
+            case OPEN_CONTAINER, OPEN_SHULKER -> {
+                faceExactly(player, t.plan());
+                im.interactBlock(player, Hand.MAIN_HAND, t.plan().hit());
+                player.swingHand(Hand.MAIN_HAND);
+                fetchPos = t.pos();
+                fetchItem = t.item();
+                fetchDeadlineMs = Util.getMeasuringTimeMs() + CONTAINER_TIMEOUT_MS;
+                fetchScreenTicks = 0;
+                if (t.kind() == Kind.OPEN_CONTAINER) {
+                    containerRetryAt.put(t.pos(), Util.getMeasuringTimeMs() + CONTAINER_RECHECK_MS);
+                } else {
+                    shulkerStage = ShulkerStage.WAIT_SCREEN;
+                }
+            }
+            case PLACE_SHULKER -> {
+                if (!inv.getStack(t.invSlot()).isOf(t.item())) {
+                    shulkerStage = ShulkerStage.NONE;
+                    return;
+                }
+                act(player, im, t.invSlot(), t.plan(), true);
+                shulkerStage = ShulkerStage.WAIT_PLACED;
+                shulkerDeadlineMs = Util.getMeasuringTimeMs() + SHULKER_PLACE_TIMEOUT_MS;
+            }
         }
     }
 
@@ -477,12 +652,21 @@ public final class PrinterModule implements Module {
 
     // ---------------------------------------------------------------- acting
 
+    /** Snaps the last fraction of a degree so the click uses exactly the planned rotation, and tells the server. */
+    private void faceExactly(ClientPlayerEntity player, Plan plan) {
+        if (!settings().rotate) return;
+        setView(player, plan.yaw(), plan.pitch());
+        // The movement packet for this tick goes out after the click, so send the rotation first.
+        player.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(plan.yaw(), plan.pitch(),
+                player.isOnGround(), player.horizontalCollision));
+    }
+
     /**
-     * Selects the item (pulling it into the printer hotbar slot when it is in the main inventory), sends
-     * the plan's rotation, places ({@code block}) or pours, then puts back your rotation and slot.
+     * Selects the item (pulling it into the printer hotbar slot when it is in the main inventory), places
+     * ({@code block}) or pours with the view on the plan, then selects the slot you had before.
      */
-    private void use(ClientPlayerEntity player, ClientPlayerInteractionManager im, int invSlot, Plan plan, boolean block) {
-        var inv = player.getInventory();
+    private void act(ClientPlayerEntity player, ClientPlayerInteractionManager im, int invSlot, Plan plan, boolean block) {
+        PlayerInventory inv = player.getInventory();
         int original = inv.getSelectedSlot();
         int hotbar = invSlot;
         if (invSlot >= 9) {
@@ -491,24 +675,11 @@ public final class PrinterModule implements Module {
             im.clickSlot(player.playerScreenHandler.syncId, invSlot, hotbar, SlotActionType.SWAP, player);
         }
         inv.setSelectedSlot(hotbar);
-
-        float camYaw = player.getYaw();
-        float camPitch = player.getPitch();
-        boolean turn = settings().rotate && (plan.yaw() != camYaw || plan.pitch() != camPitch);
-        if (turn) sendLook(player, plan.yaw(), plan.pitch());
-        player.setYaw(plan.yaw());
-        player.setPitch(plan.pitch());
-        try {
-            // Both sync the selected slot first; the use-item packet also carries this rotation.
-            if (block) im.interactBlock(player, Hand.MAIN_HAND, plan.hit());
-            else im.interactItem(player, Hand.MAIN_HAND);
-            player.swingHand(Hand.MAIN_HAND);
-        } finally {
-            player.setYaw(camYaw);
-            player.setPitch(camPitch);
-        }
-        if (turn) restoreLook(player);
-
+        faceExactly(player, plan);
+        // Both sync the selected slot first; the use-item packet also carries the rotation.
+        if (block) im.interactBlock(player, Hand.MAIN_HAND, plan.hit());
+        else im.interactItem(player, Hand.MAIN_HAND);
+        player.swingHand(Hand.MAIN_HAND);
         if (inv.getSelectedSlot() != original) {
             inv.setSelectedSlot(original);
             ((ClientPlayerInteractionManagerAccessor) im).bimbimbambam$syncSelectedSlot();
@@ -519,7 +690,7 @@ public final class PrinterModule implements Module {
     /** Hotbar first, then the main inventory; -1 when absent. */
     private static int findItem(ClientPlayerEntity player, Item item) {
         if (item == Items.AIR) return -1;
-        var inv = player.getInventory();
+        PlayerInventory inv = player.getInventory();
         for (int i = 0; i < 36; i++) {
             ItemStack s = inv.getStack(i);
             if (!s.isEmpty() && s.isOf(item)) return i;
@@ -527,22 +698,29 @@ public final class PrinterModule implements Module {
         return -1;
     }
 
-    private static void sendLook(ClientPlayerEntity player, float yaw, float pitch) {
-        player.networkHandler.sendPacket(new PlayerMoveC2SPacket.LookAndOnGround(yaw, pitch, player.isOnGround(),
-                player.horizontalCollision));
+    private static int countItem(ClientPlayerEntity player, Item item) {
+        PlayerInventory inv = player.getInventory();
+        int n = 0;
+        for (int i = 0; i < inv.size(); i++) {
+            if (inv.getStack(i).isOf(item)) n += inv.getStack(i).getCount();
+        }
+        return n;
     }
 
-    /** The movement packets only resend a rotation when it changes, so put the server back explicitly. */
-    private static void restoreLook(ClientPlayerEntity player) {
-        BodyRotation body = BodyRotation.SHARED;
-        if (body.active()) sendLook(player, body.yaw(), body.pitch());
-        else sendLook(player, player.getYaw(), player.getPitch());
+    /** A click on {@code pos}'s face toward the eyes, with the rotation looking at that face's centre. */
+    private static Plan faceToward(ClientPlayerEntity player, BlockPos pos) {
+        Vec3d eye = player.getEyePos();
+        Vec3d center = Vec3d.ofCenter(pos);
+        Direction side = Direction.getFacing(eye.subtract(center));
+        Vec3d hitVec = center.add(side.getOffsetX() * 0.5, side.getOffsetY() * 0.5, side.getOffsetZ() * 0.5);
+        float[] look = lookAt(eye, hitVec, player.getYaw());
+        return new Plan(new BlockHitResult(hitVec, side, pos, false), look[0], look[1]);
     }
 
-    // ---------------------------------------------------------------- bucket fetch
+    // ---------------------------------------------------------------- bucket from a nearby container
 
-    /** Opens the nearest untried chest, barrel or shulker box in reach. False when there is none. */
-    private boolean startFetch(World world, ClientPlayerEntity player, ClientPlayerInteractionManager im, Item bucket) {
+    /** Aims at the nearest untried chest, barrel or shulker box in reach to open it. False when there is none. */
+    private boolean startContainerFetch(World world, ClientPlayerEntity player, Item bucket) {
         if (player.isSneaking()) return false; // a sneaking click places the held item instead of opening
         long now = Util.getMeasuringTimeMs();
         Vec3d eye = player.getEyePos();
@@ -565,34 +743,13 @@ public final class PrinterModule implements Module {
             }
         }
         if (best == null) return false;
-
-        Vec3d center = Vec3d.ofCenter(best);
-        Direction side = Direction.getFacing(eye.subtract(center));
-        Vec3d hitVec = center.add(side.getOffsetX() * 0.5, side.getOffsetY() * 0.5, side.getOffsetZ() * 0.5);
-        float camYaw = player.getYaw();
-        float camPitch = player.getPitch();
-        float[] look = lookAt(eye, hitVec, camYaw);
-        if (settings().rotate) sendLook(player, look[0], look[1]);
-        player.setYaw(look[0]);
-        player.setPitch(look[1]);
-        try {
-            im.interactBlock(player, Hand.MAIN_HAND, new BlockHitResult(hitVec, side, best, false));
-            player.swingHand(Hand.MAIN_HAND);
-        } finally {
-            player.setYaw(camYaw);
-            player.setPitch(camPitch);
-        }
-        if (settings().rotate) restoreLook(player);
-
-        fetchPos = best;
-        fetchItem = bucket;
-        fetchDeadlineMs = now + CONTAINER_TIMEOUT_MS;
-        fetchScreenTicks = 0;
-        containerRetryAt.put(best, now + CONTAINER_RECHECK_MS);
+        Plan plan = faceToward(player, best);
+        task = new Task(Kind.OPEN_CONTAINER, best, plan, -1, bucket, deadline());
+        aimAt(plan.yaw(), plan.pitch());
         return true;
     }
 
-    /** Waits for the container screen, shift-clicks the bucket out, closes it; gives up after a timeout. */
+    /** Waits for the container screen, shift-clicks every wanted bucket out, closes it; gives up after a timeout. */
     private void tickFetch(MinecraftClient client, ClientPlayerEntity player, ClientPlayerInteractionManager im) {
         if (client.currentScreen instanceof HandledScreen<?> screen) {
             ScreenHandler handler = screen.getScreenHandler();
@@ -604,20 +761,187 @@ public final class PrinterModule implements Module {
                 for (int i = 0; i < size && i < handler.slots.size(); i++) {
                     if (handler.getSlot(i).getStack().isOf(fetchItem)) {
                         im.clickSlot(handler.syncId, i, 0, SlotActionType.QUICK_MOVE, player);
-                        break;
                     }
                 }
                 player.closeHandledScreen();
-                fetchPos = null;
-                fetchItem = null;
-                cooldown = 2;
+                endFetch();
                 return;
             }
         }
-        if (Util.getMeasuringTimeMs() > fetchDeadlineMs) {
-            fetchPos = null; // didn't open (blocked lid, protected, out of reach): try another next time
-            fetchItem = null;
+        if (Util.getMeasuringTimeMs() > fetchDeadlineMs) endFetch(); // didn't open: blocked lid, protected, ...
+    }
+
+    private void endFetch() {
+        fetchPos = null;
+        fetchItem = null;
+        cooldown = 2;
+        if (shulkerStage == ShulkerStage.WAIT_SCREEN) beginBreak(); // take our box back either way
+    }
+
+    // ---------------------------------------------------------------- bucket from a shulker box in the inventory
+
+    /**
+     * Finds an inventory shulker box holding {@code bucket} and a free spot for it (solid floor, air above
+     * for the lid, not part of the schematic), and aims to place it there. False when either is missing.
+     */
+    private boolean startShulker(World world, World schematic, ClientPlayerEntity player, Item bucket) {
+        PlayerInventory inv = player.getInventory();
+        int slot = -1;
+        for (int i = 0; i < 36 && slot < 0; i++) {
+            ItemStack s = inv.getStack(i);
+            if (!(s.getItem() instanceof BlockItem bi) || !(bi.getBlock() instanceof ShulkerBoxBlock)) continue;
+            ContainerComponent contents = s.get(DataComponentTypes.CONTAINER);
+            if (contents == null) continue;
+            for (ItemStack inside : contents.iterateNonEmpty()) {
+                if (inside.isOf(bucket)) {
+                    slot = i;
+                    break;
+                }
+            }
         }
+        if (slot < 0) return false;
+        ItemStack box = inv.getStack(slot);
+        BlockItem boxItem = (BlockItem) box.getItem();
+        // Placed on a floor it faces up, so the lid needs the block above free.
+        BlockState want = boxItem.getBlock().getDefaultState().with(ShulkerBoxBlock.FACING, Direction.UP);
+
+        Vec3d eye = player.getEyePos();
+        double reach = Math.min(settings().range, player.getBlockInteractionRange());
+        BlockPos min = BlockPos.ofFloored(eye.x - reach, eye.y - reach, eye.z - reach);
+        BlockPos max = BlockPos.ofFloored(eye.x + reach, eye.y + reach, eye.z + reach);
+        List<BlockPos> spots = new ArrayList<>();
+        for (BlockPos pos : BlockPos.iterate(min, max)) {
+            if (!world.getBlockState(pos).isAir() || !world.getBlockState(pos.up()).isAir()) continue;
+            if (!schematic.getBlockState(pos).isAir() || !schematic.getBlockState(pos.up()).isAir()) continue;
+            BlockPos floor = pos.down();
+            BlockState fs = world.getBlockState(floor);
+            if (fs.isAir() || fs.isReplaceable() || fs.getOutlineShape(world, floor).isEmpty()) continue;
+            if (!player.isSneaking() && opensOnClick(fs)) continue;
+            spots.add(pos.toImmutable());
+        }
+        spots.sort(Comparator.comparingDouble(p -> Vec3d.ofCenter(p).squaredDistanceTo(eye)));
+        float camYaw = player.getYaw();
+        float camPitch = player.getPitch();
+        try {
+            for (BlockPos pos : spots) {
+                Vec3d hitVec = new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+                if (eye.squaredDistanceTo(hitVec) > reach * reach) continue;
+                BlockHitResult hit = new BlockHitResult(hitVec, Direction.UP, pos.down(), false);
+                float[] look = settings().rotate ? lookAt(eye, hitVec, camYaw) : new float[] {camYaw, camPitch};
+                if (!predicts(boxItem, player, box, hit, look[0], look[1], pos, want, false)) continue;
+                shulkerItem = box.getItem();
+                shulkerBucket = bucket;
+                shulkerCountBefore = countItem(player, shulkerItem);
+                shulkerPos = pos;
+                shulkerStage = ShulkerStage.WAIT_PLACED; // becomes real once the place task runs
+                task = new Task(Kind.PLACE_SHULKER, pos, new Plan(hit, look[0], look[1]), slot, shulkerItem, deadline());
+                aimAt(look[0], look[1]);
+                return true;
+            }
+        } finally {
+            player.setYaw(camYaw);
+            player.setPitch(camPitch);
+        }
+        status(player, "bimbimbambam.msg.printer.no_room");
+        return false;
+    }
+
+    private void tickShulker(World world, ClientPlayerEntity player, ClientPlayerInteractionManager im) {
+        long now = Util.getMeasuringTimeMs();
+        BlockState at = world.getBlockState(shulkerPos);
+        switch (shulkerStage) {
+            case WAIT_PLACED -> {
+                if (at.getBlock() instanceof ShulkerBoxBlock) {
+                    Plan plan = faceToward(player, shulkerPos);
+                    task = new Task(Kind.OPEN_SHULKER, shulkerPos, plan, -1, shulkerBucket, deadline());
+                    aimAt(plan.yaw(), plan.pitch());
+                } else if (now > shulkerDeadlineMs) {
+                    shulkerStage = ShulkerStage.NONE; // never appeared: still in the inventory
+                }
+            }
+            case BREAK -> {
+                if (!(at.getBlock() instanceof ShulkerBoxBlock)) {
+                    restoreBreakSlot(player, im);
+                    shulkerStage = ShulkerStage.PICKUP;
+                    shulkerDeadlineMs = now + SHULKER_PICKUP_TIMEOUT_MS;
+                    return;
+                }
+                if (now > shulkerDeadlineMs) {
+                    im.cancelBlockBreaking();
+                    restoreBreakSlot(player, im);
+                    status(player, "bimbimbambam.msg.printer.shulker_left", shulkerPos.toShortString());
+                    shulkerStage = ShulkerStage.NONE;
+                    return;
+                }
+                Plan plan = faceToward(player, shulkerPos);
+                aimAt(plan.yaw(), plan.pitch());
+                if (!arrived(player, plan.yaw(), plan.pitch())) return;
+                selectBestTool(player, im, at);
+                faceExactly(player, plan);
+                // Starts the dig on the first call and advances it every tick after (vanilla's held-attack path).
+                im.updateBlockBreakingProgress(shulkerPos, plan.hit().getSide());
+                player.swingHand(Hand.MAIN_HAND);
+            }
+            case PICKUP -> {
+                if (countItem(player, shulkerItem) >= shulkerCountBefore) {
+                    shulkerStage = ShulkerStage.NONE;
+                    cooldown = 2;
+                } else if (now > shulkerDeadlineMs) {
+                    status(player, "bimbimbambam.msg.printer.shulker_dropped", shulkerPos.toShortString());
+                    shulkerStage = ShulkerStage.NONE;
+                }
+            }
+            default -> shulkerStage = ShulkerStage.NONE;
+        }
+    }
+
+    private void beginBreak() {
+        shulkerStage = ShulkerStage.BREAK;
+        shulkerDeadlineMs = Util.getMeasuringTimeMs() + SHULKER_BREAK_TIMEOUT_MS;
+    }
+
+    /** Holds the fastest hotbar tool for {@code state} while mining; the slot comes back afterwards. */
+    private void selectBestTool(ClientPlayerEntity player, ClientPlayerInteractionManager im, BlockState state) {
+        PlayerInventory inv = player.getInventory();
+        int best = inv.getSelectedSlot();
+        float bestSpeed = inv.getStack(best).getMiningSpeedMultiplier(state);
+        for (int h = 0; h < 9; h++) {
+            float speed = inv.getStack(h).getMiningSpeedMultiplier(state);
+            if (speed > bestSpeed) {
+                bestSpeed = speed;
+                best = h;
+            }
+        }
+        if (best == inv.getSelectedSlot()) return;
+        if (breakReturnSlot < 0) breakReturnSlot = inv.getSelectedSlot();
+        inv.setSelectedSlot(best);
+        ((ClientPlayerInteractionManagerAccessor) im).bimbimbambam$syncSelectedSlot();
+    }
+
+    private void restoreBreakSlot(ClientPlayerEntity player, ClientPlayerInteractionManager im) {
+        if (breakReturnSlot < 0) return;
+        player.getInventory().setSelectedSlot(breakReturnSlot);
+        ((ClientPlayerInteractionManagerAccessor) im).bimbimbambam$syncSelectedSlot();
+        breakReturnSlot = -1;
+    }
+
+    /** Module turned off mid-run: stop digging, put the slot back, and say where a placed box was left. */
+    private void abort(ClientPlayerEntity player, ClientPlayerInteractionManager im) {
+        if (shulkerStage == ShulkerStage.BREAK) im.cancelBlockBreaking();
+        restoreBreakSlot(player, im);
+        if (shulkerStage == ShulkerStage.BREAK || shulkerStage == ShulkerStage.WAIT_SCREEN) {
+            player.sendMessage(Text.translatable("bimbimbambam.msg.printer.shulker_left", shulkerPos.toShortString()), true);
+        }
+        resetAll();
+    }
+
+    private void resetAll() {
+        task = null;
+        aiming = false;
+        fetchPos = null;
+        fetchItem = null;
+        shulkerStage = ShulkerStage.NONE;
+        breakReturnSlot = -1;
     }
 
     // ---------------------------------------------------------------- status

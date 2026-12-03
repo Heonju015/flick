@@ -14,6 +14,9 @@ public final class PrinterSettings {
     public static final int MAX_PER_TICK = 4;
     public static final int MIN_DELAY = 0;
     public static final int MAX_DELAY = 10;
+    public static final int MIN_AIM_SPEED = 180;
+    public static final int MAX_AIM_SPEED = 1440;
+    public static final int AIM_SPEED_STEP = 60;
 
     public boolean enabled = false;
     public int toggleKey = ModSettings.UNBOUND;
@@ -23,12 +26,17 @@ public final class PrinterSettings {
     public int blocksPerTick = 1;
     /** Ticks to wait after a tick that placed something. */
     public int delayTicks = 2;
-    /** Send look packets so blocks get the schematic's facing; off = only what the camera already gives. */
+    /** Turn the camera to each block before placing it (so it can get the schematic's facing); off = only
+     *  placements the current view already gives. */
     public boolean rotate = true;
+    /** Camera turn speed, degrees per second. */
+    public int aimSpeed = 720;
     /** Pour water/lava sources from buckets. */
     public boolean fluids = true;
     /** Take a missing bucket from a nearby chest, barrel or shulker box. */
     public boolean fetchBuckets = true;
+    /** Place a shulker box from the inventory that holds the bucket, take it out, and mine the box back. */
+    public boolean shulkerBuckets = true;
     /** Hotbar slot (1-9) used for items pulled from the main inventory. */
     public int hotbarSlot = 9;
 
@@ -38,6 +46,7 @@ public final class PrinterSettings {
         blocksPerTick = clamp(blocksPerTick, MIN_PER_TICK, MAX_PER_TICK);
         delayTicks = clamp(delayTicks, MIN_DELAY, MAX_DELAY);
         hotbarSlot = clamp(hotbarSlot, 1, 9);
+        aimSpeed = clamp(Math.round(aimSpeed / (float) AIM_SPEED_STEP) * AIM_SPEED_STEP, MIN_AIM_SPEED, MAX_AIM_SPEED);
     }
 
     public static double clampRange(double r) {

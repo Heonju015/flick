@@ -320,8 +320,8 @@
   "bimbimbambam.gui.printer.delay": "딜레이",
   "bimbimbambam.gui.printer.delay.desc": "설치 후 기다릴 틱",
   "bimbimbambam.gui.printer.delay.value": "%s 틱",
-  "bimbimbambam.gui.printer.rotate": "회전",
-  "bimbimbambam.gui.printer.rotate.desc": "설계도 방향대로 놓이게 시선 패킷 전송",
+  "bimbimbambam.gui.printer.rotate": "블럭 바라보기",
+  "bimbimbambam.gui.printer.rotate.desc": "블럭마다 화면을 돌려 설계도 방향대로 설치",
   "bimbimbambam.gui.printer.fluids": "물 · 용암",
   "bimbimbambam.gui.printer.fluids.desc": "양동이로 물과 용암 원천을 설치",
   "bimbimbambam.gui.printer.fetch": "양동이 가져오기",
@@ -331,5 +331,13 @@
   "bimbimbambam.msg.printer.no_litematica": "Printer: Litematica가 설치되지 않음",
   "bimbimbambam.msg.printer.no_schematic": "Printer: 불러온 설계도가 없음",
   "bimbimbambam.msg.printer.missing": "Printer: %s 부족",
-  "bimbimbambam.msg.printer.no_bucket": "Printer: %s 이(가) 인벤과 주변 상자에 없음"
+  "bimbimbambam.msg.printer.no_bucket": "Printer: %s 이(가) 인벤과 주변 상자에 없음",
+  "bimbimbambam.gui.printer.speed": "회전 속도",
+  "bimbimbambam.gui.printer.speed.desc": "다음 블럭으로 화면이 돌아가는 속도",
+  "bimbimbambam.gui.printer.speed.value": "%s°/s",
+  "bimbimbambam.gui.printer.shulker": "셜커 상자 양동이",
+  "bimbimbambam.gui.printer.shulker.desc": "인벤 셜커 상자를 설치해 양동이를 꺼내고 다시 회수",
+  "bimbimbambam.msg.printer.no_room": "Printer: 셜커 상자를 놓을 자리가 없음",
+  "bimbimbambam.msg.printer.shulker_left": "Printer: 셜커 상자가 %s 에 남아 있음",
+  "bimbimbambam.msg.printer.shulker_dropped": "Printer: %s 의 셜커 상자를 주워 주세요"
 }

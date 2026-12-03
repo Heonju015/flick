@@ -339,8 +339,8 @@
   "bimbimbambam.gui.printer.delay": "Delay",
   "bimbimbambam.gui.printer.delay.desc": "Ticks to wait after placing",
   "bimbimbambam.gui.printer.delay.value": "%s t",
-  "bimbimbambam.gui.printer.rotate": "Rotate",
-  "bimbimbambam.gui.printer.rotate.desc": "Send look packets so blocks face the schematic's way",
+  "bimbimbambam.gui.printer.rotate": "Look at blocks",
+  "bimbimbambam.gui.printer.rotate.desc": "Turn the camera to each block so it gets the schematic's facing",
   "bimbimbambam.gui.printer.fluids": "Water & lava",
   "bimbimbambam.gui.printer.fluids.desc": "Pour water and lava sources with buckets",
   "bimbimbambam.gui.printer.fetch": "Fetch buckets",
@@ -350,5 +350,13 @@
   "bimbimbambam.msg.printer.no_litematica": "Printer: Litematica is not installed",
   "bimbimbambam.msg.printer.no_schematic": "Printer: no schematic loaded",
   "bimbimbambam.msg.printer.missing": "Printer: missing %s",
-  "bimbimbambam.msg.printer.no_bucket": "Printer: no %s here or in nearby containers"
+  "bimbimbambam.msg.printer.no_bucket": "Printer: no %s here or in nearby containers",
+  "bimbimbambam.gui.printer.speed": "Turn speed",
+  "bimbimbambam.gui.printer.speed.desc": "How fast the camera turns to the next block",
+  "bimbimbambam.gui.printer.speed.value": "%s°/s",
+  "bimbimbambam.gui.printer.shulker": "Shulker buckets",
+  "bimbimbambam.gui.printer.shulker.desc": "Place a shulker box from your inventory, take the bucket, mine it back",
+  "bimbimbambam.msg.printer.no_room": "Printer: no room to place the shulker box",
+  "bimbimbambam.msg.printer.shulker_left": "Printer: shulker box left at %s",
+  "bimbimbambam.msg.printer.shulker_dropped": "Printer: pick up the shulker box at %s"
 }
