@@ -4,12 +4,16 @@
   "package": "dev.bimbimbambam.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BlockEntityRenderManagerMixin",
     "ChatHudMixin",
     "ClientWorldPropertiesMixin",
+    "EntityRenderManagerMixin",
     "GameRendererMixin",
     "InGameOverlayRendererMixin",
+    "InactivityFpsLimiterMixin",
     "LightmapTextureManagerMixin",
     "MouseMixin",
+    "ParticleManagerMixin",
     "WindowTitleMixin",
     "WorldMixin"
   ],

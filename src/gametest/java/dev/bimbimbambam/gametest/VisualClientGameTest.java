@@ -24,7 +24,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             for (ModuleConfig c : new ModuleConfig[] {f.watermark, f.arrayList, f.fps, f.cps, f.coords, f.ping,
                     f.speed, f.clock, f.server, f.keystrokes, f.armor, f.potions, f.targetHud, f.notifications,
                     f.crosshair, f.fullbright, f.noHurtCam, f.lowFire, f.clearWeather, f.timeChanger, f.zoom,
-                    f.autoSprint, f.chatTimestamps}) {
+                    f.autoSprint, f.chatTimestamps, f.fpsSaver, f.entityCulling, f.blockEntityCulling, f.particles}) {
                 c.enabled = true;
             }
         });
@@ -43,6 +43,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             // A wall far ahead (player faces +Z) as a reference for the zoom screenshots.
             world.getServer().runCommand("fill ~-2 ~ ~24 ~2 ~4 ~24 minecraft:diamond_block");
             ctx.waitTicks(20);
+            checkPerformancePreset(ctx);
             ctx.runOnClient(client -> {
                 for (var e : client.world.getEntities()) {
                     if (e instanceof net.minecraft.entity.decoration.ArmorStandEntity stand) {
@@ -83,7 +84,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_P, 3);
             ctx.waitForScreen(ClickGuiScreen.class);
             ctx.waitTicks(5);
-            for (int tab = 0; tab < 4; tab++) {
+            for (int tab = 0; tab < 5; tab++) {
                 clickTab(ctx, tab);
                 ctx.waitTicks(3);
                 ctx.takeScreenshot("bimbimbambam-gui-tab" + tab);
@@ -96,6 +97,30 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.takeScreenshot("bimbimbambam-hud-editor");
             ctx.setScreen(() -> null);
         }
+    }
+
+    /** The FPS preset changes the video settings and puts the player's own back when switched off. */
+    private static void checkPerformancePreset(ClientGameTestContext ctx) {
+        ctx.runOnClient(client -> {
+            var o = client.options;
+            o.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.FANCY);
+            o.getEntityShadows().setValue(true);
+            o.getBiomeBlendRadius().setValue(2);
+            var preset = new dev.bimbimbambam.client.module.feature.PerformancePresetModule(
+                    BimbimbambamClient.settings(), new dev.bimbimbambam.client.SettingsStore());
+            preset.setEnabled(true);
+            check(o.getCloudRenderMode().getValue() == net.minecraft.client.option.CloudRenderMode.OFF, "clouds off");
+            check(!o.getEntityShadows().getValue(), "shadows off");
+            check(o.getBiomeBlendRadius().getValue() == 0, "biome blend 0");
+            preset.setEnabled(false);
+            check(o.getCloudRenderMode().getValue() == net.minecraft.client.option.CloudRenderMode.FANCY, "clouds restored");
+            check(o.getEntityShadows().getValue(), "shadows restored");
+            check(o.getBiomeBlendRadius().getValue() == 2, "biome blend restored");
+        });
+    }
+
+    private static void check(boolean condition, String what) {
+        if (!condition) throw new AssertionError("FPS preset: " + what);
     }
 
     /** Mirrors ClickGuiScreen/BaseScreen layout to find a tab's centre, in scaled GUI pixels. */
@@ -112,7 +137,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
 
     private static void clickTab(ClientGameTestContext ctx, int tab) {
         double[] l = layout(ctx);
-        int tw = 280 / 4;
+        int tw = 280 / 5;
         double x = l[0] + 10 + tab * tw + tw / 2.0, y = l[1] + 38 + 4 + 8;
         click(ctx, x * l[2], y * l[2]);
     }

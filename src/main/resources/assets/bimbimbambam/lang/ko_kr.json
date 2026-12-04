@@ -129,5 +129,22 @@
   "bimbimbambam.opt.value.ticks": "%s",
   "bimbimbambam.opt.value.times": "%s배",
   "bimbimbambam.opt.zoom_factor": "배율",
-  "bimbimbambam.opt.zoom_scroll": "휠로 배율 조절"
+  "bimbimbambam.opt.zoom_scroll": "휠로 배율 조절",
+  "bimbimbambam.category.performance": "최적화",
+  "bimbimbambam.module.performance_preset": "FPS 프리셋",
+  "bimbimbambam.module.performance_preset.desc": "빠른 그래픽, 구름·그림자 끔",
+  "bimbimbambam.module.fps_saver": "FPS 절약",
+  "bimbimbambam.module.fps_saver.desc": "다른 창을 볼 때 FPS 낮춤",
+  "bimbimbambam.module.entity_culling": "엔티티 컬링",
+  "bimbimbambam.module.entity_culling.desc": "멀리 있는 몹·아이템 안 그림",
+  "bimbimbambam.module.block_entity_culling": "블록 엔티티 컬링",
+  "bimbimbambam.module.block_entity_culling.desc": "멀리 있는 상자·표지판·현수막 안 그림",
+  "bimbimbambam.module.particles": "파티클 줄이기",
+  "bimbimbambam.module.particles.desc": "새 파티클 중 일부만 표시",
+  "bimbimbambam.opt.unfocused_fps": "비활성 창 FPS",
+  "bimbimbambam.opt.distance": "거리",
+  "bimbimbambam.opt.keep_players": "플레이어는 항상 표시",
+  "bimbimbambam.opt.keep": "남길 비율",
+  "bimbimbambam.opt.value.fps": "%s FPS",
+  "bimbimbambam.opt.value.blocks": "%s블록"
 }

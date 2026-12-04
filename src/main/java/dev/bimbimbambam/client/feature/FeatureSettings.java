@@ -2,7 +2,7 @@ package dev.bimbimbambam.client.feature;
 
 /**
  * Settings of the visual / HUD / utility modules. Nested under "features" in the config file.
- * Every module starts disabled. Plain mutable fields so Gson can bind them;
+ * Every module starts disabled, except the FPS saver (no visible effect while playing). Plain mutable fields so Gson can bind them;
  * {@link #sanitize()} repairs a hand-edited file.
  */
 public final class FeatureSettings {
@@ -171,6 +171,55 @@ public final class FeatureSettings {
         public boolean seconds = false;
     }
 
+    // ------------------------------------------------------------ performance
+
+    /** Caps the frame rate while the game window is not focused (alt-tabbed, second monitor). */
+    public static final class FpsSaverConfig extends ModuleConfig {
+        public int unfocusedFps = 15;
+
+        public FpsSaverConfig() { enabled = true; } // no visible downside: on from the start
+
+        @Override
+        void sanitize() { unfocusedFps = clamp(unfocusedFps, 5, 120); }
+    }
+
+    /** Skips rendering mobs, items, … farther than {@link #distance} blocks. */
+    public static final class EntityCullConfig extends ModuleConfig {
+        public int distance = 48;
+        public boolean keepPlayers = true;
+
+        @Override
+        void sanitize() { distance = clamp(distance, 16, 128); }
+    }
+
+    /** Skips rendering chests, signs, banners, … farther than {@link #distance} blocks (vanilla: 64). */
+    public static final class BlockEntityCullConfig extends ModuleConfig {
+        public int distance = 32;
+
+        @Override
+        void sanitize() { distance = clamp(distance, 8, 64); }
+    }
+
+    /** Keeps only {@link #keep} percent of newly spawned particles. */
+    public static final class ParticleConfig extends ModuleConfig {
+        public int keep = 50;
+
+        @Override
+        void sanitize() { keep = clamp(keep, 0, 100); }
+    }
+
+    /**
+     * One-click low-end video settings. The player's previous values are kept here while it
+     * is on and put back when it is switched off.
+     */
+    public static final class PresetConfig extends ModuleConfig {
+        public String savedPreset;
+        public String savedClouds;
+        public String savedParticles;
+        public Boolean savedShadows;
+        public Integer savedBiomeBlend;
+    }
+
     public WatermarkConfig watermark = new WatermarkConfig();
     public ArrayListConfig arrayList = new ArrayListConfig();
     public HudConfig fps = new HudConfig(0f, 0.14f);
@@ -197,6 +246,12 @@ public final class FeatureSettings {
     public ModuleConfig autoSprint = new ModuleConfig();
     public ChatConfig chatTimestamps = new ChatConfig();
 
+    public FpsSaverConfig fpsSaver = new FpsSaverConfig();
+    public EntityCullConfig entityCulling = new EntityCullConfig();
+    public BlockEntityCullConfig blockEntityCulling = new BlockEntityCullConfig();
+    public ParticleConfig particles = new ParticleConfig();
+    public PresetConfig performancePreset = new PresetConfig();
+
     public FeatureSettings sanitize() {
         FeatureSettings d = new FeatureSettings();
         if (watermark == null) watermark = d.watermark;
@@ -222,10 +277,16 @@ public final class FeatureSettings {
         if (zoom == null) zoom = d.zoom;
         if (autoSprint == null) autoSprint = d.autoSprint;
         if (chatTimestamps == null) chatTimestamps = d.chatTimestamps;
+        if (fpsSaver == null) fpsSaver = d.fpsSaver;
+        if (entityCulling == null) entityCulling = d.entityCulling;
+        if (blockEntityCulling == null) blockEntityCulling = d.blockEntityCulling;
+        if (particles == null) particles = d.particles;
+        if (performancePreset == null) performancePreset = d.performancePreset;
 
         for (ModuleConfig c : new ModuleConfig[] {watermark, arrayList, fps, cps, coords, ping, speed, clock, server,
                 keystrokes, armor, potions, targetHud, notifications, crosshair, fullbright, noHurtCam, lowFire,
-                clearWeather, timeChanger, zoom, autoSprint, chatTimestamps}) {
+                clearWeather, timeChanger, zoom, autoSprint, chatTimestamps, fpsSaver, entityCulling,
+                blockEntityCulling, particles, performancePreset}) {
             c.sanitize();
         }
         return this;
