@@ -3,7 +3,7 @@
   "id": "bimbimbambam",
   "version": "${version}",
   "name": "bimbimbambam",
-  "description": "Client modules: Flick (drag hit) and Spear (wind charge to spear swap).",
+  "description": "Visual client: HUD (FPS, CPS, keystrokes, armor, target HUD, \u2026), HUD editor, themes, zoom, crosshair, fullbright and more. Combat modules Flick and Spear.",
   "environment": "client",
   "entrypoints": {
     "client": [

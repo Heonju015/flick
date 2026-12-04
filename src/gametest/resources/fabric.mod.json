@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "bimbimbambam-gametest",
+  "version": "1.0.0",
+  "name": "bimbimbambam gametest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "dev.bimbimbambam.gametest.VisualClientGameTest"
+    ]
+  },
+  "depends": {
+    "bimbimbambam": "*"
+  }
+}

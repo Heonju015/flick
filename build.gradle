@@ -38,3 +38,16 @@ java {
 test {
     useJUnitPlatform()
 }
+
+// Client gametests (src/gametest): boot the real game, create a world and take screenshots.
+// Run with `./gradlew runClientGameTest` (needs a display; use xvfb-run on Linux CI).
+// Not part of `build`, and the gametest classes are not packed into the release jar.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'bimbimbambam-gametest'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}

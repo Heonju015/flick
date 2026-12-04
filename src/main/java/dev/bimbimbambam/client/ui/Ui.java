@@ -1,5 +1,6 @@
 package dev.bimbimbambam.client.ui;
 
+import dev.bimbimbambam.client.feature.Theme;
 import net.minecraft.client.gui.DrawContext;
 
 /** Shared palette and texture-free drawing helpers for the mod's screens. */
@@ -7,8 +8,9 @@ public final class Ui {
     private Ui() {}
 
     // Palette (RGB; alpha applied at draw time so panels can fade in).
-    public static final int ACCENT = 0x7FD67F;
-    public static final int ACCENT_2 = 0x4FB3A8;
+    // ACCENT / ACCENT_2 follow the theme (see applyTheme); the rest are fixed.
+    public static int ACCENT = 0x7FD67F;
+    public static int ACCENT_2 = 0x4FB3A8;
     public static final int PANEL = 0x14151B;
     public static final int SURFACE = 0xFFFFFF; // drawn at low alpha
     public static final int TEXT = 0xECECF1;
@@ -16,6 +18,12 @@ public final class Ui {
     public static final int TRACK_OFF = 0x3A3C46;
     public static final int ON_ACCENT = 0x0F1A12;
     public static final int WARN = 0xFF6B6B;
+
+    /** Points the GUI accent at the theme's accent color; call after the theme changes. */
+    public static void applyTheme(Theme.ThemeSettings theme) {
+        ACCENT = theme.accent;
+        ACCENT_2 = Theme.partner(theme.accent);
+    }
 
     public record Rect(int x, int y, int w, int h) {
         public boolean contains(double px, double py) {

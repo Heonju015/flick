@@ -7,6 +7,8 @@ import org.lwjgl.glfw.GLFW;
 import dev.bimbimbambam.client.KeySlot;
 import dev.bimbimbambam.client.ModSettings;
 import dev.bimbimbambam.client.SettingsStore;
+import dev.bimbimbambam.client.feature.Theme;
+import dev.bimbimbambam.client.module.option.Option;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -318,6 +320,114 @@ public abstract class BaseScreen extends Screen {
         roundRect(ctx, s, argb(lerpRgb(TRACK_OFF, ACCENT, t), fade));
         int knobX = s.x() + 1 + Math.round(t * (s.w() - 12));
         roundRect(ctx, knobX, s.y() + 1, 10, 10, argb(0xFFFFFF, fade));
+    }
+
+    // ---------------------------------------------------------------- generic option rows
+
+    private static final int BAR_W = 70, STEP = 16, PILL_W = 96;
+
+    /**
+     * Draws one {@link Option} row. {@code knob} is the animated switch position for a Bool row
+     * (ignored otherwise); returns its next value so callers can keep animating it.
+     */
+    protected float drawOption(DrawContext ctx, float fade, int mx, int my, Rect row, Option o, float knob, float dtMs) {
+        if (o instanceof Option.Key k) {
+            drawKeyRow(ctx, fade, mx, my, row, controlAt(row, 90, 16), k.slot());
+            return knob;
+        }
+        if (row.contains(mx, my)) roundRect(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, argb(SURFACE, 0.04f * fade));
+        ctx.drawText(textRenderer, Text.translatable(o.label()), px + PAD, row.y() + 9, argb(TEXT, fade), false);
+        switch (o) {
+            case Option.Bool b -> {
+                knob = approach(knob, b.get().getAsBoolean() ? 1f : 0f, dtMs);
+                drawSwitch(ctx, fade, controlAt(row, 26, 12), knob);
+            }
+            case Option.Int n -> drawSlider(ctx, fade, mx, my, row, n);
+            case Option.Choice<?> c -> drawPill(ctx, fade, mx, my, controlAt(row, PILL_W, 16),
+                    Text.translatable(c.currentKey()));
+            case Option.Color c -> drawColor(ctx, fade, mx, my, controlAt(row, 40, 14), c.get().getAsInt());
+            case Option.Key k -> { }
+        }
+        return knob;
+    }
+
+    /** Left-click steps forward, right-click back. @return true if handled */
+    protected boolean clickOption(Rect row, Option o, double mx, double my, int button) {
+        boolean left = button == GLFW.GLFW_MOUSE_BUTTON_LEFT, right = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+        if ((!left && !right) || !row.contains(mx, my)) return false;
+        int dir = left ? 1 : -1;
+        switch (o) {
+            case Option.Bool b -> {
+                if (!left) return false;
+                b.set().accept(!b.get().getAsBoolean());
+            }
+            case Option.Int n -> {
+                Rect bar = barRect(row);
+                if (minusRect(row).contains(mx, my)) n.stepBy(-1);
+                else if (plusRect(row).contains(mx, my)) n.stepBy(1);
+                else if (bar.contains(mx, my) && left) n.setFraction((mx - bar.x()) / (double) bar.w());
+                else return false;
+            }
+            case Option.Choice<?> c -> c.cycle(dir);
+            case Option.Color c -> c.set().accept(Theme.nextPreset(c.get().getAsInt(), dir));
+            case Option.Key k -> {
+                if (!left) return false;
+                listen(k.slot());
+            }
+        }
+        return true;
+    }
+
+    /** The wheel adjusts sliders. @return true if handled */
+    protected boolean scrollOption(Rect row, Option o, double mx, double my, double vertical) {
+        if (!row.contains(mx, my) || !(o instanceof Option.Int n)) return false;
+        n.stepBy(vertical > 0 ? 1 : -1);
+        return true;
+    }
+
+    private Rect plusRect(Rect row) {
+        return controlAt(row, STEP, STEP);
+    }
+
+    private Rect barRect(Rect row) {
+        Rect plus = plusRect(row);
+        return new Rect(plus.x() - 4 - BAR_W, plus.y(), BAR_W, STEP);
+    }
+
+    private Rect minusRect(Rect row) {
+        Rect bar = barRect(row);
+        return new Rect(bar.x() - 4 - STEP, bar.y(), STEP, STEP);
+    }
+
+    private void drawSlider(DrawContext ctx, float fade, int mx, int my, Rect row, Option.Int n) {
+        int value = n.get().getAsInt();
+        drawStep(ctx, fade, mx, my, minusRect(row), "-", value > n.min());
+        drawStep(ctx, fade, mx, my, plusRect(row), "+", value < n.max());
+        Rect b = barRect(row);
+        roundRect(ctx, b, argb(SURFACE, 0.08f * fade));
+        hGradient(ctx, b.x(), b.y(), Math.max(4, Math.round(n.fraction() * b.w())), b.h(), ACCENT_2, ACCENT, 0.45f * fade);
+        Text t = Text.translatable(n.valueKey(), value);
+        ctx.drawText(textRenderer, t, b.x() + (b.w() - textRenderer.getWidth(t)) / 2, b.y() + 4, argb(TEXT, fade), true);
+    }
+
+    private void drawStep(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean usable) {
+        float bg = !usable ? 0.04f : r.contains(mx, my) ? 0.18f : 0.08f;
+        roundRect(ctx, r, argb(SURFACE, bg * fade));
+        int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
+        ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2 + 1, r.y() + 4, color, false);
+    }
+
+    protected void drawPill(DrawContext ctx, float fade, int mx, int my, Rect r, Text value) {
+        roundRect(ctx, r, argb(SURFACE, (r.contains(mx, my) ? 0.16f : 0.08f) * fade));
+        ctx.drawText(textRenderer, "‹", r.x() + 4, r.y() + 4, argb(SUBTEXT, fade), false);
+        ctx.drawText(textRenderer, "›", r.x() + r.w() - 7, r.y() + 4, argb(SUBTEXT, fade), false);
+        String s = textRenderer.trimToWidth(value.getString(), r.w() - 20);
+        ctx.drawText(textRenderer, s, r.x() + (r.w() - textRenderer.getWidth(s)) / 2, r.y() + 4, argb(ACCENT, fade), false);
+    }
+
+    private void drawColor(DrawContext ctx, float fade, int mx, int my, Rect r, int rgb) {
+        if (r.contains(mx, my)) roundRect(ctx, r.x() - 1, r.y() - 1, r.w() + 2, r.h() + 2, argb(SURFACE, 0.5f * fade));
+        roundRect(ctx, r, argb(rgb, fade));
     }
 
     protected static float approach(float current, float target, float dtMs) {

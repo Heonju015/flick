@@ -2,6 +2,9 @@ package dev.bimbimbambam.client;
 
 import org.lwjgl.glfw.GLFW;
 
+import dev.bimbimbambam.client.feature.FeatureSettings;
+import dev.bimbimbambam.client.feature.Theme;
+
 /**
  * Root of the config file: global settings plus one nested object per module.
  * Plain mutable fields so Gson can bind them; always pass through {@link #sanitize()} after loading.
@@ -15,6 +18,8 @@ public final class ModSettings {
     public int menuKey = DEFAULT_MENU_KEY;
     public FlickSettings flick = new FlickSettings();
     public SpearSettings spear = new SpearSettings();
+    public Theme.ThemeSettings theme = new Theme.ThemeSettings();
+    public FeatureSettings features = new FeatureSettings();
 
     /**
      * Repairs values from a hand-edited or partially written file. Invalid keys become unbound
@@ -26,6 +31,10 @@ public final class ModSettings {
         flick.sanitize();
         if (spear == null) spear = new SpearSettings();
         spear.sanitize();
+        if (theme == null) theme = new Theme.ThemeSettings();
+        theme.sanitize();
+        if (features == null) features = new FeatureSettings();
+        features.sanitize();
 
         if (!isAssignable(menuKey)) menuKey = DEFAULT_MENU_KEY;
         KeySlot[] slots = KeySlot.values();

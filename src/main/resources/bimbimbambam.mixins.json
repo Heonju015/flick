@@ -4,8 +4,15 @@
   "package": "dev.bimbimbambam.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ChatHudMixin",
     "ClientPlayerInteractionManagerAccessor",
-    "MinecraftClientMixin"
+    "ClientWorldPropertiesMixin",
+    "GameRendererMixin",
+    "InGameOverlayRendererMixin",
+    "LightmapTextureManagerMixin",
+    "MinecraftClientMixin",
+    "MouseMixin",
+    "WorldMixin"
   ],
   "injectors": {
     "defaultRequire": 1
