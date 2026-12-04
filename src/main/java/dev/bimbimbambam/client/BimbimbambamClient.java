@@ -9,10 +9,6 @@ import dev.bimbimbambam.client.feature.ClientState;
 import dev.bimbimbambam.client.feature.FeatureSettings.ChatConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.ClockConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.CrosshairConfig;
-import dev.bimbimbambam.client.feature.FeatureSettings.BlockEntityCullConfig;
-import dev.bimbimbambam.client.feature.FeatureSettings.EntityCullConfig;
-import dev.bimbimbambam.client.feature.FeatureSettings.FpsSaverConfig;
-import dev.bimbimbambam.client.feature.FeatureSettings.ParticleConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.LowFireConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.TimeConfig;
 import dev.bimbimbambam.client.hud.HudRenderer;
@@ -20,7 +16,6 @@ import dev.bimbimbambam.client.module.Category;
 import dev.bimbimbambam.client.module.ConfigModule;
 import dev.bimbimbambam.client.module.Module;
 import dev.bimbimbambam.client.module.feature.AutoSprintModule;
-import dev.bimbimbambam.client.module.feature.PerformancePresetModule;
 import dev.bimbimbambam.client.module.feature.ZoomModule;
 import dev.bimbimbambam.client.module.hud.ArmorHud;
 import dev.bimbimbambam.client.module.hud.ArrayListHud;
@@ -81,7 +76,6 @@ public final class BimbimbambamClient implements ClientModInitializer {
         list.addAll(hudElements);
         list.add(new ConfigModule<>("notifications", Category.HUD, settings, store, s -> s.features.notifications));
         list.addAll(createVisual());
-        list.addAll(createPerformance());
         list.add(new ZoomModule(settings, store));
         list.add(new AutoSprintModule(settings, store));
         list.add(new ConfigModule<>("chat_timestamps", Category.UTILITY, settings, store,
@@ -163,27 +157,6 @@ public final class BimbimbambamClient implements ClientModInitializer {
                 new ConfigModule<>("time_changer", Category.VISUAL, settings, store, s -> s.features.timeChanger,
                         (TimeConfig c) -> List.of(Option.integer("bimbimbambam.opt.time", 0, 23000, 1000,
                                 "bimbimbambam.opt.value.ticks", () -> c.time, v -> c.time = v))));
-    }
-
-    private List<Module> createPerformance() {
-        return List.of(
-                new PerformancePresetModule(settings, store),
-                new ConfigModule<>("fps_saver", Category.PERFORMANCE, settings, store, s -> s.features.fpsSaver,
-                        (FpsSaverConfig c) -> List.of(Option.integer("bimbimbambam.opt.unfocused_fps", 5, 120, 5,
-                                "bimbimbambam.opt.value.fps", () -> c.unfocusedFps, v -> c.unfocusedFps = v))),
-                new ConfigModule<>("entity_culling", Category.PERFORMANCE, settings, store,
-                        s -> s.features.entityCulling, (EntityCullConfig c) -> List.of(
-                                Option.integer("bimbimbambam.opt.distance", 16, 128, 8, "bimbimbambam.opt.value.blocks",
-                                        () -> c.distance, v -> c.distance = v),
-                                Option.bool("bimbimbambam.opt.keep_players", () -> c.keepPlayers,
-                                        v -> c.keepPlayers = v))),
-                new ConfigModule<>("block_entity_culling", Category.PERFORMANCE, settings, store,
-                        s -> s.features.blockEntityCulling, (BlockEntityCullConfig c) -> List.of(
-                                Option.integer("bimbimbambam.opt.distance", 8, 64, 4, "bimbimbambam.opt.value.blocks",
-                                        () -> c.distance, v -> c.distance = v))),
-                new ConfigModule<>("particles", Category.PERFORMANCE, settings, store, s -> s.features.particles,
-                        (ParticleConfig c) -> List.of(Option.integer("bimbimbambam.opt.keep", 0, 100, 10,
-                                "bimbimbambam.opt.value.percent", () -> c.keep, v -> c.keep = v))));
     }
 
     private void onStartTick(MinecraftClient client) {

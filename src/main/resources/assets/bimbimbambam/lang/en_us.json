@@ -129,22 +129,5 @@
   "bimbimbambam.opt.value.ticks": "%s",
   "bimbimbambam.opt.value.times": "%sx",
   "bimbimbambam.opt.zoom_factor": "Zoom",
-  "bimbimbambam.opt.zoom_scroll": "Scroll to adjust",
-  "bimbimbambam.category.performance": "FPS",
-  "bimbimbambam.module.performance_preset": "FPS Preset",
-  "bimbimbambam.module.performance_preset.desc": "Fast graphics, no clouds or shadows",
-  "bimbimbambam.module.fps_saver": "FPS Saver",
-  "bimbimbambam.module.fps_saver.desc": "Lower FPS while the window is unfocused",
-  "bimbimbambam.module.entity_culling": "Entity Culling",
-  "bimbimbambam.module.entity_culling.desc": "Don't draw far mobs and items",
-  "bimbimbambam.module.block_entity_culling": "Block Entity Culling",
-  "bimbimbambam.module.block_entity_culling.desc": "Don't draw far chests, signs, banners",
-  "bimbimbambam.module.particles": "Fewer Particles",
-  "bimbimbambam.module.particles.desc": "Keep only part of new particles",
-  "bimbimbambam.opt.unfocused_fps": "Unfocused FPS",
-  "bimbimbambam.opt.distance": "Distance",
-  "bimbimbambam.opt.keep_players": "Always draw players",
-  "bimbimbambam.opt.keep": "Keep",
-  "bimbimbambam.opt.value.fps": "%s FPS",
-  "bimbimbambam.opt.value.blocks": "%s blocks"
+  "bimbimbambam.opt.zoom_scroll": "Scroll to adjust"
 }

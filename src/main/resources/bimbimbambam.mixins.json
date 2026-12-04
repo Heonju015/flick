@@ -13,7 +13,6 @@
     "InactivityFpsLimiterMixin",
     "LightmapTextureManagerMixin",
     "MouseMixin",
-    "ParticleManagerMixin",
     "WindowTitleMixin",
     "WorldMixin"
   ],

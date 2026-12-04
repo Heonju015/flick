@@ -4,7 +4,6 @@ package dev.bimbimbambam.client.module;
 public enum Category {
     HUD("bimbimbambam.category.hud"),
     VISUAL("bimbimbambam.category.visual"),
-    PERFORMANCE("bimbimbambam.category.performance"),
     UTILITY("bimbimbambam.category.utility");
 
     private final String translationKey;
