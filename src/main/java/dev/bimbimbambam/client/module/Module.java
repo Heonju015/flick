@@ -13,10 +13,8 @@ public interface Module {
 
     Text description();
 
-    /** Click-GUI tab. Flick and Spear predate tabs and stay under COMBAT. */
-    default Category category() {
-        return Category.COMBAT;
-    }
+    /** Click-GUI tab. */
+    Category category();
 
     boolean isEnabled();
 

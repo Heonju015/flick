@@ -83,7 +83,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_P, 3);
             ctx.waitForScreen(ClickGuiScreen.class);
             ctx.waitTicks(5);
-            for (int tab = 0; tab < 5; tab++) {
+            for (int tab = 0; tab < 4; tab++) {
                 clickTab(ctx, tab);
                 ctx.waitTicks(3);
                 ctx.takeScreenshot("bimbimbambam-gui-tab" + tab);
@@ -112,7 +112,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
 
     private static void clickTab(ClientGameTestContext ctx, int tab) {
         double[] l = layout(ctx);
-        int tw = 280 / 5;
+        int tw = 280 / 4;
         double x = l[0] + 10 + tab * tw + tw / 2.0, y = l[1] + 38 + 4 + 8;
         click(ctx, x * l[2], y * l[2]);
     }

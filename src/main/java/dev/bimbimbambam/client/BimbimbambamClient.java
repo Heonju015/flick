@@ -14,9 +14,7 @@ import dev.bimbimbambam.client.feature.FeatureSettings.TimeConfig;
 import dev.bimbimbambam.client.hud.HudRenderer;
 import dev.bimbimbambam.client.module.Category;
 import dev.bimbimbambam.client.module.ConfigModule;
-import dev.bimbimbambam.client.module.FlickModule;
 import dev.bimbimbambam.client.module.Module;
-import dev.bimbimbambam.client.module.SpearModule;
 import dev.bimbimbambam.client.module.feature.AutoSprintModule;
 import dev.bimbimbambam.client.module.feature.ZoomModule;
 import dev.bimbimbambam.client.module.hud.ArmorHud;
@@ -75,8 +73,6 @@ public final class BimbimbambamClient implements ClientModInitializer {
         hudElements = createHud();
         List<Module> list = new ArrayList<>();
         // Display order inside each tab follows this list.
-        list.add(new FlickModule(settings, store));
-        list.add(new SpearModule(settings, store));
         list.addAll(hudElements);
         list.add(new ConfigModule<>("notifications", Category.HUD, settings, store, s -> s.features.notifications));
         list.addAll(createVisual());

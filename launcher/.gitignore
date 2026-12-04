@@ -1,0 +1,4 @@
+# Filled by build.sh from the Gradle build; not committed.
+client/*.jar
+client/info.json
+dist/

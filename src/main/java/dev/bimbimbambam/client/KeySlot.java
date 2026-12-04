@@ -11,10 +11,6 @@ import java.util.function.ToIntFunction;
 public enum KeySlot {
     MENU("bimbimbambam.gui.menu_key", "bimbimbambam.gui.menu_key.desc", true,
             s -> s.menuKey, (s, k) -> s.menuKey = k),
-    FLICK_DRAG_HIT("bimbimbambam.gui.drag_key", "bimbimbambam.gui.drag_key.desc", false,
-            s -> s.flick.dragHitKey, (s, k) -> s.flick.dragHitKey = k),
-    FLICK_TOGGLE_MODE("bimbimbambam.gui.toggle_key", "bimbimbambam.gui.toggle_key.desc", false,
-            s -> s.flick.toggleModeKey, (s, k) -> s.flick.toggleModeKey = k),
     ZOOM("bimbimbambam.gui.zoom_key", "bimbimbambam.gui.zoom_key.desc", false,
             s -> s.features.zoom.key, (s, k) -> s.features.zoom.key = k);
 

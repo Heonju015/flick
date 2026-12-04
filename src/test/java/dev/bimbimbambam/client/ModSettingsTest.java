@@ -8,33 +8,28 @@ import dev.bimbimbambam.client.ModSettings.RebindResult;
 
 class ModSettingsTest {
     // GLFW key codes (inlined constants; no native GLFW needed).
-    private static final int KEY_F = 70, KEY_G = 71, KEY_R = 82, KEY_ESC = 256, KEY_P = 80;
+    private static final int KEY_C = 67, KEY_F = 70, KEY_ESC = 256, KEY_P = 80;
 
     @Test
     void defaults() {
         ModSettings s = new ModSettings().sanitize();
         assertEquals(KEY_P, s.menuKey);
-        assertEquals(KEY_R, s.flick.dragHitKey);
-        assertEquals(KEY_G, s.flick.toggleModeKey);
+        assertEquals(KEY_C, s.features.zoom.key);
     }
 
     @Test
     void plainAssign() {
         ModSettings s = new ModSettings();
-        assertEquals(RebindResult.ASSIGNED, s.rebind(KeySlot.FLICK_DRAG_HIT, KEY_F));
-        assertEquals(KEY_F, s.flick.dragHitKey);
+        assertEquals(RebindResult.ASSIGNED, s.rebind(KeySlot.ZOOM, KEY_F));
+        assertEquals(KEY_F, s.features.zoom.key);
     }
 
     @Test
     void conflictSwaps() {
         ModSettings s = new ModSettings();
-        assertEquals(RebindResult.SWAPPED, s.rebind(KeySlot.FLICK_DRAG_HIT, KEY_G));
-        assertEquals(KEY_G, s.flick.dragHitKey);
-        assertEquals(KEY_R, s.flick.toggleModeKey);
-
-        assertEquals(RebindResult.SWAPPED, s.rebind(KeySlot.MENU, KEY_G));
-        assertEquals(KEY_G, s.menuKey);
-        assertEquals(KEY_P, s.flick.dragHitKey);
+        assertEquals(RebindResult.SWAPPED, s.rebind(KeySlot.MENU, KEY_C));
+        assertEquals(KEY_C, s.menuKey);
+        assertEquals(KEY_P, s.features.zoom.key);
     }
 
     @Test
@@ -44,34 +39,30 @@ class ModSettingsTest {
         assertEquals(KEY_P, s.menuKey);
 
         // Taking the menu key from an unbound slot would leave the menu with nothing: refused.
-        s.unbind(KeySlot.FLICK_DRAG_HIT);
-        assertEquals(RebindResult.REJECTED_REQUIRED, s.rebind(KeySlot.FLICK_DRAG_HIT, KEY_P));
+        s.unbind(KeySlot.ZOOM);
+        assertEquals(RebindResult.REJECTED_REQUIRED, s.rebind(KeySlot.ZOOM, KEY_P));
         assertEquals(KEY_P, s.menuKey);
-        assertEquals(ModSettings.UNBOUND, s.flick.dragHitKey);
+        assertEquals(ModSettings.UNBOUND, s.features.zoom.key);
     }
 
     @Test
     void escapeRejected() {
         ModSettings s = new ModSettings();
-        assertEquals(RebindResult.REJECTED_INVALID, s.rebind(KeySlot.FLICK_DRAG_HIT, KEY_ESC));
-        assertEquals(KEY_R, s.flick.dragHitKey);
+        assertEquals(RebindResult.REJECTED_INVALID, s.rebind(KeySlot.ZOOM, KEY_ESC));
+        assertEquals(KEY_C, s.features.zoom.key);
     }
 
     @Test
     void sanitizeRepairsBadFile() {
         ModSettings s = new ModSettings();
         s.menuKey = KEY_ESC;
-        s.flick = null;
+        s.features = null;
         s.sanitize();
         assertEquals(KEY_P, s.menuKey);
-        assertEquals(KEY_R, s.flick.dragHitKey);
+        assertEquals(KEY_C, s.features.zoom.key);
 
-        s.flick.dragHitKey = KEY_P;      // collides with menu: menu wins
-        s.flick.toggleModeKey = 99999;    // out of range
-        s.flick.webSearchRadius = 500;
+        s.features.zoom.key = KEY_P; // collides with menu: menu wins
         s.sanitize();
-        assertEquals(ModSettings.UNBOUND, s.flick.dragHitKey);
-        assertEquals(ModSettings.UNBOUND, s.flick.toggleModeKey);
-        assertEquals(FlickSettings.MAX_WEB_RADIUS, s.flick.webSearchRadius);
+        assertEquals(ModSettings.UNBOUND, s.features.zoom.key);
     }
 }

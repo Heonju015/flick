@@ -5,13 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ChatHudMixin",
-    "ClientPlayerInteractionManagerAccessor",
     "ClientWorldPropertiesMixin",
     "GameRendererMixin",
     "InGameOverlayRendererMixin",
     "LightmapTextureManagerMixin",
-    "MinecraftClientMixin",
     "MouseMixin",
+    "WindowTitleMixin",
     "WorldMixin"
   ],
   "injectors": {

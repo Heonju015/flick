@@ -1,6 +1,6 @@
 name: Release
 
-# Every push publishes a GitHub Release with the built jar attached.
+# Every push publishes a GitHub Release with the launcher exe (client embedded) attached.
 #
 # Version: mod_version from gradle.properties. If a release for that version
 # already exists (someone pushed without bumping it), the next patch number
@@ -32,6 +32,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: launcher/go.mod
+          cache: false
+
       - name: Pick version
         id: version
         env:
@@ -48,10 +53,12 @@ jobs:
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
-      - name: Build and test
+      - name: Build and test (client jar + launcher exe)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          chmod +x gradlew
-          ./gradlew build --no-daemon -Pmod_version=${{ steps.version.outputs.version }}
+          chmod +x gradlew launcher/build.sh
+          launcher/build.sh
 
       - name: Publish release
         env:
@@ -60,13 +67,13 @@ jobs:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           {
-            echo "Fabric 1.21.11 client mod. Requires Fabric Loader 0.20.1+ and Fabric API for 1.21.11."
-            echo "Put the jar in your mods folder. Menu key: P (default)."
+            echo "**bambam-$VERSION.exe** 를 받아 실행하세요 (Windows). Java·마인크래프트 1.21.11·Fabric·클라이언트를 자동 설치하고 실행합니다."
+            echo "공식 런처나 Prism Launcher에 로그인돼 있으면 그 계정으로 접속합니다. 메뉴: P · 줌: C"
             echo
             echo "### Changes"
             echo "${COMMIT_MSG:-manual run}" | sed '/^Co-Authored-By:/d; /^Claude-Session:/d'
           } > notes.md
-          gh release create "v$VERSION" "build/libs/bimbimbambam-$VERSION.jar" \
+          gh release create "v$VERSION" "launcher/dist/bambam-$VERSION.exe" \
             --target "$GITHUB_SHA" \
-            --title "bimbimbambam v$VERSION" \
+            --title "bambam v$VERSION" \
             --notes-file notes.md

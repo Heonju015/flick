@@ -46,7 +46,7 @@ public final class ClickGuiScreen extends BaseScreen {
     private Rect editorRow, editorButton;
 
     public ClickGuiScreen(List<Module> modules, List<HudModule<?>> hudElements, ModSettings root, SettingsStore store) {
-        super(Text.literal("bimbimbambam"), null, root, store);
+        super(Text.literal("bambam"), null, root, store);
         this.modules = List.copyOf(modules);
         this.hudElements = List.copyOf(hudElements);
         this.pillT = new float[this.modules.size()];

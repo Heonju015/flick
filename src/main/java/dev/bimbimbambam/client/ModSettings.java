@@ -16,8 +16,6 @@ public final class ModSettings {
     public enum RebindResult { ASSIGNED, SWAPPED, UNBOUND, REJECTED_REQUIRED, REJECTED_INVALID }
 
     public int menuKey = DEFAULT_MENU_KEY;
-    public FlickSettings flick = new FlickSettings();
-    public SpearSettings spear = new SpearSettings();
     public Theme.ThemeSettings theme = new Theme.ThemeSettings();
     public FeatureSettings features = new FeatureSettings();
 
@@ -27,10 +25,6 @@ public final class ModSettings {
      * {@link KeySlot} declaration order: the earlier slot keeps the key.
      */
     public ModSettings sanitize() {
-        if (flick == null) flick = new FlickSettings();
-        flick.sanitize();
-        if (spear == null) spear = new SpearSettings();
-        spear.sanitize();
         if (theme == null) theme = new Theme.ThemeSettings();
         theme.sanitize();
         if (features == null) features = new FeatureSettings();
