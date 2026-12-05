@@ -38,13 +38,14 @@ public final class SettingsStore {
     }
 
     public ModSettings load() {
-        if (!Files.exists(file)) return new ModSettings();
+        // Always sanitize: that is also where a new config gets its default modules.
+        if (!Files.exists(file)) return new ModSettings().sanitize();
         try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             ModSettings loaded = GSON.fromJson(in, ModSettings.class);
             return (loaded == null ? new ModSettings() : loaded).sanitize();
         } catch (IOException | JsonParseException e) {
             LOG.warn("Could not read {}, using defaults: {}", file, e.toString());
-            return new ModSettings();
+            return new ModSettings().sanitize();
         }
     }
 

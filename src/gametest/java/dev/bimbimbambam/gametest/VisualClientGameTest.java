@@ -119,6 +119,30 @@ public final class VisualClientGameTest implements FabricClientGameTest {
                 ctx.takeScreenshot("bimbimbambam-gui-tab" + tab);
             }
 
+            // Turning a module on with a click shows it on the HUD (players reported "nothing shows").
+            clickTab(ctx, 0);
+            ctx.waitTicks(3);
+            ctx.runOnClient(client -> {
+                FeatureSettings f = f0();
+                for (ModuleConfig c : new ModuleConfig[] {f.watermark, f.arrayList, f.fps, f.cps, f.coords, f.ping,
+                        f.speed, f.clock, f.server, f.keystrokes, f.armor, f.potions, f.targetHud}) {
+                    c.enabled = false;
+                }
+            });
+            ctx.waitTicks(3);
+            clickRect(ctx, gui -> gui.cardRect(0));
+            ctx.waitTicks(3);
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(10);
+            boolean shown = ctx.computeOnClient(client -> !dev.bimbimbambam.client.hud.HudRenderer.layout(
+                    client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight(), client,
+                    client.textRenderer, BimbimbambamClient.hud().elements(), false).isEmpty());
+            ctx.takeScreenshot("bimbimbambam-hud-after-toggle");
+            if (!shown) throw new AssertionError("a module switched on in the GUI is not on the HUD");
+            ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_P, 3);
+            ctx.waitForScreen(ClickGuiScreen.class);
+            ctx.waitTicks(5);
+
             // Module settings inside the window: right-click the first card of the HUD page.
             clickTab(ctx, 0);
             ctx.waitTicks(3);

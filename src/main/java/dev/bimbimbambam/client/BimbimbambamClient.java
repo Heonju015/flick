@@ -57,12 +57,17 @@ public final class BimbimbambamClient implements ClientModInitializer {
 
     /** Read by mixins; null only before {@link #onInitializeClient} runs. */
     private static ModSettings current;
+    private static HudRenderer hud;
 
     private final SettingsStore store = new SettingsStore();
     private final KeyEdge menuEdge = new KeyEdge();
     private ModSettings settings;
     private List<Module> modules;
     private List<HudModule<?>> hudElements;
+
+    public static HudRenderer hud() {
+        return hud;
+    }
 
     public static ModSettings settings() {
         return current;
@@ -88,7 +93,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
                         Option.bool("bimbimbambam.opt.seconds", () -> c.seconds, v -> c.seconds = v))));
         modules = List.copyOf(list);
 
-        new HudRenderer(settings, hudElements).register();
+        hud = new HudRenderer(settings, hudElements);
+        hud.register();
         new TargetAura(settings).register();
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {

@@ -70,6 +70,8 @@ func buildCommand(home, gameDir string, inst *Install, acc Account, cfg Config, 
 			}
 		}
 	}
+	// For testing: e.g. BAMBAM_GAME_ARGS="--quickPlaySingleplayer test" opens a world directly.
+	args = append(args, strings.Fields(os.Getenv("BAMBAM_GAME_ARGS"))...)
 	return args
 }
 
