@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.bimbimbambam.gametest.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["FrameTimerMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

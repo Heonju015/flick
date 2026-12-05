@@ -2,6 +2,7 @@ package dev.bimbimbambam.client.feature;
 
 /**
  * Built-in optimizations: always on, no settings. Chosen so they cost nothing visible in play.
+ * Also built in: {@link OcclusionCulling} (entities and block entities hidden behind blocks are not drawn).
  * The launcher adds Sodium / Lithium / FerriteCore on top.
  */
 public final class Performance {

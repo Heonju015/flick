@@ -8,13 +8,8 @@ import (
 	"strings"
 )
 
-// Performance mods pulled from Modrinth when optimization is on. None of them changes gameplay or
-// lowers visual quality (render distance, view, effects stay as set):
-//   - sodium: rendering engine; lithium: game logic; ferrite-core: memory
-//   - entityculling: skips entities / block entities hidden behind blocks (occlusion culling)
-//   - immediatelyfast: batches HUD, text and entity draw calls
-//   - badoptimizations: caches per-frame work (lightmap, sky colour, …)
-var optimizationMods = []string{"sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast", "badoptimizations"}
+// Performance mods pulled from Modrinth when optimization is on. None of them changes gameplay.
+var optimizationMods = []string{"sodium", "lithium", "ferrite-core"}
 
 const managedList = ".bambam-managed"
 
