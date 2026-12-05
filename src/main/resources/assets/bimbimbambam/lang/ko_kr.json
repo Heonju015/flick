@@ -99,7 +99,7 @@
   "bimbimbambam.opt.include_hud": "HUD 모듈도 표시",
   "bimbimbambam.opt.lower": "내리는 정도",
   "bimbimbambam.opt.main_hand": "손에 든 아이템",
-  "bimbimbambam.opt.model": "엔티티 모델 (베타)",
+  "bimbimbambam.opt.model": "몹 모델",
   "bimbimbambam.opt.mouse": "마우스 버튼",
   "bimbimbambam.opt.other_dimension": "네더/오버월드 좌표",
   "bimbimbambam.opt.outline": "외곽선",
@@ -129,5 +129,9 @@
   "bimbimbambam.opt.value.ticks": "%s",
   "bimbimbambam.opt.value.times": "%s배",
   "bimbimbambam.opt.zoom_factor": "배율",
-  "bimbimbambam.opt.zoom_scroll": "휠로 배율 조절"
+  "bimbimbambam.opt.zoom_scroll": "휠로 배율 조절",
+  "bimbimbambam.module.target_aura": "타겟 아우라",
+  "bimbimbambam.module.target_aura.desc": "타겟 주위에 빛나는 링 효과",
+  "bimbimbambam.opt.speed": "속도",
+  "bimbimbambam.opt.trail": "잔상"
 }

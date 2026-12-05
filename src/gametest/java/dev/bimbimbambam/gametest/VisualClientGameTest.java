@@ -23,7 +23,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             FeatureSettings f = BimbimbambamClient.settings().features;
             for (ModuleConfig c : new ModuleConfig[] {f.watermark, f.arrayList, f.fps, f.cps, f.coords, f.ping,
                     f.speed, f.clock, f.server, f.keystrokes, f.armor, f.potions, f.targetHud, f.notifications,
-                    f.crosshair, f.fullbright, f.noHurtCam, f.lowFire, f.clearWeather, f.timeChanger, f.zoom,
+                    f.crosshair, f.targetAura, f.fullbright, f.noHurtCam, f.lowFire, f.clearWeather, f.timeChanger, f.zoom,
                     f.autoSprint, f.chatTimestamps}) {
                 c.enabled = true;
             }
@@ -39,7 +39,8 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             world.getServer().runCommand("item replace entity @a armor.chest with minecraft:iron_chestplate");
             world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:diamond_sword");
             world.getServer().runCommand("effect give @a minecraft:speed 120 1");
-            world.getServer().runCommand("summon minecraft:armor_stand ~ ~ ~3");
+            world.getServer().runCommand("execute at @p run summon minecraft:armor_stand ~1 ~ ~4 "
+                    + "{equipment:{head:{id:\"minecraft:golden_helmet\"},mainhand:{id:\"minecraft:iron_sword\"}}}");
             // A wall far ahead (player faces +Z) as a reference for the zoom screenshots.
             world.getServer().runCommand("fill ~-2 ~ ~24 ~2 ~4 ~24 minecraft:diamond_block");
             ctx.waitTicks(20);
@@ -56,6 +57,8 @@ public final class VisualClientGameTest implements FabricClientGameTest {
                     net.minecraft.text.Text.literal("chat timestamp check")));
             ctx.waitTick();
             ctx.takeScreenshot("bimbimbambam-hud");
+            ctx.waitTicks(7); // ring at another height
+            ctx.takeScreenshot("bimbimbambam-target-aura");
 
             // Hold W + left-click + jump for keystrokes/CPS.
             ctx.getInput().holdKey(GLFW.GLFW_KEY_W);

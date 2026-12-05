@@ -74,7 +74,8 @@ public final class FeatureSettings {
     }
 
     public static final class TargetHudConfig extends HudConfig {
-        public boolean model = false;
+        /** Mobs: draw the entity model in the face box (players always show their skin head). */
+        public boolean model = true;
         /** Seconds the panel stays after the last hit. */
         public int holdSeconds = 3;
 
@@ -137,6 +138,17 @@ public final class FeatureSettings {
         }
     }
 
+    /** A glowing ring that floats up and down around the entity you last hit. Visual only. */
+    public static final class TargetAuraConfig extends ModuleConfig {
+        /** Ring bobbing speed, percent. */
+        public int speed = 100;
+        /** Fading trail behind the ring. */
+        public boolean trail = true;
+
+        @Override
+        void sanitize() { speed = clamp(speed, 25, 300); }
+    }
+
     public static final class LowFireConfig extends ModuleConfig {
         /** Percent of a screen height the fire overlay is pushed down. */
         public int lower = 30;
@@ -187,6 +199,7 @@ public final class FeatureSettings {
     public ModuleConfig notifications = new ModuleConfig();
 
     public CrosshairConfig crosshair = new CrosshairConfig();
+    public TargetAuraConfig targetAura = new TargetAuraConfig();
     public ModuleConfig fullbright = new ModuleConfig();
     public ModuleConfig noHurtCam = new ModuleConfig();
     public LowFireConfig lowFire = new LowFireConfig();
@@ -215,6 +228,7 @@ public final class FeatureSettings {
         if (targetHud == null) targetHud = d.targetHud;
         if (notifications == null) notifications = d.notifications;
         if (crosshair == null) crosshair = d.crosshair;
+        if (targetAura == null) targetAura = d.targetAura;
         if (fullbright == null) fullbright = d.fullbright;
         if (noHurtCam == null) noHurtCam = d.noHurtCam;
         if (lowFire == null) lowFire = d.lowFire;
@@ -225,7 +239,7 @@ public final class FeatureSettings {
         if (chatTimestamps == null) chatTimestamps = d.chatTimestamps;
 
         for (ModuleConfig c : new ModuleConfig[] {watermark, arrayList, fps, cps, coords, ping, speed, clock, server,
-                keystrokes, armor, potions, targetHud, notifications, crosshair, fullbright, noHurtCam, lowFire,
+                keystrokes, armor, potions, targetHud, notifications, crosshair, targetAura, fullbright, noHurtCam, lowFire,
                 clearWeather, timeChanger, zoom, autoSprint, chatTimestamps}) {
             c.sanitize();
         }

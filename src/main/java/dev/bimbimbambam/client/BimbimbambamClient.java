@@ -10,8 +10,10 @@ import dev.bimbimbambam.client.feature.FeatureSettings.ChatConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.ClockConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.CrosshairConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.LowFireConfig;
+import dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.TimeConfig;
 import dev.bimbimbambam.client.hud.HudRenderer;
+import dev.bimbimbambam.client.hud.TargetAura;
 import dev.bimbimbambam.client.module.Category;
 import dev.bimbimbambam.client.module.ConfigModule;
 import dev.bimbimbambam.client.module.Module;
@@ -85,6 +87,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         modules = List.copyOf(list);
 
         new HudRenderer(settings, hudElements).register();
+        new TargetAura(settings).register();
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && entity instanceof LivingEntity living) ClientState.onAttack(living);
@@ -148,6 +151,11 @@ public final class BimbimbambamClient implements ClientModInitializer {
                                 Option.bool("bimbimbambam.opt.outline", () -> c.outline, v -> c.outline = v),
                                 Option.bool("bimbimbambam.opt.highlight_target", () -> c.highlightTarget,
                                         v -> c.highlightTarget = v))),
+                new ConfigModule<>("target_aura", Category.VISUAL, settings, store, s -> s.features.targetAura,
+                        (TargetAuraConfig c) -> List.of(
+                                Option.integer("bimbimbambam.opt.speed", 25, 300, 25, "bimbimbambam.opt.value.percent",
+                                        () -> c.speed, v -> c.speed = v),
+                                Option.bool("bimbimbambam.opt.trail", () -> c.trail, v -> c.trail = v))),
                 new ConfigModule<>("fullbright", Category.VISUAL, settings, store, s -> s.features.fullbright),
                 new ConfigModule<>("no_hurt_cam", Category.VISUAL, settings, store, s -> s.features.noHurtCam),
                 new ConfigModule<>("low_fire", Category.VISUAL, settings, store, s -> s.features.lowFire,

@@ -99,7 +99,7 @@
   "bimbimbambam.opt.include_hud": "List HUD modules too",
   "bimbimbambam.opt.lower": "Lower by",
   "bimbimbambam.opt.main_hand": "Held item",
-  "bimbimbambam.opt.model": "Entity model (beta)",
+  "bimbimbambam.opt.model": "Mob model",
   "bimbimbambam.opt.mouse": "Mouse buttons",
   "bimbimbambam.opt.other_dimension": "Nether/Overworld coords",
   "bimbimbambam.opt.outline": "Outline",
@@ -129,5 +129,9 @@
   "bimbimbambam.opt.value.ticks": "%s",
   "bimbimbambam.opt.value.times": "%sx",
   "bimbimbambam.opt.zoom_factor": "Zoom",
-  "bimbimbambam.opt.zoom_scroll": "Scroll to adjust"
+  "bimbimbambam.opt.zoom_scroll": "Scroll to adjust",
+  "bimbimbambam.module.target_aura": "Target Aura",
+  "bimbimbambam.module.target_aura.desc": "Glowing ring around your target",
+  "bimbimbambam.opt.speed": "Speed",
+  "bimbimbambam.opt.trail": "Trail"
 }
