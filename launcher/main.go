@@ -19,26 +19,26 @@ import (
 )
 
 func main() {
-	setupConsole()
-	code := run()
-	pauseOnExit()
-	os.Exit(code)
+	os.Exit(run())
 }
 
 func run() int {
+	cli := flag.Bool("cli", false, "console mode instead of the launcher window")
 	offline := flag.String("offline", "", "offline mode with this name (singleplayer only)")
 	noOpt := flag.Bool("no-opt", false, "skip the performance mods this time")
 	dryRun := flag.Bool("dry-run", false, "install everything, print the command, don't start")
 	wait := flag.Bool("wait", false, "stay until the game exits")
+	noWindow := flag.Bool("no-window", false, "window mode: only serve the page, print its address")
 	flag.Parse()
 
 	build, clientJar, err := loadBuildInfo()
 	if err != nil {
+		if !*cli && !*dryRun {
+			fatalBox(err.Error())
+		}
 		fail("%v", err)
 		return 1
 	}
-	banner(build.Version)
-
 	home := launcherHome()
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		fail("설치 폴더를 만들 수 없습니다: %v", err)
@@ -48,6 +48,19 @@ func run() int {
 	if _, err := os.Stat(configPath(home)); err != nil {
 		saveConfig(home, cfg) // write defaults so the player can find and edit them
 	}
+
+	if !*cli && !*dryRun && *offline == "" {
+		if err := runWindow(home, build, clientJar, *noWindow); err != nil {
+			fatalBox(err.Error())
+			return 1
+		}
+		return 0
+	}
+
+	attachConsole()
+	setupConsole()
+	defer pauseOnExit()
+	banner(build.Version)
 	if *noOpt {
 		cfg.Optimization = false
 	}
@@ -57,47 +70,80 @@ func run() int {
 	if !ok {
 		return 1
 	}
-
-	gameDir := filepath.Join(home, "game")
-	firstRunOptions(gameDir)
-	inst, javaExe, opt, err := install(home, gameDir, build, clientJar, cfg.Optimization)
-	if err != nil {
-		fail("설치 실패: %v", err)
-		return 1
-	}
-
-	args := buildCommand(home, gameDir, inst, acc, cfg, build.Version)
+	profiles := loadProfiles(home)
+	prof := profiles[0]
 	if *dryRun {
-		fmt.Println(javaExe + " " + redact(args, acc.Token))
-		return 0
-	}
-
-	for attempt := 0; ; attempt++ {
-		crashed, err := start(home, gameDir, javaExe, args, *wait)
+		g, err := prepare(home, build, clientJar, cfg, prof, acc)
 		if err != nil {
-			fail("게임을 시작하지 못했습니다: %v", err)
+			fail("설치 실패: %v", err)
 			return 1
 		}
+		fmt.Println(g.javaExe + " " + redact(g.args, acc.Token))
+		return 0
+	}
+	if err := play(home, build, clientJar, cfg, prof, acc, *wait); err != nil {
+		fail("%v", err)
+		return 1
+	}
+	saveProfiles(home, profiles)
+	return 0
+}
+
+// prepared is a game ready to start.
+type prepared struct {
+	gameDir, javaExe string
+	args             []string
+	opt              []string
+}
+
+// prepare installs everything a profile needs and builds the command line.
+func prepare(home string, build BuildInfo, clientJar []byte, cfg Config, prof *Profile, acc Account) (*prepared, error) {
+	gameDir := prof.gameDir(home)
+	firstRunOptions(gameDir)
+	if prof.MemoryMB > 0 {
+		cfg.MemoryMB = prof.MemoryMB
+	}
+	inst, javaExe, opt, err := install(home, gameDir, build, clientJar, cfg.Optimization && prof.Optimization, prof.providedSlugs())
+	if err != nil {
+		return nil, err
+	}
+	if err := syncProfile(home, prof); err != nil {
+		return nil, fmt.Errorf("모드팩 파일: %w", err)
+	}
+	return &prepared{gameDir: gameDir, javaExe: javaExe, opt: opt,
+		args: buildCommand(home, gameDir, inst, acc, cfg, build.Version)}, nil
+}
+
+// play installs and starts a profile. If the game dies right away with performance mods in,
+// it retries once without them.
+func play(home string, build BuildInfo, clientJar []byte, cfg Config, prof *Profile, acc Account, wait bool) error {
+	g, err := prepare(home, build, clientJar, cfg, prof, acc)
+	if err != nil {
+		return fmt.Errorf("설치 실패: %w", err)
+	}
+	prof.LastPlayed = time.Now()
+	for attempt := 0; ; attempt++ {
+		crashed, err := start(home, g.gameDir, g.javaExe, g.args, wait)
+		if err != nil {
+			return fmt.Errorf("게임을 시작하지 못했습니다: %w", err)
+		}
 		if !crashed {
-			return 0
+			return nil
 		}
 		// A performance mod that does not get along with this game version is the usual cause.
-		if attempt == 0 && len(opt) > 0 {
-			warn("게임이 바로 종료됐습니다. 최적화 모드(%s)를 빼고 다시 시도합니다.", strings.Join(opt, ", "))
-			cfg.Optimization = false
-			saveConfig(home, cfg)
-			if _, _, opt, err = install(home, gameDir, build, clientJar, false); err != nil {
-				fail("설치 실패: %v", err)
-				return 1
+		if attempt == 0 && len(g.opt) > 0 {
+			warn("게임이 바로 종료됐습니다. 최적화 모드(%s)를 빼고 다시 시도합니다.", strings.Join(g.opt, ", "))
+			prof.Optimization = false
+			if g, err = prepare(home, build, clientJar, cfg, prof, acc); err != nil {
+				return fmt.Errorf("설치 실패: %w", err)
 			}
 			continue
 		}
-		fail("게임이 오류로 종료됐습니다. 로그: %s", filepath.Join(gameDir, "logs", "latest.log"))
-		return 1
+		return fmt.Errorf("게임이 오류로 종료됐습니다. 로그: %s", filepath.Join(g.gameDir, "logs", "latest.log"))
 	}
 }
 
-func install(home, gameDir string, build BuildInfo, clientJar []byte, optimization bool) (*Install, string, []string, error) {
+func install(home, gameDir string, build BuildInfo, clientJar []byte, optimization bool, skip map[string]bool) (*Install, string, []string, error) {
 	info("마인크래프트 %s + Fabric %s 준비 중…", build.Minecraft, build.FabricLoader)
 	inst, err := resolveGame(home, build.Minecraft, build.FabricLoader)
 	if err != nil {
@@ -117,7 +163,7 @@ func install(home, gameDir string, build BuildInfo, clientJar []byte, optimizati
 	if err != nil {
 		return nil, "", nil, err
 	}
-	opt, err := installMods(gameDir, build, clientJar, optimization)
+	opt, err := installMods(gameDir, build, clientJar, optimization, skip)
 	if err != nil {
 		return nil, "", nil, fmt.Errorf("모드: %w", err)
 	}
@@ -219,7 +265,10 @@ func start(home, gameDir, javaExe string, args []string, wait bool) (crashed boo
 	if err := cmd.Start(); err != nil {
 		return false, err
 	}
-	ok("게임 시작! %s(메뉴: P · 줌: C)%s", cDim, cReset)
+	ok("게임 시작! (메뉴: P · 줌: C)")
+	if onGameStarted != nil {
+		onGameStarted()
+	}
 
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()

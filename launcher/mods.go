@@ -16,7 +16,7 @@ const managedList = ".bambam-managed"
 // installMods writes the embedded client, Fabric API and (optionally) the performance mods into
 // mods/, and removes jars a previous run put there that are no longer wanted. Jars the player
 // added themselves are left alone.
-func installMods(gameDir string, info BuildInfo, clientJar []byte, optimization bool) ([]string, error) {
+func installMods(gameDir string, info BuildInfo, clientJar []byte, optimization bool, skip map[string]bool) ([]string, error) {
 	modsDir := filepath.Join(gameDir, "mods")
 	if err := os.MkdirAll(modsDir, 0o755); err != nil {
 		return nil, err
@@ -40,6 +40,9 @@ func installMods(gameDir string, info BuildInfo, clientJar []byte, optimization 
 	var names []string
 	if optimization {
 		for _, slug := range optimizationMods {
+			if skip[slug] {
+				continue // the profile has its own copy
+			}
 			d, err := modrinthLatest(slug, info.Minecraft, modsDir)
 			if err != nil {
 				warn("최적화 모드 %s 건너뜀 (Modrinth 연결 실패)", slug)
@@ -106,7 +109,7 @@ func modrinthLatest(slug, mc, modsDir string) (Download, error) {
 			} `json:"hashes"`
 		} `json:"files"`
 	}
-	if err := fetchJSON("https://api.modrinth.com/v2/project/"+slug+"/version?"+q.Encode(), &versions); err != nil {
+	if err := fetchJSON(modrinthAPI+"/project/"+slug+"/version?"+q.Encode(), &versions); err != nil {
 		return Download{}, err
 	}
 	// Prefer a release; fall back to the newest beta if there is no release yet.

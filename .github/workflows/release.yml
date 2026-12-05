@@ -56,6 +56,8 @@ jobs:
       - name: Build and test (client jar + launcher exe)
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          # Azure app ID for Microsoft sign-in (repository variable; not a secret).
+          BAMBAM_MS_CLIENT_ID: ${{ vars.BAMBAM_MS_CLIENT_ID }}
         run: |
           chmod +x gradlew launcher/build.sh
           launcher/build.sh
@@ -67,8 +69,8 @@ jobs:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           {
-            echo "**bambam-$VERSION.exe** 를 받아 실행하세요 (Windows). Java·마인크래프트 1.21.11·Fabric·클라이언트를 자동 설치하고 실행합니다."
-            echo "공식 런처나 Prism Launcher에 로그인돼 있으면 그 계정으로 접속합니다. 메뉴: P · 줌: C"
+            echo "**bambam-$VERSION.exe** 를 받아 실행하세요 (Windows). 런처 창에서 모드팩을 만들고 Modrinth 모드·리소스팩을 설치한 뒤 플레이를 누르면 Java·마인크래프트 1.21.11·Fabric·클라이언트가 자동 설치됩니다."
+            echo "Microsoft 로그인, 공식 런처 / Prism Launcher 계정, 오프라인 계정을 지원합니다. 게임 메뉴: P · 줌: C"
             echo
             echo "### Changes"
             echo "${COMMIT_MSG:-manual run}" | sed '/^Co-Authored-By:/d; /^Claude-Session:/d'

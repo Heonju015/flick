@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>bambam</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<aside class="side">
+  <div class="brand">
+    <div class="logo">bambam</div>
+    <div class="ver" id="ver">v—</div>
+  </div>
+  <nav>
+    <button data-page="home" class="nav on"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>홈</span></button>
+    <button data-page="profiles" class="nav"><svg viewBox="0 0 24 24"><path d="M12 3 3 7.5l9 4.5 9-4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg><span>모드팩</span></button>
+    <button data-page="browse" class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>둘러보기</span></button>
+    <button data-page="settings" class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.2 6.5l2.6 1.5M17.2 16l2.6 1.5M4.2 17.5 6.8 16M17.2 8l2.6-1.5"/></svg><span>설정</span></button>
+  </nav>
+  <button class="account" id="accountBtn">
+    <img class="avatar" id="accAvatar" alt="">
+    <div class="acc-text"><b id="accName">로그인</b><small id="accSource">계정을 추가하세요</small></div>
+    <svg class="chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></svg>
+  </button>
+</aside>
+
+<main>
+  <!-- Home -->
+  <section class="page on" id="page-home">
+    <div class="hero">
+      <div class="hero-text">
+        <div class="eyebrow">VISUAL CLIENT</div>
+        <h1>bambam</h1>
+        <p id="heroSub">Minecraft 1.21.11 · Fabric</p>
+      </div>
+      <div class="play-box">
+        <button class="pick" id="profilePick">
+          <span class="dot" id="pickDot"></span>
+          <span class="pick-text"><small>모드팩</small><b id="pickName">bambam</b></span>
+          <svg class="chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></svg>
+        </button>
+        <button class="play" id="playBtn"><span id="playLabel">플레이</span></button>
+        <div class="menu" id="profileMenu"></div>
+      </div>
+    </div>
+    <div class="task" id="taskBox">
+      <div class="task-head"><b id="taskTitle"></b><span id="taskPct"></span></div>
+      <div class="bar"><i id="taskBar"></i></div>
+      <div class="task-line" id="taskLine"></div>
+    </div>
+    <div class="row-head"><h2>내 모드팩</h2><button class="link" data-goto="profiles">모두 보기</button></div>
+    <div class="recent" id="recent"></div>
+    <div class="tiles">
+      <button class="tile" data-browse="mod"><div class="ti" style="--c:#a77bff"><svg viewBox="0 0 24 24"><path d="M10 4h4v3a2 2 0 1 0 0 0h3v4a2 2 0 1 1 0 4v4h-4a2 2 0 1 0-4 0H5v-4a2 2 0 1 0 0-4V7h5z"/></svg></div><b>모드 찾기</b><small>Modrinth에서 Fabric 모드</small></button>
+      <button class="tile" data-browse="resourcepack"><div class="ti" style="--c:#ff7bc8"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-.9 1.2-1.8-.5-1 .2-2.2 1.3-2.2H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/></svg></div><b>리소스팩</b><small>텍스처 · PvP 팩</small></button>
+      <button class="tile" data-browse="modpack"><div class="ti" style="--c:#7bb8ff"><svg viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg></div><b>모드팩 설치</b><small>1.21.11 Fabric 모드팩</small></button>
+    </div>
+  </section>
+
+  <!-- Profiles -->
+  <section class="page" id="page-profiles">
+    <div class="page-head"><div><h2>모드팩</h2><p>모드팩마다 월드 · 설정 · 모드가 따로 저장됩니다</p></div>
+      <button class="btn primary" id="newProfileBtn">+ 새 모드팩</button></div>
+    <div class="grid" id="profileGrid"></div>
+  </section>
+
+  <!-- Profile detail -->
+  <section class="page" id="page-profile">
+    <div class="detail-head">
+      <button class="icon-btn" data-goto="profiles" title="뒤로"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="badge" id="dBadge"></div>
+      <div class="d-title"><h2 id="dName"></h2><p id="dMeta"></p></div>
+      <div class="spacer"></div>
+      <button class="btn" id="dFolder">폴더</button>
+      <button class="btn primary" id="dPlay">플레이</button>
+    </div>
+    <div class="tabs" id="dTabs">
+      <button data-tab="mod" class="on">모드</button>
+      <button data-tab="resourcepack">리소스팩</button>
+      <button data-tab="settings">설정</button>
+    </div>
+    <div id="dList" class="list"></div>
+    <div id="dSettings" class="card form hidden">
+      <label>이름<input id="dRename" maxlength="32"></label>
+      <label>색<div class="colors" id="dColors"></div></label>
+      <label>메모리 <small id="dMemLabel"></small><input type="range" id="dMem" min="0" step="512"></label>
+      <div class="switch-row"><div><b>최적화 모드</b><small>Sodium · Lithium · FerriteCore 자동 추가</small></div><button class="switch" id="dOpt"></button></div>
+      <div class="danger"><div><b>모드팩 삭제</b><small>월드와 설정까지 모두 지워집니다</small></div><button class="btn warn" id="dDelete">삭제</button></div>
+    </div>
+  </section>
+
+  <!-- Browse -->
+  <section class="page" id="page-browse">
+    <div class="page-head"><div><h2>둘러보기</h2><p>Modrinth · Minecraft <span class="mc">1.21.11</span> 호환만 표시</p></div>
+      <label class="target" id="targetWrap">설치 위치 <select id="target"></select></label></div>
+    <div class="toolbar">
+      <div class="tabs" id="kindTabs">
+        <button data-kind="mod" class="on">모드</button>
+        <button data-kind="resourcepack">리소스팩</button>
+        <button data-kind="modpack">모드팩</button>
+      </div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" placeholder="검색…"></div>
+      <select id="sort"><option value="relevance">관련도</option><option value="downloads">다운로드</option><option value="follows">인기</option><option value="updated">최근 업데이트</option></select>
+    </div>
+    <div class="results" id="results"></div>
+    <button class="btn more hidden" id="moreBtn">더 보기</button>
+  </section>
+
+  <!-- Settings -->
+  <section class="page" id="page-settings">
+    <div class="page-head"><div><h2>설정</h2><p>모든 모드팩에 적용됩니다</p></div></div>
+    <div class="card form">
+      <label>메모리 <small id="memLabel"></small><input type="range" id="mem" min="1024" step="512"></label>
+      <div class="switch-row"><div><b>최적화 모드</b><small>Sodium · Lithium · FerriteCore로 FPS 향상</small></div><button class="switch" id="optSwitch"></button></div>
+      <div class="switch-row"><div><b>게임 시작 후 런처 닫기</b><small>게임이 켜지면 이 창을 닫습니다</small></div><button class="switch" id="closeSwitch"></button></div>
+      <div class="switch-row"><div><b>설치 폴더</b><small id="homePath"></small></div><button class="btn" id="openHome">열기</button></div>
+    </div>
+    <div class="about">bambam <span id="aboutVer"></span> · Minecraft <span id="aboutMc"></span> · Fabric <span id="aboutFabric"></span></div>
+  </section>
+
+  <div class="taskpill hidden" id="taskPill"><span class="spin"></span><span id="pillText"></span></div>
+</main>
+
+<!-- Account modal -->
+<div class="modal hidden" id="accModal">
+  <div class="sheet">
+    <div class="sheet-head"><h3>계정</h3><button class="icon-btn" data-close><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="accList" class="acc-list"></div>
+    <button class="ms" id="msLogin"><span class="mslogo"><i></i><i></i><i></i><i></i></span>Microsoft 계정으로 로그인</button>
+    <p class="note hidden" id="msNote">Microsoft 로그인용 앱 ID가 이 빌드에 없습니다. 공식 런처 / Prism Launcher에 로그인돼 있으면 그 계정이 자동으로 보입니다.</p>
+    <div class="or"><span>또는 오프라인 (싱글플레이)</span></div>
+    <form class="offline" id="offlineForm"><input id="offlineName" placeholder="닉네임 (영문 3~16자)" maxlength="16"><button class="btn">추가</button></form>
+  </div>
+</div>
+
+<!-- New profile modal -->
+<div class="modal hidden" id="newModal">
+  <form class="sheet" id="newForm">
+    <div class="sheet-head"><h3>새 모드팩</h3><button type="button" class="icon-btn" data-close><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <label class="field">이름<input id="newName" maxlength="32" placeholder="예: PvP 팩" autocomplete="off"></label>
+    <label class="field">색<div class="colors" id="newColors"></div></label>
+    <p class="note">bambam 클라이언트 · Fabric API는 자동으로 들어갑니다. 만든 뒤 둘러보기에서 모드와 리소스팩을 추가하세요.</p>
+    <button class="btn primary wide">만들기</button>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

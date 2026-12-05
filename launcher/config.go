@@ -19,6 +19,14 @@ type Config struct {
 	OfflineName string `json:"offlineName"`
 	// ExtraJvmArgs are appended to the Java command line.
 	ExtraJvmArgs []string `json:"extraJvmArgs"`
+	// SelectedAccount is the launcher window's choice: "ms:<uuid>", "import:<uuid>" or "offline:<name>".
+	SelectedAccount string `json:"selectedAccount,omitempty"`
+	// SelectedProfile is the modpack the Play button starts.
+	SelectedProfile string `json:"selectedProfile,omitempty"`
+	// MSClientID overrides the built-in Azure app ID used for Microsoft sign-in.
+	MSClientID string `json:"msClientId,omitempty"`
+	// CloseOnLaunch closes the launcher window once the game is running.
+	CloseOnLaunch bool `json:"closeOnLaunch"`
 }
 
 func defaultConfig() Config {
@@ -92,4 +100,13 @@ func javaPlatform() string {
 		}
 		return "linux"
 	}
+}
+
+// memCap leaves 2 GB for the system, rounded down to 512 MB, at least 2 GB.
+func memCap(totalMB int) int {
+	m := (totalMB - 2048) / 512 * 512
+	if m < 2048 {
+		m = 2048
+	}
+	return m
 }

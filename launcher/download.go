@@ -73,6 +73,11 @@ type Download struct {
 	QuickCheck bool
 }
 
+func sha1Hex(b []byte) string {
+	h := sha1.Sum(b)
+	return hex.EncodeToString(h[:])
+}
+
 func fileSha1(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {

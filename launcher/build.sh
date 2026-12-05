@@ -23,10 +23,15 @@ cat > launcher/client/info.json <<JSON
 }
 JSON
 
+# The launcher window uses the same font as the client.
+cp src/main/resources/assets/bimbimbambam/font/pretendard-medium.ttf launcher/web/
+
 cd launcher
 mkdir -p dist
+# Microsoft sign-in needs an Azure app ID approved for the Minecraft API (see msauth.go).
+LDFLAGS="-s -w -X main.msClientID=${BAMBAM_MS_CLIENT_ID:-}"
 go vet ./...
 go test ./...
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "dist/bambam-$VERSION.exe" .
-GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "dist/bambam-$VERSION-linux" .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "$LDFLAGS -H windowsgui" -o "dist/bambam-$VERSION.exe" .
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "$LDFLAGS" -o "dist/bambam-$VERSION-linux" .
 ls -la dist

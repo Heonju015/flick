@@ -19,6 +19,7 @@ type Account struct {
 	Name    string
 	UUID    string // without dashes
 	Token   string
+	XUID    string
 	Source  string // where it was imported from
 	Expires time.Time
 	Offline bool
