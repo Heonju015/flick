@@ -200,11 +200,13 @@ public final class ClickGuiScreen extends BaseScreen {
     }
 
     private void resetPage() {
+        dev.bimbimbambam.client.feature.UiSounds.page();
         scroll = scrollTarget = 0;
         pageAt = Util.getMeasuringTimeMs();
     }
 
     private void openDetail(Module m) {
+        dev.bimbimbambam.client.feature.UiSounds.page();
         if (!(m instanceof ConfigModule<?> cm)) {
             open(m.createSettingsScreen(this));
             return;
@@ -221,6 +223,7 @@ public final class ClickGuiScreen extends BaseScreen {
     }
 
     private void closeDetail() {
+        dev.bimbimbambam.client.feature.UiSounds.page();
         store.save(root);
         detail = null;
         resetPage();

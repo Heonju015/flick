@@ -120,6 +120,48 @@ public final class VisualClientGameTest implements FabricClientGameTest {
                     net.minecraft.client.gui.hud.debug.DebugHudEntryVisibility.IN_OVERLAY));
             if (drawnWithDebugLine == 0) throw new AssertionError("an always-on debug line hides the HUD");
 
+            // Ported visuals: swing animation + view model, jump circle, title size, scoreboard.
+            world.getServer().runCommand("scoreboard objectives add bbtest dummy \"Bambam\"");
+            world.getServer().runCommand("scoreboard objectives setdisplay sidebar bbtest");
+            world.getServer().runCommand("scoreboard players set Kills bbtest 3");
+            world.getServer().runCommand("scoreboard players set Coins bbtest 250");
+            world.getServer().runCommand("title @a times 0 100 0");
+            world.getServer().runCommand("title @a title \"Title Size\"");
+            ctx.runOnClient(client -> {
+                FeatureSettings f = f0();
+                f.animations.enabled = true;
+                f.animations.swing = dev.bimbimbambam.client.feature.SwingAnimation.SPIN;
+                f.viewModel.enabled = true;
+                f.viewModel.right.offX = -20;
+                f.viewModel.right.scale = 80;
+                f.jumpCircles.enabled = true;
+                f.jumpCircles.lifetimeMs = 3000;
+                f.titleSize.enabled = true;
+                f.scoreboard.enabled = true;
+                f.scoreboard.x = 0.5f;
+                f.scoreboard.y = 1f;
+                f.hitSound.enabled = true;
+                f.hitSound.timing = dev.bimbimbambam.client.feature.FeatureSettings.HitSoundConfig.Timing.INSTANT;
+                dev.bimbimbambam.client.feature.HitSound.preview();
+                BimbimbambamClient.jumpCircles().spawn(client.player.getEntityPos().add(0, 0, 2));
+            });
+            ctx.waitTicks(10);
+            ctx.runOnClient(client -> client.player.swingHand(net.minecraft.util.Hand.MAIN_HAND));
+            ctx.waitTicks(3);
+            ctx.takeScreenshot("bimbimbambam-ported-visuals");
+            ctx.runOnClient(client -> {
+                f0().scoreboard.enabled = false;
+                f0().titleSize.enabled = false;
+            });
+            ctx.waitTicks(3);
+            ctx.takeScreenshot("bimbimbambam-ported-visuals-off");
+            world.getServer().runCommand("title @a clear");
+            ctx.runOnClient(client -> {
+                f0().scoreboard.enabled = true;
+                f0().viewModel.enabled = false;
+                f0().animations.enabled = false;
+            });
+
             // Menu key opens the click GUI.
             // Keys are polled once per tick, so hold for a few ticks (a real press lasts longer than a tick).
             ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_P, 3);

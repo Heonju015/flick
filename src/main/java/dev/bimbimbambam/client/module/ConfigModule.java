@@ -86,6 +86,7 @@ public class ConfigModule<C extends ModuleConfig> implements Module {
         config().enabled = enabled;
         store.save(root);
         onToggled(enabled);
+        dev.bimbimbambam.client.feature.UiSounds.toggle(enabled);
         if (root.features.notifications.enabled) ClientState.notify(name(), enabled);
     }
 

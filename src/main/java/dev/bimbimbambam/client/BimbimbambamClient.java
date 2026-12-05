@@ -7,6 +7,14 @@ import java.util.List;
 
 import dev.bimbimbambam.client.feature.ClientState;
 import dev.bimbimbambam.client.feature.HitParticles;
+import dev.bimbimbambam.client.feature.HitSound;
+import dev.bimbimbambam.client.feature.FeatureSettings.AnimationConfig;
+import dev.bimbimbambam.client.feature.FeatureSettings.HitSoundConfig;
+import dev.bimbimbambam.client.feature.FeatureSettings.JumpCirclesConfig;
+import dev.bimbimbambam.client.feature.FeatureSettings.TitleSizeConfig;
+import dev.bimbimbambam.client.feature.FeatureSettings.UiSoundsConfig;
+import dev.bimbimbambam.client.feature.FeatureSettings.ViewModelConfig;
+import dev.bimbimbambam.client.hud.JumpCircles;
 import dev.bimbimbambam.client.feature.FeatureSettings.ChatConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.ClockConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.CrosshairConfig;
@@ -65,6 +73,12 @@ public final class BimbimbambamClient implements ClientModInitializer {
     private List<Module> modules;
     private List<HudModule<?>> hudElements;
 
+    private static JumpCircles jumpCircles;
+
+    public static JumpCircles jumpCircles() {
+        return jumpCircles;
+    }
+
     public static HudRenderer hud() {
         return hud;
     }
@@ -86,6 +100,12 @@ public final class BimbimbambamClient implements ClientModInitializer {
         list.add(new ConfigModule<>("notifications", Category.HUD, settings, store, s -> s.features.notifications));
         list.addAll(createVisual());
         list.add(new ZoomModule(settings, store));
+        list.add(new ConfigModule<>("ui_sounds", Category.UTILITY, settings, store, s -> s.features.uiSounds,
+                (UiSoundsConfig c) -> List.of(Option.integer("bimbimbambam.opt.volume", 0, 100, 10,
+                        "bimbimbambam.opt.value.percent", () -> c.volume, v -> {
+                            c.volume = v;
+                            dev.bimbimbambam.client.feature.UiSounds.toggle(true);
+                        }))));
         list.add(new AutoSprintModule(settings, store));
         list.add(new ConfigModule<>("chat_timestamps", Category.UTILITY, settings, store,
                 s -> s.features.chatTimestamps, (ChatConfig c) -> List.of(
@@ -97,11 +117,14 @@ public final class BimbimbambamClient implements ClientModInitializer {
         hud.register();
         ClientTickEvents.END_CLIENT_TICK.register(hud::tick);
         new TargetAura(settings).register();
+        jumpCircles = new JumpCircles(settings);
+        jumpCircles.register();
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && entity instanceof LivingEntity living) {
                 ClientState.onAttack(living);
                 HitParticles.onHit(settings, living);
+                HitSound.onAttack(living);
             }
             return ActionResult.PASS;
         });
@@ -144,6 +167,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         hud.add(new ArmorHud(settings, store));
         hud.add(new PotionsHud(settings, store));
         hud.add(new TargetHud(settings, store));
+        hud.add(new dev.bimbimbambam.client.module.hud.ScoreboardHud(settings, store));
         return hud;
     }
 
@@ -178,6 +202,57 @@ public final class BimbimbambamClient implements ClientModInitializer {
                                         () -> c.amount, v -> c.amount = v),
                                 Option.bool("bimbimbambam.opt.always_crit", () -> c.alwaysCrit,
                                         v -> c.alwaysCrit = v))),
+                new ConfigModule<>("animations", Category.VISUAL, settings, store, s -> s.features.animations,
+                        (AnimationConfig c) -> List.of(Option.choice("bimbimbambam.opt.style",
+                                dev.bimbimbambam.client.feature.SwingAnimation.values(), () -> c.swing, v -> c.swing = v))),
+                new ConfigModule<>("view_model", Category.VISUAL, settings, store, s -> s.features.viewModel,
+                        (ViewModelConfig c) -> List.of(
+                                Option.bool("bimbimbambam.opt.vm.edit_left", () -> c.editLeft, v -> c.editLeft = v),
+                                Option.integer("bimbimbambam.opt.vm.x", -100, 100, 5, "bimbimbambam.opt.value.cm",
+                                        () -> c.editing().offX, v -> c.editing().offX = v),
+                                Option.integer("bimbimbambam.opt.vm.y", -100, 100, 5, "bimbimbambam.opt.value.cm",
+                                        () -> c.editing().offY, v -> c.editing().offY = v),
+                                Option.integer("bimbimbambam.opt.vm.z", -100, 100, 5, "bimbimbambam.opt.value.cm",
+                                        () -> c.editing().offZ, v -> c.editing().offZ = v),
+                                Option.integer("bimbimbambam.opt.vm.rot_x", -180, 180, 5, "bimbimbambam.opt.value.deg",
+                                        () -> c.editing().rotX, v -> c.editing().rotX = v),
+                                Option.integer("bimbimbambam.opt.vm.rot_y", -180, 180, 5, "bimbimbambam.opt.value.deg",
+                                        () -> c.editing().rotY, v -> c.editing().rotY = v),
+                                Option.integer("bimbimbambam.opt.vm.rot_z", -180, 180, 5, "bimbimbambam.opt.value.deg",
+                                        () -> c.editing().rotZ, v -> c.editing().rotZ = v),
+                                Option.integer("bimbimbambam.opt.size", 50, 200, 5, "bimbimbambam.opt.value.percent",
+                                        () -> c.editing().scale, v -> c.editing().scale = v),
+                                Option.bool("bimbimbambam.opt.vm.swing", () -> c.swing, v -> c.swing = v),
+                                Option.integer("bimbimbambam.opt.vm.swing_ticks", 1, 12, 1, "bimbimbambam.opt.value.ticks",
+                                        () -> c.swingTicks, v -> c.swingTicks = v))),
+                new ConfigModule<>("hit_sound", Category.VISUAL, settings, store, s -> s.features.hitSound,
+                        (HitSoundConfig c) -> List.of(
+                                Option.choice("bimbimbambam.opt.sound", HitSoundConfig.Sound.values(), () -> c.sound, v -> {
+                                    c.sound = v;
+                                    HitSound.preview();
+                                }),
+                                Option.integer("bimbimbambam.opt.volume", 0, 100, 5, "bimbimbambam.opt.value.percent",
+                                        () -> c.volume, v -> c.volume = v),
+                                Option.choice("bimbimbambam.opt.timing", HitSoundConfig.Timing.values(),
+                                        () -> c.timing, v -> c.timing = v),
+                                Option.bool("bimbimbambam.opt.combo", () -> c.combo, v -> c.combo = v),
+                                Option.bool("bimbimbambam.opt.players_only", () -> c.playersOnly,
+                                        v -> c.playersOnly = v))),
+                new ConfigModule<>("jump_circles", Category.VISUAL, settings, store, s -> s.features.jumpCircles,
+                        (JumpCirclesConfig c) -> List.of(
+                                Option.integer("bimbimbambam.opt.radius", 30, 300, 10, "bimbimbambam.opt.value.cm",
+                                        () -> c.radius, v -> c.radius = v),
+                                Option.integer("bimbimbambam.opt.lifetime", 200, 3000, 100, "bimbimbambam.opt.value.ms",
+                                        () -> c.lifetimeMs, v -> c.lifetimeMs = v),
+                                Option.choice("bimbimbambam.opt.color", JumpCirclesConfig.Color.values(),
+                                        () -> c.color, v -> c.color = v),
+                                Option.bool("bimbimbambam.opt.others", () -> c.others, v -> c.others = v))),
+                new ConfigModule<>("title_size", Category.VISUAL, settings, store, s -> s.features.titleSize,
+                        (TitleSizeConfig c) -> List.of(
+                                Option.integer("bimbimbambam.opt.size", 20, 150, 5, "bimbimbambam.opt.value.percent",
+                                        () -> c.scale, v -> c.scale = v),
+                                Option.integer("bimbimbambam.opt.offset_y", -120, 120, 5, "bimbimbambam.opt.value.px",
+                                        () -> c.offsetY, v -> c.offsetY = v))),
                 new ConfigModule<>("fullbright", Category.VISUAL, settings, store, s -> s.features.fullbright),
                 new ConfigModule<>("no_hurt_cam", Category.VISUAL, settings, store, s -> s.features.noHurtCam),
                 new ConfigModule<>("low_fire", Category.VISUAL, settings, store, s -> s.features.lowFire,
@@ -198,6 +273,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
         boolean menu = menuEdge.update(isDown(client, settings.menuKey));
         if (inGame && menu) {
             for (Module module : modules) module.cancel(client);
+            dev.bimbimbambam.client.feature.UiSounds.open();
             client.setScreen(new ClickGuiScreen(modules, hudElements, settings, store));
         }
     }

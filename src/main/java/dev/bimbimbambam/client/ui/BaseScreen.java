@@ -47,6 +47,8 @@ public abstract class BaseScreen extends Screen {
     private Rect backRect;
 
     protected int px, py, panelH;
+    /** Visible content height and scroll offset, for content taller than the window. */
+    private int viewH, scroll, maxScroll;
 
     protected BaseScreen(Text title, Screen parent, ModSettings root, SettingsStore store) {
         super(title);
@@ -85,11 +87,15 @@ public abstract class BaseScreen extends Screen {
 
     @Override
     protected void init() {
-        panelH = HEADER_H + contentHeight() + FOOTER_H;
+        int full = contentHeight();
+        viewH = Math.max(ROW_H, Math.min(full, height - HEADER_H - FOOTER_H - 16));
+        maxScroll = Math.max(0, full - viewH);
+        scroll = Math.max(0, Math.min(scroll, maxScroll));
+        panelH = HEADER_H + viewH + FOOTER_H;
         px = (width - PANEL_W) / 2;
         py = (height - panelH) / 2;
         backRect = parent != null ? new Rect(px + PAD - 4, py + 10, 14, 22) : null;
-        layoutContent(py + HEADER_H);
+        layoutContent(py + HEADER_H - scroll);
     }
 
     @Override
@@ -102,11 +108,15 @@ public abstract class BaseScreen extends Screen {
     public void close() {
         store.save(root);
         if (parent != null && client != null) client.setScreen(parent);
-        else super.close();
+        else {
+            dev.bimbimbambam.client.feature.UiSounds.close();
+            super.close();
+        }
     }
 
     protected void closeAll() {
         store.save(root);
+        dev.bimbimbambam.client.feature.UiSounds.close();
         if (client != null) client.setScreen(null);
     }
 
@@ -160,14 +170,23 @@ public abstract class BaseScreen extends Screen {
             close();
             return true;
         }
-        if (clickContent(mx, my, click.button())) return true;
+        if (inView(my) && clickContent(mx, my, click.button())) return true;
         return super.mouseClicked(click, doubled);
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-        if (vertical != 0 && scrollContent(mx, my, vertical)) return true;
+        if (vertical != 0 && inView(my) && scrollContent(mx, my, vertical)) return true;
+        if (vertical != 0 && maxScroll > 0) {
+            scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(vertical) * ROW_H));
+            layoutContent(py + HEADER_H - scroll);
+            return true;
+        }
         return super.mouseScrolled(mx, my, horizontal, vertical);
+    }
+
+    private boolean inView(double my) {
+        return maxScroll == 0 || my >= py + HEADER_H && my < py + HEADER_H + viewH;
     }
 
     protected void showNotice(Text text) {
@@ -213,7 +232,18 @@ public abstract class BaseScreen extends Screen {
 
         drawPanel(ctx, fade);
         drawHeader(ctx, fade, mouseX, mouseY);
-        drawContent(ctx, fade, mouseX, mouseY, dtMs);
+        if (maxScroll > 0) {
+            ctx.enableScissor(px, py + HEADER_H, px + PANEL_W, py + HEADER_H + viewH);
+            drawContent(ctx, fade, mouseX, inView(mouseY) ? mouseY : -1000, dtMs);
+            ctx.disableScissor();
+            int trackH = viewH - 8, thumbH = Math.max(12, trackH * viewH / (viewH + maxScroll));
+            int thumbY = py + HEADER_H + 4 + (trackH - thumbH) * scroll / maxScroll;
+            ctx.fill(px + PANEL_W - 5, py + HEADER_H + 4, px + PANEL_W - 3, py + HEADER_H + 4 + trackH,
+                    argb(SURFACE, 0.06f * fade));
+            ctx.fill(px + PANEL_W - 5, thumbY, px + PANEL_W - 3, thumbY + thumbH, argb(ACCENT, 0.7f * fade));
+        } else {
+            drawContent(ctx, fade, mouseX, mouseY, dtMs);
+        }
         drawFooter(ctx, fade, now);
 
         ctx.getMatrices().popMatrix();
@@ -390,7 +420,9 @@ public abstract class BaseScreen extends Screen {
 
     /** The wheel adjusts sliders. @return true if handled */
     protected boolean scrollOption(Rect row, Option o, double mx, double my, double vertical) {
-        if (!row.contains(mx, my) || !(o instanceof Option.Int n)) return false;
+        if (!(o instanceof Option.Int n)) return false;
+        Rect bar = barRect(row);
+        if (!new Rect(bar.x() - 4 - STEP, bar.y() - 4, BAR_W + 2 * STEP + 8, STEP + 8).contains(mx, my)) return false;
         n.stepBy(vertical > 0 ? 1 : -1);
         return true;
     }

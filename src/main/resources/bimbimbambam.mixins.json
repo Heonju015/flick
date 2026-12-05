@@ -6,13 +6,18 @@
   "client": [
     "BlockEntityRenderManagerMixin",
     "ChatHudMixin",
+    "ClientPlayNetworkHandlerMixin",
     "ClientWorldPropertiesMixin",
     "EntityRenderManagerMixin",
     "GameRendererMixin",
+    "HeldItemRendererMixin",
+    "InGameHudMixin",
     "InGameOverlayRendererMixin",
     "InactivityFpsLimiterMixin",
     "LightmapTextureManagerMixin",
+    "LivingEntitySwingMixin",
     "MouseMixin",
+    "SoundManagerMixin",
     "WindowTitleMixin",
     "WorldMixin"
   ],

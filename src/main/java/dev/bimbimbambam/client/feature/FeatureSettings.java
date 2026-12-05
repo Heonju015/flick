@@ -236,6 +236,160 @@ public final class FeatureSettings {
         public boolean seconds = false;
     }
 
+    /** Custom first-person swing motion (see {@link SwingAnimation}). */
+    public static final class AnimationConfig extends ModuleConfig {
+        public SwingAnimation swing = SwingAnimation.SPIN;
+
+        @Override
+        void sanitize() { if (swing == null) swing = SwingAnimation.SPIN; }
+    }
+
+    /** First-person item offset / rotation / scale per hand, and the local swing speed. */
+    public static final class ViewModelConfig extends ModuleConfig {
+        public static final class Hand {
+            /** Hundredths of a block. */
+            public int offX, offY, offZ;
+            /** Degrees about the item's X / Y / Z axes at the hand. */
+            public int rotX, rotY, rotZ;
+            /** Percent. */
+            public int scale = 100;
+
+            void sanitize() {
+                offX = clamp(offX, -100, 100);
+                offY = clamp(offY, -100, 100);
+                offZ = clamp(offZ, -100, 100);
+                rotX = clamp(rotX, -180, 180);
+                rotY = clamp(rotY, -180, 180);
+                rotZ = clamp(rotZ, -180, 180);
+                scale = clamp(scale, 50, 200);
+            }
+        }
+
+        public Hand right = new Hand();
+        public Hand left = new Hand();
+        /** Which hand the settings sliders edit (not saved). */
+        public transient boolean editLeft;
+
+        public Hand editing() {
+            return editLeft ? left : right;
+        }
+        /** Pin the local player's swing to {@link #swingTicks} (vanilla 6; lower is faster). */
+        public boolean swing = false;
+        public int swingTicks = 6;
+
+        @Override
+        void sanitize() {
+            if (right == null) right = new Hand();
+            if (left == null) left = new Hand();
+            right.sanitize();
+            left.sanitize();
+            swingTicks = clamp(swingTicks, 1, 12);
+        }
+    }
+
+    /** One of the mod's own sounds when you hit something. Only you hear it. */
+    public static final class HitSoundConfig extends ModuleConfig {
+        public enum Sound implements Labeled {
+            SPARKLE, POP, DING, XYLO, STAR, BUBBLE, COIN, CHU, MOCHI, BOING, BBOK, PONG, DUNG, PUFF, JELLY, GULP,
+            PUNCH, SLAP, SMACK, HEAVY, WHOOSH, CRUNCH, PANG, CRACK, RANDOM;
+
+            @Override
+            public String translationKey() {
+                return "bimbimbambam.gui.hitsound.sound." + name().toLowerCase(java.util.Locale.ROOT);
+            }
+        }
+
+        public enum Timing implements Labeled {
+            /** When the server reports the damage. */
+            CONFIRMED,
+            /** The moment you click. */
+            INSTANT;
+
+            @Override
+            public String translationKey() {
+                return "bimbimbambam.gui.hitsound.timing." + name().toLowerCase(java.util.Locale.ROOT);
+            }
+        }
+
+        public Sound sound = Sound.SPARKLE;
+        public Timing timing = Timing.CONFIRMED;
+        public int volume = 80;
+        /** Consecutive hits climb a major scale. */
+        public boolean combo = true;
+        public boolean playersOnly = false;
+
+        @Override
+        void sanitize() {
+            if (sound == null) sound = Sound.SPARKLE;
+            if (timing == null) timing = Timing.CONFIRMED;
+            volume = clamp(volume, 0, 100);
+        }
+    }
+
+    /** A ring that spreads and fades at your feet each time you jump. */
+    public static final class JumpCirclesConfig extends ModuleConfig {
+        public enum Color implements Labeled {
+            RAINBOW, THEME, WHITE;
+
+            @Override
+            public String translationKey() {
+                return this == THEME ? "bimbimbambam.gui.jumpcircles.color.accent"
+                        : "bimbimbambam.gui.jumpcircles.color." + name().toLowerCase(java.util.Locale.ROOT);
+            }
+        }
+
+        /** Centimetres (hundredths of a block). */
+        public int radius = 100;
+        public int lifetimeMs = 800;
+        public Color color = Color.RAINBOW;
+        public boolean others = false;
+
+        @Override
+        void sanitize() {
+            radius = clamp(radius, 30, 300);
+            lifetimeMs = clamp(lifetimeMs, 200, 3000);
+            if (color == null) color = Color.RAINBOW;
+        }
+    }
+
+    /** Shrinks (or grows) the big title / subtitle servers send. */
+    public static final class TitleSizeConfig extends ModuleConfig {
+        /** Percent. */
+        public int scale = 50;
+        /** GUI pixels; negative moves it up. */
+        public int offsetY = 0;
+
+        @Override
+        void sanitize() {
+            scale = clamp(scale, 20, 150);
+            offsetY = clamp(offsetY, -120, 120);
+        }
+    }
+
+    /** Menu click / open / close sounds. */
+    public static final class UiSoundsConfig extends ModuleConfig {
+        public int volume = 70;
+
+        public UiSoundsConfig() { enabled = true; }
+
+        @Override
+        void sanitize() { volume = clamp(volume, 0, 100); }
+    }
+
+    /** The vanilla sidebar scoreboard, moved and scaled in the HUD editor. */
+    public static final class ScoreboardConfig extends HudConfig {
+        public ScoreboardConfig() {
+            super(1f, 0.5f);
+            placed = true; // where vanilla puts it, not in a column
+        }
+
+        @Override
+        void sanitize() {
+            super.sanitize();
+            placed = true;
+        }
+    }
+
     public WatermarkConfig watermark = new WatermarkConfig();
     public ArrayListConfig arrayList = new ArrayListConfig();
     public HudConfig fps = new HudConfig(0f, 0.14f);
@@ -263,6 +417,13 @@ public final class FeatureSettings {
     public ZoomConfig zoom = new ZoomConfig();
     public ModuleConfig autoSprint = new ModuleConfig();
     public ChatConfig chatTimestamps = new ChatConfig();
+    public AnimationConfig animations = new AnimationConfig();
+    public ViewModelConfig viewModel = new ViewModelConfig();
+    public HitSoundConfig hitSound = new HitSoundConfig();
+    public JumpCirclesConfig jumpCircles = new JumpCirclesConfig();
+    public TitleSizeConfig titleSize = new TitleSizeConfig();
+    public ScoreboardConfig scoreboard = new ScoreboardConfig();
+    public UiSoundsConfig uiSounds = new UiSoundsConfig();
 
 
     /**
@@ -309,6 +470,17 @@ public final class FeatureSettings {
         if (zoom == null) zoom = d.zoom;
         if (autoSprint == null) autoSprint = d.autoSprint;
         if (chatTimestamps == null) chatTimestamps = d.chatTimestamps;
+        if (animations == null) animations = d.animations;
+        if (viewModel == null) viewModel = d.viewModel;
+        if (hitSound == null) hitSound = d.hitSound;
+        if (jumpCircles == null) jumpCircles = d.jumpCircles;
+        if (titleSize == null) titleSize = d.titleSize;
+        if (scoreboard == null) scoreboard = d.scoreboard;
+        if (uiSounds == null) uiSounds = d.uiSounds;
+        for (ModuleConfig c : new ModuleConfig[] {animations, viewModel, hitSound, jumpCircles, titleSize, scoreboard,
+                uiSounds}) {
+            c.sanitize();
+        }
 
         for (ModuleConfig c : new ModuleConfig[] {watermark, arrayList, fps, cps, coords, ping, speed, clock, server,
                 keystrokes, armor, potions, targetHud, notifications, crosshair, targetAura, hitParticles, fullbright, noHurtCam, lowFire,

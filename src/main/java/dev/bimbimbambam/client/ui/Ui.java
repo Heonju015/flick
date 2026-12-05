@@ -41,13 +41,32 @@ public final class Ui {
     public static final StyleSpriteSource FONT = new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "ui"));
     public static boolean customFont = true;
 
+    /**
+     * The same font rasterised at 1-8 screen pixels per GUI pixel (font/ui_N.json). Drawing a glyph with
+     * as many texels as screen pixels keeps every stroke sharp; one fixed atlas drawn at another scale
+     * blurs or drops thin lines.
+     */
+    private static final StyleSpriteSource[] SCALED = new StyleSpriteSource[9];
+
+    static {
+        for (int k = 1; k <= 8; k++) SCALED[k] = new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "ui_" + k));
+    }
+
+    private static StyleSpriteSource font() {
+        net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+        if (client == null || client.getWindow() == null) return FONT;
+        int k = (int) Math.round(client.getWindow().getScaleFactor());
+        return SCALED[Math.max(1, Math.min(8, k))];
+    }
+
     public static Text styled(String s) {
-        Text t = Text.literal(s);
-        return customFont ? t.copy().styled(st -> st.withFont(FONT)) : t;
+        return styled(Text.literal(s));
     }
 
     public static Text styled(Text t) {
-        return customFont ? t.copy().styled(st -> st.withFont(FONT)) : t;
+        if (!customFont) return t;
+        StyleSpriteSource f = font();
+        return t.copy().styled(st -> st.withFont(f));
     }
 
     public static void uiText(DrawContext ctx, TextRenderer tr, String s, int x, int y, int color, boolean shadow) {
