@@ -47,8 +47,8 @@ public final class PotionsHud extends HudModule<HudConfig> {
         }
         int nameW = 0, timeW = 0;
         for (String[] l : lines) {
-            nameW = Math.max(nameW, tr.getWidth(l[0]));
-            timeW = Math.max(timeW, tr.getWidth(l[1]));
+            nameW = Math.max(nameW, uiWidth(tr, l[0]));
+            timeW = Math.max(timeW, uiWidth(tr, l[1]));
         }
         return new Size(PAD + nameW + 8 + timeW + PAD, 3 + lines.size() * 10 + 1);
     }
@@ -60,8 +60,8 @@ public final class PotionsHud extends HudModule<HudConfig> {
         for (int i = 0; i < lines.size(); i++) {
             String[] l = lines.get(i);
             int nameColor = beneficial.get(i) ? themeColor(i * 0.1f) : WARN;
-            ctx.drawText(tr, l[0], PAD, y, argb(nameColor, 1f), true);
-            ctx.drawText(tr, l[1], size.w() - PAD - tr.getWidth(l[1]), y, argb(SUBTEXT, 1f), true);
+            uiText(ctx, tr, l[0], PAD, y, argb(nameColor, 1f), true);
+            uiText(ctx, tr, l[1], size.w() - PAD - uiWidth(tr, l[1]), y, argb(SUBTEXT, 1f), true);
             y += 10;
         }
     }

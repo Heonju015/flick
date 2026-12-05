@@ -60,11 +60,11 @@ public final class ArrayListHud extends HudModule<ArrayListConfig> {
             anim.put(m, t);
             if (t > 0f) visible.add(m);
         }
-        visible.sort(Comparator.comparingInt((Module m) -> tr.getWidth(m.name())).reversed());
+        visible.sort(Comparator.comparingInt((Module m) -> uiWidth(tr, m.name())).reversed());
         if (visible.isEmpty()) return preview ? new Size(60, ROW) : null;
 
         int w = 0;
-        for (Module m : visible) w = Math.max(w, tr.getWidth(m.name()) + 2 * PAD + 2);
+        for (Module m : visible) w = Math.max(w, uiWidth(tr, m.name()) + 2 * PAD + 2);
         float h = 0;
         for (Module m : visible) h += ROW * anim.get(m);
         return new Size(w, Math.max(ROW, Math.round(h)));
@@ -73,7 +73,7 @@ public final class ArrayListHud extends HudModule<ArrayListConfig> {
     @Override
     public void render(DrawContext ctx, MinecraftClient client, TextRenderer tr, Size size, boolean preview) {
         if (visible.isEmpty()) {
-            ctx.drawText(tr, "Modules", PAD, 2, argb(SUBTEXT, 1f), true);
+            uiText(ctx, tr, "Modules", PAD, 2, argb(SUBTEXT, 1f), true);
             return;
         }
         boolean right = config().x >= 0.5f;
@@ -81,7 +81,7 @@ public final class ArrayListHud extends HudModule<ArrayListConfig> {
         for (int i = 0; i < visible.size(); i++) {
             Module m = visible.get(i);
             float t = anim.get(m);
-            int textW = tr.getWidth(m.name());
+            int textW = uiWidth(tr, m.name());
             int rowW = textW + 2 * PAD + 2;
             int slide = Math.round((1f - t) * rowW);
             int x = right ? size.w() - rowW + slide : -slide;
@@ -90,7 +90,7 @@ public final class ArrayListHud extends HudModule<ArrayListConfig> {
             if (config().background) ctx.fill(x, ry, x + rowW, ry + ROW, argb(PANEL, 0.62f * t));
             int stripeX = right ? x + rowW - 1 : x;
             ctx.fill(stripeX, ry, stripeX + 1, ry + ROW, argb(color, t));
-            ctx.drawText(tr, m.name(), x + PAD + (right ? 0 : 2), ry + 2, argb(color, t), true);
+            uiText(ctx, tr, m.name(), x + PAD + (right ? 0 : 2), ry + 2, argb(color, t), true);
             y += ROW * t;
         }
     }

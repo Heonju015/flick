@@ -79,7 +79,11 @@ public final class ClickGuiScreen extends BaseScreen {
                 }),
                 Option.choice("bimbimbambam.opt.theme.mode", Theme.Mode.values(), () -> theme.mode, v -> theme.mode = v),
                 Option.integer("bimbimbambam.opt.theme.speed", 1, 20, 1, "bimbimbambam.opt.value.seconds",
-                        () -> theme.speed, v -> theme.speed = v));
+                        () -> theme.speed, v -> theme.speed = v),
+                Option.bool("bimbimbambam.opt.theme.font", () -> theme.customFont, v -> {
+                    theme.customFont = v;
+                    Ui.applyTheme(theme);
+                }));
         this.clientKnobs = new float[clientOptions.size()];
         this.version = FabricLoader.getInstance().getModContainer("bimbimbambam")
                 .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");
@@ -362,7 +366,7 @@ public final class ClickGuiScreen extends BaseScreen {
         ctx.getMatrices().translate(-width / 2f, -height / 2f);
 
         shadow(ctx, win, RADIUS, open);
-        round(ctx, win, RADIUS, argb(PANEL, 0.97f * open));
+        round(ctx, win, RADIUS, argb(PANEL, GLASS * open));
         drawSidebar(ctx, open, mx, my, dt, now);
         drawHeader(ctx, open, mx, my, now);
 
@@ -373,10 +377,10 @@ public final class ClickGuiScreen extends BaseScreen {
         ctx.disableScissor();
         // Soft edges where the list scrolls under the header and the window bottom.
         if (scroll > 1) ctx.fillGradient(content.x() - 2, content.y(), content.x() + content.w() + 2, content.y() + 8,
-                argb(PANEL, 0.95f * open), argb(PANEL, 0f));
+                argb(PANEL, 0.5f * open), argb(PANEL, 0f));
         if (scroll < Math.max(0, pageHeight() - content.h()) - 1) ctx.fillGradient(content.x() - 2,
                 content.y() + content.h() - 12, content.x() + content.w() + 2, content.y() + content.h(),
-                argb(PANEL, 0f), argb(PANEL, 0.95f * open));
+                argb(PANEL, 0f), argb(PANEL, 0.5f * open));
         drawScrollbar(ctx, open);
         drawToast(ctx, open);
         outline(ctx, win, SURFACE, SURFACE, 0.06f * open);
@@ -385,8 +389,8 @@ public final class ClickGuiScreen extends BaseScreen {
     }
 
     private void drawSidebar(DrawContext ctx, float a, int mx, int my, float dt, long now) {
-        round(ctx, side, RADIUS, argb(PANEL_2, 0.98f * a));
-        ctx.fill(side.x() + side.w() - RADIUS, side.y(), side.x() + side.w(), side.y() + side.h(), argb(PANEL_2, 0.98f * a));
+        round(ctx, side, RADIUS, argb(PANEL_2, 0.45f * a));
+        ctx.fill(side.x() + side.w() - RADIUS, side.y(), side.x() + side.w(), side.y() + side.h(), argb(PANEL_2, 0.45f * a));
         ctx.fill(side.x() + side.w() - 1, side.y() + 8, side.x() + side.w(), side.y() + side.h() - 8, argb(SURFACE, 0.05f * a));
 
         // Logo: gradient letters, slightly enlarged, and the version below.
@@ -397,11 +401,11 @@ public final class ClickGuiScreen extends BaseScreen {
         int x = 0;
         for (int i = 0; i < logo.length(); i++) {
             String ch = String.valueOf(logo.charAt(i));
-            ctx.drawText(textRenderer, ch, x, 0, argb(Theme.color(root.theme, i * 0.07f, now), a), true);
-            x += textRenderer.getWidth(ch);
+            uiText(ctx, textRenderer, ch, x, 0, argb(Theme.color(root.theme, i * 0.07f, now), a), true);
+            x += uiWidth(textRenderer, ch);
         }
         ctx.getMatrices().popMatrix();
-        ctx.drawText(textRenderer, "v" + version, side.x() + 13, side.y() + 30, argb(SUBTEXT, 0.8f * a), false);
+        uiText(ctx, textRenderer, "v" + version, side.x() + 13, side.y() + 30, argb(SUBTEXT, 0.8f * a), false);
 
         // Nav: a highlight that slides between items.
         int active = searching() ? -1 : tab;
@@ -420,14 +424,14 @@ public final class ClickGuiScreen extends BaseScreen {
             int color = on ? ACCENT : hover ? TEXT : SUBTEXT;
             icon(ctx, TAB_ICONS[i], r.x() + 8, r.y() + 6, argb(color, a));
             Text label = Text.translatable(i == CLIENT_TAB ? "bimbimbambam.category.client" : Category.values()[i].translationKey());
-            String str = textRenderer.trimToWidth(label.getString(), r.w() - 40);
-            ctx.drawText(textRenderer, str, r.x() + 22, r.y() + 6, argb(on ? TEXT : color, a), false);
+            String str = uiTrim(textRenderer, label.getString(), r.w() - 40);
+            uiText(ctx, textRenderer, str, r.x() + 22, r.y() + 6, argb(on ? TEXT : color, a), false);
             if (i < CLIENT_TAB) {
                 Category cat = Category.values()[i];
                 long count = modules.stream().filter(m -> m.category() == cat && m.isEnabled()).count();
                 if (count > 0) {
                     String n = String.valueOf(count);
-                    ctx.drawText(textRenderer, n, r.x() + r.w() - 7 - textRenderer.getWidth(n), r.y() + 6,
+                    uiText(ctx, textRenderer, n, r.x() + r.w() - 7 - uiWidth(textRenderer, n), r.y() + 6,
                             argb(on ? ACCENT : SUBTEXT, 0.9f * a), false);
                 }
             }
@@ -438,11 +442,11 @@ public final class ClickGuiScreen extends BaseScreen {
         round(ctx, editorButton, 5, argb(ACCENT, (hover ? 0.95f : 0.80f) * a));
         hGradient(ctx, editorButton.x() + 3, editorButton.y(), editorButton.w() - 6, 1, 0xFFFFFF, 0xFFFFFF, 0.3f * a);
         Text label = Text.translatable("bimbimbambam.gui.hud_editor");
-        String str = textRenderer.trimToWidth(label.getString(), editorButton.w() - 24);
-        int tw = 12 + textRenderer.getWidth(str);
+        String str = uiTrim(textRenderer, label.getString(), editorButton.w() - 24);
+        int tw = 12 + uiWidth(textRenderer, str);
         int bx = editorButton.x() + (editorButton.w() - tw) / 2;
         icon(ctx, Icon.MOVE, bx, editorButton.y() + 6, argb(ON_ACCENT, a));
-        ctx.drawText(textRenderer, str, bx + 12, editorButton.y() + 6, argb(ON_ACCENT, a), false);
+        uiText(ctx, textRenderer, str, bx + 12, editorButton.y() + 6, argb(ON_ACCENT, a), false);
     }
 
     private void drawHeader(DrawContext ctx, float a, int mx, int my, long now) {
@@ -470,9 +474,9 @@ public final class ClickGuiScreen extends BaseScreen {
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, win.y() + 12);
         ctx.getMatrices().scale(1.25f, 1.25f);
-        ctx.drawText(textRenderer, textRenderer.trimToWidth(title.getString(), Math.round(maxW / 1.25f)), 0, 0, argb(TEXT, a), true);
+        uiText(ctx, textRenderer, uiTrim(textRenderer, title.getString(), Math.round(maxW / 1.25f)), 0, 0, argb(TEXT, a), true);
         ctx.getMatrices().popMatrix();
-        ctx.drawText(textRenderer, textRenderer.trimToWidth(sub.getString(), maxW), x, win.y() + 27, argb(SUBTEXT, a), false);
+        uiText(ctx, textRenderer, uiTrim(textRenderer, sub.getString(), maxW), x, win.y() + 27, argb(SUBTEXT, a), false);
 
         if (detail == null) drawSearch(ctx, a, mx, my, now);
         ctx.fill(content.x(), win.y() + 40, content.x() + content.w(), win.y() + 41, argb(SURFACE, 0.05f * a));
@@ -485,14 +489,14 @@ public final class ClickGuiScreen extends BaseScreen {
         icon(ctx, Icon.SEARCH, search.x() + 7, search.y() + 5, argb(searchFocused ? ACCENT : SUBTEXT, a));
         int tx = search.x() + 19, maxW = search.w() - 26;
         if (query.length() == 0 && !searchFocused) {
-            ctx.drawText(textRenderer, textRenderer.trimToWidth(Text.translatable("bimbimbambam.gui.search").getString(), maxW),
+            uiText(ctx, textRenderer, uiTrim(textRenderer, Text.translatable("bimbimbambam.gui.search").getString(), maxW),
                     tx, search.y() + 5, argb(SUBTEXT, 0.8f * a), false);
         } else {
             String q = query.toString();
-            while (textRenderer.getWidth(q) > maxW - 3 && q.length() > 1) q = q.substring(1);
-            ctx.drawText(textRenderer, q, tx, search.y() + 5, argb(TEXT, a), false);
+            while (uiWidth(textRenderer, q) > maxW - 3 && q.length() > 1) q = q.substring(1);
+            uiText(ctx, textRenderer, q, tx, search.y() + 5, argb(TEXT, a), false);
             if (searchFocused && now / 500 % 2 == 0) {
-                int cx = tx + textRenderer.getWidth(q) + 1;
+                int cx = tx + uiWidth(textRenderer, q) + 1;
                 ctx.fill(cx, search.y() + 4, cx + 1, search.y() + 13, argb(ACCENT, a));
             }
         }
@@ -503,7 +507,7 @@ public final class ClickGuiScreen extends BaseScreen {
         boolean inside = content.contains(mx, my);
         if (list.isEmpty()) {
             Text empty = Text.translatable(searching() ? "bimbimbambam.gui.search.none" : "bimbimbambam.gui.main.empty");
-            ctx.drawText(textRenderer, empty, content.x() + (content.w() - textRenderer.getWidth(empty)) / 2,
+            uiText(ctx, textRenderer, empty, content.x() + (content.w() - uiWidth(textRenderer, empty)) / 2,
                     content.y() + 30, argb(SUBTEXT, a), false);
             return;
         }
@@ -544,12 +548,12 @@ public final class ClickGuiScreen extends BaseScreen {
         if (on > 0.01f) hGradient(ctx, tile.x() + 3, tile.y(), tile.w() - 6, 1, 0xFFFFFF, 0xFFFFFF, 0.35f * on * a);
         String name = m.name().getString();
         String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
-        ctx.drawText(textRenderer, initial, tile.x() + (tile.w() - textRenderer.getWidth(initial)) / 2 + 1, tile.y() + 7,
+        uiText(ctx, textRenderer, initial, tile.x() + (tile.w() - uiWidth(textRenderer, initial)) / 2 + 1, tile.y() + 7,
                 argb(lerpRgb(TEXT, ON_ACCENT, on), a), false);
 
         int tx = c.x() + 37;
-        ctx.drawText(textRenderer, ellipsize(name, c.w() - 37 - 34), tx, c.y() + 10, argb(TEXT, a), false);
-        ctx.drawText(textRenderer, ellipsize(m.description().getString(), c.w() - 37 - 24), tx, c.y() + 23,
+        uiText(ctx, textRenderer, ellipsize(name, c.w() - 37 - 34), tx, c.y() + 10, argb(TEXT, a), false);
+        uiText(ctx, textRenderer, ellipsize(m.description().getString(), c.w() - 37 - 24), tx, c.y() + 23,
                 argb(SUBTEXT, 0.9f * a), false);
 
         toggle(ctx, new Rect(c.x() + c.w() - 30, c.y() + 8, 22, 12), on, a);
@@ -560,8 +564,8 @@ public final class ClickGuiScreen extends BaseScreen {
     }
 
     private String ellipsize(String s, int maxW) {
-        if (textRenderer.getWidth(s) <= maxW) return s;
-        return textRenderer.trimToWidth(s, maxW - textRenderer.getWidth("…")).stripTrailing() + "…";
+        if (uiWidth(textRenderer, s) <= maxW) return s;
+        return uiTrim(textRenderer, s, maxW - uiWidth(textRenderer, "…")).stripTrailing() + "…";
     }
 
     private void drawDetail(DrawContext ctx, float a, int mx, int my, float dt) {
@@ -580,7 +584,7 @@ public final class ClickGuiScreen extends BaseScreen {
         }
         if (detailOptions.isEmpty()) {
             Text none = Text.translatable("bimbimbambam.gui.no_options");
-            ctx.drawText(textRenderer, none, content.x() + 8, row(1).y() + 9, argb(SUBTEXT, a), false);
+            uiText(ctx, textRenderer, none, content.x() + 8, row(1).y() + 9, argb(SUBTEXT, a), false);
         }
         ctx.getMatrices().popMatrix();
     }
@@ -598,7 +602,7 @@ public final class ClickGuiScreen extends BaseScreen {
                     argb(Theme.color(root.theme, i / (float) w, now), 0.9f * a));
         }
         Text about = Text.translatable("bimbimbambam.gui.about", version, keyName(root.menuKey));
-        ctx.drawText(textRenderer, about, content.x() + 8, y + 12, argb(SUBTEXT, 0.8f * a), false);
+        uiText(ctx, textRenderer, about, content.x() + 8, y + 12, argb(SUBTEXT, 0.8f * a), false);
     }
 
     private void drawScrollbar(DrawContext ctx, float a) {
@@ -620,12 +624,12 @@ public final class ClickGuiScreen extends BaseScreen {
             color = ACCENT;
         }
         if (line == null) return;
-        int w = textRenderer.getWidth(line) + 20;
+        int w = uiWidth(textRenderer, line) + 20;
         int x = content.x() + (content.w() - w) / 2, y = win.y() + win.h() - 24;
         shadow(ctx, new Rect(x, y, w, 16), 8, a * 0.6f);
-        round(ctx, x, y, w, 16, 8, argb(PANEL_2, 0.98f * a));
+        round(ctx, x, y, w, 16, 8, argb(PANEL_2, 0.92f * a));
         outline(ctx, new Rect(x, y, w, 16), color, color, 0.6f * a);
-        ctx.drawText(textRenderer, line, x + 10, y + 4, argb(color, a), false);
+        uiText(ctx, textRenderer, line, x + 10, y + 4, argb(color, a), false);
     }
 
     @Override

@@ -151,14 +151,14 @@ public final class HudRenderer {
             float a = Math.max(0f, Math.min(in, out));
 
             Text state = Text.translatable(n.on() ? "bimbimbambam.gui.on" : "bimbimbambam.gui.off");
-            int w = 10 + tr.getWidth(n.text()) + 8 + tr.getWidth(state) + 8;
+            int w = 10 + uiWidth(tr, n.text()) + 8 + uiWidth(tr, state) + 8;
             int x = right - Math.round(w * a);
             int h = 18;
             roundRect(ctx, x, y - h, w, h, argb(PANEL, 0.85f * a));
             int color = n.on() ? Theme.color(settings.theme, 0f, now) : TRACK_OFF;
             ctx.fill(x, y - h + 2, x + 2, y - 2, argb(color, a));
-            ctx.drawText(tr, n.text(), x + 8, y - h + 5, argb(TEXT, a), false);
-            ctx.drawText(tr, state, x + w - 8 - tr.getWidth(state), y - h + 5,
+            uiText(ctx, tr, n.text(), x + 8, y - h + 5, argb(TEXT, a), false);
+            uiText(ctx, tr, state, x + w - 8 - uiWidth(tr, state), y - h + 5,
                     argb(n.on() ? color : SUBTEXT, a), false);
             // Bottom progress line shrinking with the remaining time.
             float left = 1f - age / ClientState.NOTIFICATION_MS;

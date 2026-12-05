@@ -56,7 +56,7 @@ public final class ArmorHud extends HudModule<ArmorConfig> {
         }
         int textW = 0;
         if (config().durability) {
-            for (ItemStack s : stacks) textW = Math.max(textW, tr.getWidth(durabilityText(s)));
+            for (ItemStack s : stacks) textW = Math.max(textW, uiWidth(tr, durabilityText(s)));
         }
         return new Size(PAD + 16 + (textW > 0 ? 4 + textW : 0) + PAD, 2 + stacks.size() * ROW);
     }
@@ -71,7 +71,7 @@ public final class ArmorHud extends HudModule<ArmorConfig> {
                 String text = durabilityText(s);
                 if (!text.isEmpty()) {
                     int color = s.isDamageable() ? s.getItemBarColor() : TEXT;
-                    ctx.drawText(tr, text, PAD + 20, y + 4, argb(color, 1f), true);
+                    uiText(ctx, tr, text, PAD + 20, y + 4, argb(color, 1f), true);
                 }
             } else {
                 ctx.drawStackOverlay(tr, s, PAD, y);

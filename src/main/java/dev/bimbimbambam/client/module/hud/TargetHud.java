@@ -118,10 +118,10 @@ public final class TargetHud extends HudModule<TargetHudConfig> {
         int textW = W - BODY_X - 7;
         String dist = client.player == null || t == client.player ? ""
                 : String.format("%.1fm", client.player.distanceTo(t));
-        int distW = tr.getWidth(dist);
-        String name = tr.trimToWidth(t.getDisplayName().getString(), textW - distW - 4);
-        ctx.drawText(tr, name, BODY_X, 7, argb(TEXT, pop), true);
-        ctx.drawText(tr, dist, W - 7 - distW, 7, argb(SUBTEXT, pop), false);
+        int distW = uiWidth(tr, dist);
+        String name = uiTrim(tr, t.getDisplayName().getString(), textW - distW - 4);
+        uiText(ctx, tr, name, BODY_X, 7, argb(TEXT, pop), true);
+        uiText(ctx, tr, dist, W - 7 - distW, 7, argb(SUBTEXT, pop), false);
 
         // Health bar: track, damage trail, gradient fill with a highlight on top.
         int barY = 20, barH = 6;
@@ -137,15 +137,15 @@ public final class TargetHud extends HudModule<TargetHudConfig> {
         // Health numbers, absorption, and the equipment row on the right.
         int y = 31;
         String hp = String.format("%.1f", health);
-        ctx.drawText(tr, hp, BODY_X, y, argb(accent, pop), true);
-        int x = BODY_X + tr.getWidth(hp);
+        uiText(ctx, tr, hp, BODY_X, y, argb(accent, pop), true);
+        int x = BODY_X + uiWidth(tr, hp);
         String of = " / " + Math.round(max);
-        ctx.drawText(tr, of, x, y, argb(SUBTEXT, pop), false);
-        x += tr.getWidth(of);
+        uiText(ctx, tr, of, x, y, argb(SUBTEXT, pop), false);
+        x += uiWidth(tr, of);
         float absorption = t.getAbsorptionAmount();
-        if (absorption > 0) ctx.drawText(tr, String.format(" +%.0f", absorption), x, y, argb(0xF5C542, pop), false);
+        if (absorption > 0) uiText(ctx, tr, String.format(" +%.0f", absorption), x, y, argb(0xF5C542, pop), false);
 
-        if (absorption > 0) x += tr.getWidth(String.format(" +%.0f", absorption));
+        if (absorption > 0) x += uiWidth(tr, String.format(" +%.0f", absorption));
         List<ItemStack> gear = gear(t);
         int fit = Math.max(0, (W - 7 - x - 4) / 11);
         if (gear.size() > fit) gear = gear.subList(0, fit);
@@ -187,11 +187,11 @@ public final class TargetHud extends HudModule<TargetHudConfig> {
         } else {
             String initial = t.getDisplayName().getString().isEmpty() ? "?"
                     : t.getDisplayName().getString().substring(0, 1).toUpperCase();
-            int tw = client.textRenderer.getWidth(initial);
+            int tw = uiWidth(client.textRenderer, initial);
             ctx.getMatrices().pushMatrix();
             ctx.getMatrices().translate(x + FACE / 2f, y + FACE / 2f);
             ctx.getMatrices().scale(2f, 2f);
-            ctx.drawText(client.textRenderer, initial, -tw / 2, -4, argb(themeColor(0f), 1f), true);
+            uiText(ctx, client.textRenderer, initial, -tw / 2, -4, argb(themeColor(0f), 1f), true);
             ctx.getMatrices().popMatrix();
         }
     }

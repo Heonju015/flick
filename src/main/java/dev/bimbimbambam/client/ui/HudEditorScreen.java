@@ -91,7 +91,7 @@ public final class HudEditorScreen extends Screen {
                 Text label = Text.translatable("bimbimbambam.gui.hud_editor.label", drawn.get(i).name(),
                         drawn.get(i).config().scale);
                 int ly = r.y() >= 12 ? r.y() - 11 : r.y() + r.h() + 3;
-                ctx.drawText(textRenderer, label, Math.min(r.x(), width - textRenderer.getWidth(label) - 2), ly,
+                uiText(ctx, textRenderer, label, Math.min(r.x(), width - uiWidth(textRenderer, label) - 2), ly,
                         argb(ACCENT, 1f), true);
             }
         }
@@ -99,9 +99,9 @@ public final class HudEditorScreen extends Screen {
         Text hint = drawn.isEmpty()
                 ? Text.translatable("bimbimbambam.gui.hud_editor.empty")
                 : Text.translatable("bimbimbambam.gui.hud_editor.hint");
-        int hw = textRenderer.getWidth(hint) + 16;
+        int hw = uiWidth(textRenderer, hint) + 16;
         roundRect(ctx, (width - hw) / 2, height - 26, hw, 16, argb(PANEL, 0.85f));
-        ctx.drawText(textRenderer, hint, (width - hw) / 2 + 8, height - 22, argb(TEXT, 1f), false);
+        uiText(ctx, textRenderer, hint, (width - hw) / 2 + 8, height - 22, argb(TEXT, 1f), false);
     }
 
     /** Topmost element under the cursor (last drawn wins). */

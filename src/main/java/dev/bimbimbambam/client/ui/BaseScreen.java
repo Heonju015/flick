@@ -223,7 +223,7 @@ public abstract class BaseScreen extends Screen {
     private void drawPanel(DrawContext ctx, float fade) {
         Rect panel = new Rect(px, py, PANEL_W, panelH);
         shadow(ctx, panel, 8, fade);
-        round(ctx, panel, 8, argb(PANEL, 0.96f * fade));
+        round(ctx, panel, 8, argb(PANEL, GLASS * fade));
         outline(ctx, panel, ACCENT, ACCENT_2, 0.25f * fade);
         ctx.fillGradient(px + 2, py + 2, px + PANEL_W - 2, py + HEADER_H,
                 argb(ACCENT, 0.08f * fade), argb(ACCENT, 0f));
@@ -237,15 +237,15 @@ public abstract class BaseScreen extends Screen {
             icon(ctx, Icon.BACK, backRect.x() + 3, backRect.y() + 7, argb(hover ? ACCENT : SUBTEXT, fade));
             textX += 14;
         }
-        ctx.drawText(textRenderer, title, textX, py + 10, argb(ACCENT, fade), true);
-        ctx.drawText(textRenderer, subtitle(), textX, py + 22, argb(SUBTEXT, fade), false);
+        uiText(ctx, textRenderer, title, textX, py + 10, argb(ACCENT, fade), true);
+        uiText(ctx, textRenderer, subtitle(), textX, py + 22, argb(SUBTEXT, fade), false);
 
         Text badge = badge();
         if (badge != null) {
-            int bw = textRenderer.getWidth(badge) + 12;
+            int bw = uiWidth(textRenderer, badge) + 12;
             int bx = px + PANEL_W - PAD - bw;
             round(ctx, bx, py + 11, bw, 14, 7, argb(ACCENT, 0.16f * fade));
-            ctx.drawText(textRenderer, badge, bx + 6, py + 14, argb(ACCENT, fade), false);
+            uiText(ctx, textRenderer, badge, bx + 6, py + 14, argb(ACCENT, fade), false);
         }
         ctx.fill(px + PAD, py + HEADER_H - 3, px + PANEL_W - PAD, py + HEADER_H - 2, argb(SURFACE, 0.06f * fade));
     }
@@ -269,20 +269,20 @@ public abstract class BaseScreen extends Screen {
         // Long translations get trimmed rather than spilling past the panel.
         int maxW = PANEL_W - 2 * PAD;
         String str = line.getString();
-        if (textRenderer.getWidth(str) > maxW) str = textRenderer.trimToWidth(str, maxW - textRenderer.getWidth("…")) + "…";
-        ctx.drawText(textRenderer, str, px + (PANEL_W - textRenderer.getWidth(str)) / 2, fy + 9, color, false);
+        if (uiWidth(textRenderer, str) > maxW) str = uiTrim(textRenderer, str, maxW - uiWidth(textRenderer, "…")) + "…";
+        uiText(ctx, textRenderer, str, px + (PANEL_W - uiWidth(textRenderer, str)) / 2, fy + 9, color, false);
     }
 
     // ---------------------------------------------------------------- shared widgets
 
     protected void drawSectionLabel(DrawContext ctx, float fade, int y, Text label) {
-        ctx.drawText(textRenderer, label, px + PAD, y + 3, argb(SUBTEXT, 0.9f * fade), false);
+        uiText(ctx, textRenderer, label, px + PAD, y + 3, argb(SUBTEXT, 0.9f * fade), false);
     }
 
     protected void drawRowBase(DrawContext ctx, float fade, int mx, int my, Rect row, String label, String desc) {
         if (row.contains(mx, my)) round(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 5, argb(SURFACE, 0.04f * fade));
-        ctx.drawText(textRenderer, Text.translatable(label), row.x() + 8, row.y() + 5, argb(TEXT, fade), false);
-        ctx.drawText(textRenderer, Text.translatable(desc), row.x() + 8, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
+        uiText(ctx, textRenderer, Text.translatable(label), row.x() + 8, row.y() + 5, argb(TEXT, fade), false);
+        uiText(ctx, textRenderer, Text.translatable(desc), row.x() + 8, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
     }
 
     /** Row rect spanning the panel's inner width. */
@@ -321,8 +321,8 @@ public abstract class BaseScreen extends Screen {
             text = keyName(key);
             color = argb(TEXT, fade);
         }
-        String s = textRenderer.trimToWidth(text.getString(), box.w() - 8);
-        ctx.drawText(textRenderer, Text.literal(s), box.x() + (box.w() - textRenderer.getWidth(s)) / 2,
+        String s = uiTrim(textRenderer, text.getString(), box.w() - 8);
+        uiText(ctx, textRenderer, Text.literal(s), box.x() + (box.w() - uiWidth(textRenderer, s)) / 2,
                 box.y() + 4, color, false);
     }
 
@@ -345,7 +345,7 @@ public abstract class BaseScreen extends Screen {
             return knob;
         }
         if (row.contains(mx, my)) round(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 5, argb(SURFACE, 0.04f * fade));
-        ctx.drawText(textRenderer, Text.translatable(o.label()), row.x() + 8, row.y() + (row.h() - 8) / 2,
+        uiText(ctx, textRenderer, Text.translatable(o.label()), row.x() + 8, row.y() + (row.h() - 8) / 2,
                 argb(TEXT, fade), false);
         switch (o) {
             case Option.Bool b -> {
@@ -423,22 +423,22 @@ public abstract class BaseScreen extends Screen {
         int kx = b.x() + 3 + Math.round(n.fraction() * (b.w() - 6));
         round(ctx, kx - 2, b.y() + b.h() - 5, 4, 6, 2, argb(0xFFFFFF, fade));
         Text t = Text.translatable(n.valueKey(), value);
-        ctx.drawText(textRenderer, t, b.x() + (b.w() - textRenderer.getWidth(t)) / 2, b.y() + 4, argb(TEXT, fade), true);
+        uiText(ctx, textRenderer, t, b.x() + (b.w() - uiWidth(textRenderer, t)) / 2, b.y() + 4, argb(TEXT, fade), true);
     }
 
     private void drawStep(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean usable) {
         float bg = !usable ? 0.03f : r.contains(mx, my) ? 0.16f : 0.07f;
         round(ctx, r, 4, argb(SURFACE, bg * fade));
         int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
-        ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2 + 1, r.y() + 4, color, false);
+        uiText(ctx, textRenderer, label, r.x() + (r.w() - uiWidth(textRenderer, label)) / 2 + 1, r.y() + 4, color, false);
     }
 
     protected void drawPill(DrawContext ctx, float fade, int mx, int my, Rect r, Text value) {
         round(ctx, r, 4, argb(SURFACE, (r.contains(mx, my) ? 0.14f : 0.07f) * fade));
-        ctx.drawText(textRenderer, "‹", r.x() + 4, r.y() + 4, argb(SUBTEXT, fade), false);
-        ctx.drawText(textRenderer, "›", r.x() + r.w() - 7, r.y() + 4, argb(SUBTEXT, fade), false);
-        String s = textRenderer.trimToWidth(value.getString(), r.w() - 20);
-        ctx.drawText(textRenderer, s, r.x() + (r.w() - textRenderer.getWidth(s)) / 2, r.y() + 4, argb(ACCENT, fade), false);
+        uiText(ctx, textRenderer, "‹", r.x() + 4, r.y() + 4, argb(SUBTEXT, fade), false);
+        uiText(ctx, textRenderer, "›", r.x() + r.w() - 7, r.y() + 4, argb(SUBTEXT, fade), false);
+        String s = uiTrim(textRenderer, value.getString(), r.w() - 20);
+        uiText(ctx, textRenderer, s, r.x() + (r.w() - uiWidth(textRenderer, s)) / 2, r.y() + 4, argb(ACCENT, fade), false);
     }
 
     private void drawColor(DrawContext ctx, float fade, int mx, int my, Rect r, int rgb) {

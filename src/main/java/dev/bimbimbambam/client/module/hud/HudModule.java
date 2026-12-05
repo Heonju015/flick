@@ -68,7 +68,7 @@ public abstract class HudModule<C extends HudConfig> extends ConfigModule<C> {
 
     /** "LABEL value" box: label in the theme color, value in text color. */
     protected Size measureLabeled(TextRenderer tr, String label, String value) {
-        int w = PAD + (label.isEmpty() ? 0 : tr.getWidth(label) + 4) + tr.getWidth(value) + PAD;
+        int w = PAD + (label.isEmpty() ? 0 : uiWidth(tr, label) + 4) + uiWidth(tr, value) + PAD;
         return new Size(w, LINE_H);
     }
 
@@ -76,9 +76,9 @@ public abstract class HudModule<C extends HudConfig> extends ConfigModule<C> {
         drawBox(ctx, size.w(), size.h());
         int x = PAD;
         if (!label.isEmpty()) {
-            ctx.drawText(tr, label, x, 3, argb(themeColor(0f), 1f), true);
-            x += tr.getWidth(label) + 4;
+            uiText(ctx, tr, label, x, 3, argb(themeColor(0f), 1f), true);
+            x += uiWidth(tr, label) + 4;
         }
-        ctx.drawText(tr, value, x, 3, argb(TEXT, 1f), true);
+        uiText(ctx, tr, value, x, 3, argb(TEXT, 1f), true);
     }
 }

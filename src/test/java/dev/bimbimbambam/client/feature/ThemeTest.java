@@ -63,4 +63,24 @@ class ThemeTest {
         assertEquals(20, t.speed);
         assertEquals(0x123456, t.accent);
     }
+
+    @Test
+    void oldDefaultAccentMovesToNewDefaultOnce() {
+        Theme.ThemeSettings old = new Theme.ThemeSettings();
+        old.accent = Theme.OLD_DEFAULT_ACCENT;
+        old.rev = 0;
+        old.sanitize();
+        assertEquals(Theme.DEFAULT_ACCENT, old.accent);
+
+        Theme.ThemeSettings picked = new Theme.ThemeSettings();
+        picked.accent = 0xFF5A5A;
+        picked.rev = 0;
+        picked.sanitize();
+        assertEquals(0xFF5A5A, picked.accent);
+
+        // After migration, choosing mint again sticks.
+        picked.accent = Theme.OLD_DEFAULT_ACCENT;
+        picked.sanitize();
+        assertEquals(Theme.OLD_DEFAULT_ACCENT, picked.accent);
+    }
 }

@@ -1,7 +1,11 @@
 package dev.bimbimbambam.client.ui;
 
 import dev.bimbimbambam.client.feature.Theme;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.StyleSpriteSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 /** Shared palette and texture-free drawing helpers for the mod's screens. */
 public final class Ui {
@@ -9,22 +13,69 @@ public final class Ui {
 
     // Palette (RGB; alpha applied at draw time so panels can fade in).
     // ACCENT / ACCENT_2 follow the theme (see applyTheme); the rest are fixed.
-    public static int ACCENT = 0x7FD67F;
-    public static int ACCENT_2 = 0x4FB3A8;
-    public static final int PANEL = 0x111218;
+    public static int ACCENT = Theme.DEFAULT_ACCENT;
+    public static int ACCENT_2 = Theme.partner(Theme.DEFAULT_ACCENT);
+    /** Deep indigo, drawn translucent so the game shows through. */
+    public static final int PANEL = 0x0D0C1A;
     /** Sidebar / raised surfaces, a step lighter than PANEL. */
-    public static final int PANEL_2 = 0x181A22;
+    public static final int PANEL_2 = 0x1A1830;
     public static final int SURFACE = 0xFFFFFF; // drawn at low alpha
-    public static final int TEXT = 0xF1F1F5;
-    public static final int SUBTEXT = 0x8A8D9A;
-    public static final int TRACK_OFF = 0x34363F;
-    public static final int ON_ACCENT = 0x0E130F;
-    public static final int WARN = 0xFF6B6B;
+    public static final int TEXT = 0xF5F3FF;
+    public static final int SUBTEXT = 0x9C98C0;
+    public static final int TRACK_OFF = 0x332F52;
+    public static final int ON_ACCENT = 0x120B24;
+    public static final int WARN = 0xFF6B8B;
+    /** Window / panel opacity: dark but see-through. */
+    public static final float GLASS = 0.72f;
 
     /** Points the GUI accent at the theme's accent color; call after the theme changes. */
     public static void applyTheme(Theme.ThemeSettings theme) {
         ACCENT = theme.accent;
         ACCENT_2 = Theme.partner(theme.accent);
+        customFont = theme.customFont;
+    }
+
+    // ------------------------------------------------------------ font
+
+    /** Pretendard (SIL OFL 1.1), falling back to the vanilla font for missing glyphs. */
+    public static final StyleSpriteSource FONT = new StyleSpriteSource.Font(Identifier.of("bimbimbambam", "ui"));
+    public static boolean customFont = true;
+
+    public static Text styled(String s) {
+        Text t = Text.literal(s);
+        return customFont ? t.copy().styled(st -> st.withFont(FONT)) : t;
+    }
+
+    public static Text styled(Text t) {
+        return customFont ? t.copy().styled(st -> st.withFont(FONT)) : t;
+    }
+
+    public static void uiText(DrawContext ctx, TextRenderer tr, String s, int x, int y, int color, boolean shadow) {
+        ctx.drawText(tr, styled(s), x, y, color, shadow);
+    }
+
+    public static void uiText(DrawContext ctx, TextRenderer tr, Text t, int x, int y, int color, boolean shadow) {
+        ctx.drawText(tr, styled(t), x, y, color, shadow);
+    }
+
+    public static int uiWidth(TextRenderer tr, String s) {
+        return tr.getWidth(styled(s));
+    }
+
+    public static int uiWidth(TextRenderer tr, Text t) {
+        return tr.getWidth(styled(t));
+    }
+
+    /** Longest prefix of {@code s} that fits in {@code w} pixels in the UI font. */
+    public static String uiTrim(TextRenderer tr, String s, int w) {
+        if (uiWidth(tr, s) <= w) return s;
+        int lo = 0, hi = s.length();
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            if (uiWidth(tr, s.substring(0, mid)) <= w) lo = mid;
+            else hi = mid - 1;
+        }
+        return s.substring(0, lo);
     }
 
     public record Rect(int x, int y, int w, int h) {

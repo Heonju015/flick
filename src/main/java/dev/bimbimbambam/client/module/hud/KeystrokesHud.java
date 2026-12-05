@@ -89,7 +89,7 @@ public final class KeystrokesHud extends HudModule<KeystrokesConfig> {
     private void key(DrawContext ctx, TextRenderer tr, int x, int y, int w, int h, String text, float t, float off) {
         drawKeyBg(ctx, x, y, w, h, t, off);
         int color = lerpRgb(TEXT, PANEL, t);
-        ctx.drawText(tr, text, x + (w - tr.getWidth(text)) / 2 + 1, y + (h - 8) / 2, argb(color, 1f), false);
+        uiText(ctx, tr, text, x + (w - uiWidth(tr, text)) / 2 + 1, y + (h - 8) / 2, argb(color, 1f), false);
     }
 
     private void mouseKey(DrawContext ctx, TextRenderer tr, int x, int y, int w, String name, int cps, float t,
@@ -97,7 +97,7 @@ public final class KeystrokesHud extends HudModule<KeystrokesConfig> {
         drawKeyBg(ctx, x, y, w, MOUSE_H, t, off);
         int color = argb(lerpRgb(TEXT, PANEL, t), 1f);
         String text = cps > 0 ? cps + " CPS" : name;
-        ctx.drawText(tr, text, x + (w - tr.getWidth(text)) / 2 + 1, y + 5, color, false);
+        uiText(ctx, tr, text, x + (w - uiWidth(tr, text)) / 2 + 1, y + 5, color, false);
     }
 
     private void drawKeyBg(DrawContext ctx, int x, int y, int w, int h, float t, float off) {

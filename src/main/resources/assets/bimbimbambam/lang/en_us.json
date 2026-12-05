@@ -132,5 +132,6 @@
   "bimbimbambam.gui.search.none": "No modules found",
   "bimbimbambam.gui.client.subtitle": "Menu key and theme",
   "bimbimbambam.gui.no_options": "No other settings",
-  "bimbimbambam.gui.about": "bambam v%s · menu key %s"
+  "bimbimbambam.gui.about": "bambam v%s · menu key %s",
+  "bimbimbambam.opt.theme.font": "Smooth font"
 }

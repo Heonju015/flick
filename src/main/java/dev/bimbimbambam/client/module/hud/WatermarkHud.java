@@ -38,7 +38,7 @@ public final class WatermarkHud extends HudModule<WatermarkConfig> {
         if (config().fps) sb.append(" | ").append(client.getCurrentFps()).append(" fps");
         if (config().time) sb.append(" | ").append(LocalTime.now().format(TIME));
         info = sb.toString();
-        return new Size(PAD + 2 + tr.getWidth(NAME) + tr.getWidth(info) + PAD, 16);
+        return new Size(PAD + 2 + uiWidth(tr, NAME) + uiWidth(tr, info) + PAD, 16);
     }
 
     @Override
@@ -50,9 +50,9 @@ public final class WatermarkHud extends HudModule<WatermarkConfig> {
         int x = PAD + 2;
         for (int i = 0; i < NAME.length(); i++) {
             String ch = String.valueOf(NAME.charAt(i));
-            ctx.drawText(tr, ch, x, 4, argb(themeColor(i / (float) NAME.length() * 0.5f), 1f), true);
-            x += tr.getWidth(ch);
+            uiText(ctx, tr, ch, x, 4, argb(themeColor(i / (float) NAME.length() * 0.5f), 1f), true);
+            x += uiWidth(tr, ch);
         }
-        ctx.drawText(tr, info, x, 4, argb(SUBTEXT, 1f), true);
+        uiText(ctx, tr, info, x, 4, argb(SUBTEXT, 1f), true);
     }
 }

@@ -53,8 +53,8 @@ public final class CoordsHud extends HudModule<CoordsConfig> {
         }
         int labelW = 0, valueW = 0;
         for (String[] l : lines) {
-            labelW = Math.max(labelW, tr.getWidth(l[0]));
-            valueW = Math.max(valueW, tr.getWidth(l[1]));
+            labelW = Math.max(labelW, uiWidth(tr, l[0]));
+            valueW = Math.max(valueW, uiWidth(tr, l[1]));
         }
         return new Size(PAD + labelW + 5 + valueW + PAD, 3 + lines.size() * 10 + 1);
     }
@@ -63,12 +63,12 @@ public final class CoordsHud extends HudModule<CoordsConfig> {
     public void render(DrawContext ctx, MinecraftClient client, TextRenderer tr, Size size, boolean preview) {
         drawBox(ctx, size.w(), size.h());
         int labelW = 0;
-        for (String[] l : lines) labelW = Math.max(labelW, tr.getWidth(l[0]));
+        for (String[] l : lines) labelW = Math.max(labelW, uiWidth(tr, l[0]));
         int y = 3;
         for (int i = 0; i < lines.size(); i++) {
             String[] l = lines.get(i);
-            ctx.drawText(tr, l[0], PAD, y, argb(themeColor(i * 0.12f), 1f), true);
-            ctx.drawText(tr, l[1], PAD + labelW + 5, y, argb(TEXT, 1f), true);
+            uiText(ctx, tr, l[0], PAD, y, argb(themeColor(i * 0.12f), 1f), true);
+            uiText(ctx, tr, l[1], PAD + labelW + 5, y, argb(TEXT, 1f), true);
             y += 10;
         }
     }

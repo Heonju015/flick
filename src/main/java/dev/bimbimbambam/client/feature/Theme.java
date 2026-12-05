@@ -7,12 +7,17 @@ package dev.bimbimbambam.client.feature;
 public final class Theme {
     private Theme() {}
 
+    /** Violet; its gradient partner is pink. */
+    public static final int DEFAULT_ACCENT = 0xA77BFF;
+    /** The default accent before 1.0.9, moved to the new default on load. */
+    static final int OLD_DEFAULT_ACCENT = 0x7FD67F;
+
     /** Accent presets the GUI cycles through. */
     public static final int[] PRESETS = {
-            0x7FD67F, // mint
-            0x5AB0FF, // sky
-            0xA77BFF, // violet
+            DEFAULT_ACCENT, // violet
             0xFF6FB5, // pink
+            0x5AB0FF, // sky
+            0x7FD67F, // mint
             0xFF5A5A, // red
             0xFFA94D, // orange
             0xFFD84D, // gold
@@ -35,13 +40,22 @@ public final class Theme {
 
     /** Nested under "theme" in the config file. */
     public static final class ThemeSettings {
-        public int accent = PRESETS[0];
+        public int accent = DEFAULT_ACCENT;
         public Mode mode = Mode.GRADIENT;
         /** Seconds per full color cycle. */
         public int speed = 4;
+        /** Smooth Pretendard font in the menu and HUD; off = the vanilla pixel font. */
+        public boolean customFont = true;
+        /** Config revision; 0 = written before 1.0.9. */
+        public int rev;
 
         public ThemeSettings sanitize() {
             accent &= 0xFFFFFF;
+            if (rev < 1) {
+                // New look in 1.0.9: move the old default accent to the new one, keep custom picks.
+                if (accent == OLD_DEFAULT_ACCENT) accent = DEFAULT_ACCENT;
+                rev = 1;
+            }
             if (mode == null) mode = Mode.GRADIENT;
             speed = FeatureSettings.clamp(speed, 1, 20);
             return this;
