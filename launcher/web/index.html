@@ -134,6 +134,11 @@
     <div class="sheet-head"><h3>계정</h3><button class="icon-btn" data-close><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="accList" class="acc-list"></div>
     <button class="ms" id="msLogin"><span class="mslogo"><i></i><i></i><i></i><i></i></span>Microsoft 계정으로 로그인</button>
+    <form class="ms-setup hidden" id="msSetup">
+      <small class="note">Microsoft 로그인 창을 쓰려면 Minecraft API 승인을 받은 Azure 앱 ID가 필요합니다. 한 번만 넣으면 저장됩니다.</small>
+      <div class="offline"><input id="msSetupId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellcheck="false" autocomplete="off"><button class="btn">로그인</button></div>
+      <button type="button" class="link" id="msOfficial">앱 ID 없이 공식 런처로 로그인</button>
+    </form>
     <div class="waiting hidden" id="msWait">
       <span class="spin"></span>
       <div><b id="msWaitTitle">Microsoft 로그인 대기 중…</b><small id="msWaitText">열린 마인크래프트 런처에서 Microsoft 계정으로 로그인하세요. 로그인하면 여기에 자동으로 연결됩니다.</small></div>

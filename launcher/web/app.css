@@ -249,6 +249,10 @@ select option { background: #1a1830; }
 .ms { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 12px; background: #fff; color: #1b1b1b; font-weight: 600; transition: filter .15s; }
 .ms:hover { filter: brightness(.94); }
 .ms:disabled { opacity: .45; cursor: default; }
+.ms-setup { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ms-setup.hidden { display: none; }
+.ms-setup .note { margin: 0; }
+.ms-setup .link { align-self: flex-start; }
 .mslogo { display: grid; grid-template-columns: 9px 9px; gap: 2px; }
 .mslogo i { width: 9px; height: 9px; }
 .mslogo i:nth-child(1) { background: #f25022; } .mslogo i:nth-child(2) { background: #7fba00; }

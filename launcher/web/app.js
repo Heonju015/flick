@@ -486,12 +486,47 @@ function waitForAccount(isDone, timeoutMs) {
   }, 1500);
 }
 
+// The Microsoft sign-in window. Opened synchronously inside the click so the popup is never blocked;
+// `prepare` may run first (e.g. saving the app ID) while the window shows a blank page.
+async function openMsWindow(prepare) {
+  const w = window.open("about:blank", "mslogin", "width=520,height=680");
+  if (!w) throw new Error("로그인 창을 열 수 없습니다 (팝업 차단)");
+  try {
+    if (prepare) await prepare();
+  } catch (e) {
+    w.close();
+    throw e;
+  }
+  w.location.href = "/auth/microsoft?t=" + encodeURIComponent(token);
+  w.focus();
+  $("#msSetup").classList.add("hidden");
+  waitForAccount(() => w.closed, 10 * 60e3);
+}
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 $("#msLogin").onclick = () => guarded(async () => {
-  if (state.settings.msReady) {
-    const w = window.open("/auth/microsoft?t=" + encodeURIComponent(token), "mslogin", "width=520,height=680");
-    waitForAccount(() => !w || w.closed, 10 * 60e3);
+  if (state.settings.msReady) return openMsWindow();
+  // No app ID yet: ask for it here instead of silently switching to the official launcher.
+  $("#msSetup").classList.remove("hidden");
+  $("#msSetupId").focus();
+});
+
+$("#msSetup").onsubmit = (e) => {
+  e.preventDefault();
+  const id = $("#msSetupId").value.trim();
+  if (!GUID.test(id)) {
+    toast("앱 ID 형식이 아닙니다 (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)", true);
     return;
   }
+  guarded(() => openMsWindow(async () => {
+    await api("/api/settings", { msClientId: id });
+    await refresh();
+  }));
+};
+
+$("#msOfficial").onclick = () => guarded(async () => {
+  $("#msSetup").classList.add("hidden");
   const res = await api("/api/accounts/official", {});
   $("#msLogin").disabled = true;
   $("#msWait").classList.remove("hidden");
