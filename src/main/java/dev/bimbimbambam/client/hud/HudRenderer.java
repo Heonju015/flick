@@ -34,6 +34,8 @@ public final class HudRenderer {
     /** Diagnostics for "the HUD does not show": what the HUD did in the current world. */
     private long frames, lastReport, worldTicks;
     private String lastState = "";
+    /** Elements drawn in the last frame (0 when the HUD was skipped); read by the gametest. */
+    private int drawn;
     private final List<HudModule<?>> elements;
 
     public HudRenderer(ModSettings settings, List<HudModule<?>> elements) {
@@ -59,17 +61,29 @@ public final class HudRenderer {
     private void renderHud(DrawContext ctx, RenderTickCounter tick) {
         MinecraftClient client = MinecraftClient.getInstance();
         frames++;
-        if (client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
+        drawn = 0;
+        // Only the full F3 screen hides the HUD. shouldShowDebugHud() is also true when a single debug
+        // entry (e.g. the FPS line) is set to "always show", which hid the whole HUD for those players.
+        if (client.options.hudHidden || f3Open(client)) return;
         // The editor draws its own previews on top; drawing here too would double them.
         if (client.currentScreen instanceof HudEditorScreen) return;
 
         TextRenderer tr = client.textRenderer;
         List<Placed> placed = layout(ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), client, tr, elements, false);
         report(ctx, placed);
+        drawn = placed.size();
         for (Placed p : placed) {
             draw(ctx, client, tr, p, false);
         }
         if (settings.features.notifications.enabled) renderNotifications(ctx, client, tr);
+    }
+
+    public int drawn() {
+        return drawn;
+    }
+
+    static boolean f3Open(MinecraftClient client) {
+        return client.debugHudEntryList.isF3Enabled();
     }
 
     /** Logs what the HUD draws whenever that changes (at most every 2 s), for bug reports. */
@@ -103,7 +117,7 @@ public final class HudRenderer {
             if (m.config().enabled) on.append(m.id()).append(' ');
         }
         LOG.info("[HUD] 5 s in world: {} frame(s), hudHidden={}, debug={}, screen={}, enabled: {}", frames,
-                client.options.hudHidden, client.getDebugHud().shouldShowDebugHud(),
+                client.options.hudHidden, f3Open(client),
                 client.currentScreen == null ? "none" : client.currentScreen.getClass().getSimpleName(), on);
         if (frames == 0) {
             LOG.warn("[HUD] not drawn after 5 s in a world: another mod may have replaced Minecraft's HUD layers");

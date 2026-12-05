@@ -108,6 +108,18 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.runOnClient(client -> client.options.hudHidden = false);
             ctx.waitTicks(10);
 
+            // A debug line set to "always show" (F3 closed) must not hide the HUD (a player's bug report).
+            ctx.runOnClient(client -> client.debugHudEntryList.setEntryVisibility(
+                    net.minecraft.client.gui.hud.debug.DebugHudEntries.FPS,
+                    net.minecraft.client.gui.hud.debug.DebugHudEntryVisibility.ALWAYS_ON));
+            ctx.waitTicks(5);
+            int drawnWithDebugLine = ctx.computeOnClient(client -> BimbimbambamClient.hud().drawn());
+            ctx.takeScreenshot("bimbimbambam-hud-debug-line");
+            ctx.runOnClient(client -> client.debugHudEntryList.setEntryVisibility(
+                    net.minecraft.client.gui.hud.debug.DebugHudEntries.FPS,
+                    net.minecraft.client.gui.hud.debug.DebugHudEntryVisibility.IN_OVERLAY));
+            if (drawnWithDebugLine == 0) throw new AssertionError("an always-on debug line hides the HUD");
+
             // Menu key opens the click GUI.
             // Keys are polled once per tick, so hold for a few ticks (a real press lasts longer than a tick).
             ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_P, 3);
