@@ -98,6 +98,42 @@ public final class OcclusionClientGameTest implements FabricClientGameTest {
                     fmt(ms[0]), fmt(ms[2]), fmt(ms[4]), fmt(ms[1]), fmt(ms[3]), fmt(ms[5]), fmt(off), fmt(on),
                     fmt(100 * (off - on) / off));
             ctx.takeScreenshot("bimbimbambam-occlusion-after");
+
+            // Particles: a cell behind the wall is hidden, one in the open is not; then frame time with a
+            // dense particle cloud behind the wall, culling off vs on.
+            server.runCommand("kill @e[type=minecraft:pig]");
+            server.runCommand("execute at @p run fill ~-12 ~ ~10 ~12 ~ ~16 minecraft:air");
+            String cells = ctx.computeOnClient(client -> {
+                var cam = client.gameRenderer.getCamera().getCameraPos();
+                var p = client.player;
+                return OcclusionCulling.isParticleVisible(p.getX(), p.getY() + 1.5, p.getZ() + 20, cam.x, cam.y, cam.z)
+                        + " " + OcclusionCulling.isParticleVisible(p.getX() + 1.5, p.getY() + 1.5, p.getZ() + 3,
+                        cam.x, cam.y, cam.z);
+            });
+            LOG.info("[occlusion] particle cell behind wall / in the open visible: {}", cells);
+            if (!"false true".equals(cells)) throw new AssertionError("particle cells: " + cells);
+            double[] pms = new double[6];
+            for (int round = 0; round < pms.length; round++) {
+                boolean pOn = round % 2 == 1;
+                ctx.runOnClient(client -> OcclusionCulling.enabled = pOn);
+                for (int i = 0; i < 6; i++) {
+                    server.runCommand("execute at @p run particle minecraft:end_rod ~ ~4 ~20 8 4 6 0 4000 force");
+                    if (i == 1) ctx.runOnClient(client -> FrameTimer.reset());
+                    ctx.waitTicks(20);
+                }
+                pms[round] = ctx.computeOnClient(client -> FrameTimer.meanMs());
+            }
+            ctx.runOnClient(client -> OcclusionCulling.enabled = true);
+            double poff = (pms[0] + pms[2] + pms[4]) / 3, pon = (pms[1] + pms[3] + pms[5]) / 3;
+            LOG.info("[occlusion] particles frame ms off {} {} {} | on {} {} {} | mean off {} on {} ({}% less)",
+                    fmt(pms[0]), fmt(pms[2]), fmt(pms[4]), fmt(pms[1]), fmt(pms[3]), fmt(pms[5]), fmt(poff), fmt(pon),
+                    fmt(100 * (poff - pon) / poff));
+            ctx.runOnClient(client -> OcclusionCulling.enabled = false);
+            ctx.waitTicks(2);
+            ctx.takeScreenshot("bimbimbambam-particles-off");
+            ctx.runOnClient(client -> OcclusionCulling.enabled = true);
+            ctx.waitTicks(2);
+            ctx.takeScreenshot("bimbimbambam-particles-on");
         }
     }
 

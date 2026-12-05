@@ -10,7 +10,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.chunk.WorldChunk;
 
 /**
- * Occlusion culling: entities and block entities completely hidden behind opaque full-cube blocks are
+ * Occlusion culling: entities, block entities and particles completely hidden behind opaque full-cube blocks are
  * not drawn. Only what could not be seen anyway is skipped, so the picture does not change.
  *
  * <p>Test: rays from the camera to the target box's centre and 8 corners, walked block by block; the
@@ -41,6 +41,10 @@ public final class OcclusionCulling {
     public static int culledCount;
 
     private static final Long2ObjectOpenHashMap<Entry> CACHE = new Long2ObjectOpenHashMap<>();
+    /** Particles, by the block cell they are in (many particles share one verdict). */
+    private static final Long2ObjectOpenHashMap<Entry> CELLS = new Long2ObjectOpenHashMap<>();
+    /** Particles bigger than this (half-size, blocks) are always drawn. */
+    public static final float MAX_PARTICLE_SIZE = 1.0f;
     private static ClientWorld cacheWorld;
     private static long frameMs, lastPruneMs;
     private static int raysLeft;
@@ -69,6 +73,22 @@ public final class OcclusionCulling {
      * @return false only when the target is certainly hidden from the camera
      */
     public static boolean isVisible(long key, Box box, double camX, double camY, double camZ) {
+        return check(CACHE, key, box, camX, camY, camZ);
+    }
+
+    /**
+     * Particle at x, y, z of half-size at most {@link #MAX_PARTICLE_SIZE}: tested as its block cell grown
+     * by that size, so every particle in the cell shares one cached verdict and none is cut early.
+     */
+    public static boolean isParticleVisible(double x, double y, double z, double camX, double camY, double camZ) {
+        int bx = MathHelper.floor(x), by = MathHelper.floor(y), bz = MathHelper.floor(z);
+        double g = MAX_PARTICLE_SIZE;
+        return check(CELLS, BlockPos.asLong(bx, by, bz), new Box(bx - g, by - g, bz - g, bx + 1 + g, by + 1 + g, bz + 1 + g),
+                camX, camY, camZ);
+    }
+
+    private static boolean check(Long2ObjectOpenHashMap<Entry> cache, long key, Box box,
+                                 double camX, double camY, double camZ) {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientWorld world = client.world;
         if (!enabled || world == null || client.player == null || client.player.isSpectator()) return true;
@@ -77,11 +97,11 @@ public final class OcclusionCulling {
         double tx = (box.minX + box.maxX) * 0.5, ty = (box.minY + box.maxY) * 0.5, tz = (box.minZ + box.maxZ) * 0.5;
         if (sq(tx - camX, ty - camY, tz - camZ) < NEAR_SQ) return true;
 
-        Entry e = CACHE.get(key);
+        Entry e = cache.get(key);
         if (e == null) {
             e = new Entry();
             e.checkedMs = Long.MIN_VALUE / 2;
-            CACHE.put(key, e);
+            cache.put(key, e);
         }
         e.seenMs = frameMs;
         double moved = Math.max(sq(camX - e.camX, camY - e.camY, camZ - e.camZ), sq(tx - e.tx, ty - e.ty, tz - e.tz));
@@ -110,6 +130,7 @@ public final class OcclusionCulling {
         long now = Util.getMeasuringTimeMs();
         if (world != cacheWorld) {
             CACHE.clear();
+            CELLS.clear();
             cacheWorld = world;
         }
         if (now != frameMs) {
@@ -119,6 +140,7 @@ public final class OcclusionCulling {
         if (now - lastPruneMs > FORGET_MS) {
             lastPruneMs = now;
             CACHE.values().removeIf(en -> now - en.seenMs > FORGET_MS);
+            CELLS.values().removeIf(en -> now - en.seenMs > FORGET_MS);
         }
     }
 

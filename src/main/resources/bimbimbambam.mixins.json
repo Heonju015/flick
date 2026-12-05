@@ -4,6 +4,7 @@
   "package": "dev.bimbimbambam.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BillboardParticleRendererMixin",
     "BlockEntityRenderManagerMixin",
     "BlockItemInvoker",
     "ChatHudMixin",
