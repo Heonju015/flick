@@ -95,6 +95,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
 
         hud = new HudRenderer(settings, hudElements);
         hud.register();
+        ClientTickEvents.END_CLIENT_TICK.register(hud::tick);
         new TargetAura(settings).register();
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {

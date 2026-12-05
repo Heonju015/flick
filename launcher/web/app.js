@@ -414,6 +414,16 @@ $("#clientId").onchange = (e) => guarded(async () => {
   await refresh();
   toast(e.target.value.trim() ? "앱 ID를 저장했습니다. 계정 창에서 바로 로그인할 수 있어요" : "앱 ID를 지웠습니다");
 });
+$("#report").onclick = () => guarded(async () => {
+  const r = await api("/api/report", {});
+  try {
+    await navigator.clipboard.writeText(r.text);
+    toast("문제 보고서를 복사했습니다. 채팅에 붙여넣어 주세요");
+  } catch {
+    await api("/api/log/open", { report: true });
+    toast("보고서를 report.txt로 저장했습니다: " + r.path);
+  }
+});
 $("#openLog").onclick = () => guarded(() => api("/api/log/open", {}));
 $("#openHome").onclick = () => guarded(() => api("/api/profiles/open", { id: "" }));
 

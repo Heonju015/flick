@@ -323,8 +323,15 @@ func (a *app) routes() http.Handler {
 		"/api/accounts/offline": a.apiAccountOffline,
 		"/api/accounts/remove":  a.apiAccountRemove,
 		"/api/modpack/import":   a.apiPackImport,
-		"/api/log/open": func(*http.Request) (any, error) {
-			return map[string]bool{"ok": true}, openFolder(filepath.Join(a.home, "launcher.log"))
+		"/api/report":           a.apiReport,
+		"/api/log/open": func(r *http.Request) (any, error) {
+			var in struct{ Report bool }
+			decode(r, &in)
+			name := "launcher.log"
+			if in.Report {
+				name = "report.txt"
+			}
+			return map[string]bool{"ok": true}, openFolder(filepath.Join(a.home, name))
 		},
 		"/api/accounts/official": func(*http.Request) (any, error) {
 			how, err := openOfficialLauncher()

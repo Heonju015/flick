@@ -29,7 +29,11 @@ import net.minecraft.util.hit.HitResult;
  * Registered once through Fabric's HUD element registry; no mixin into InGameHud.
  */
 public final class HudRenderer {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("bimbimbambam");
     private final ModSettings settings;
+    /** Diagnostics for "the HUD does not show": what the HUD did in the current world. */
+    private long frames, lastReport, worldTicks;
+    private String lastState = "";
     private final List<HudModule<?>> elements;
 
     public HudRenderer(ModSettings settings, List<HudModule<?>> elements) {
@@ -54,15 +58,56 @@ public final class HudRenderer {
 
     private void renderHud(DrawContext ctx, RenderTickCounter tick) {
         MinecraftClient client = MinecraftClient.getInstance();
+        frames++;
         if (client.options.hudHidden || client.getDebugHud().shouldShowDebugHud()) return;
         // The editor draws its own previews on top; drawing here too would double them.
         if (client.currentScreen instanceof HudEditorScreen) return;
 
         TextRenderer tr = client.textRenderer;
-        for (Placed p : layout(ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), client, tr, elements, false)) {
+        List<Placed> placed = layout(ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), client, tr, elements, false);
+        report(ctx, placed);
+        for (Placed p : placed) {
             draw(ctx, client, tr, p, false);
         }
         if (settings.features.notifications.enabled) renderNotifications(ctx, client, tr);
+    }
+
+    /** Logs what the HUD draws whenever that changes (at most every 2 s), for bug reports. */
+    private void report(DrawContext ctx, List<Placed> placed) {
+        long now = Util.getMeasuringTimeMs();
+        if (now - lastReport < 2000) return;
+        lastReport = now;
+        StringBuilder key = new StringBuilder(ctx.getScaledWindowWidth() + "x" + ctx.getScaledWindowHeight());
+        for (Placed p : placed) key.append(' ').append(p.module().id());
+        if (key.toString().equals(lastState)) return;
+        lastState = key.toString();
+        StringBuilder sb = new StringBuilder();
+        for (Placed p : placed) {
+            sb.append(p.module().id()).append('@').append(p.rect().x()).append(',').append(p.rect().y())
+                    .append(' ').append(p.rect().w()).append('x').append(p.rect().h()).append("; ");
+        }
+        LOG.info("[HUD] screen {}x{}, {} element(s): {}", ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(),
+                placed.size(), sb);
+    }
+
+    /** Called every client tick: warns once if the HUD callback never runs in a world. */
+    public void tick(MinecraftClient client) {
+        if (client.world == null) {
+            worldTicks = 0;
+            frames = 0;
+            return;
+        }
+        if (++worldTicks != 100) return;
+        StringBuilder on = new StringBuilder();
+        for (HudModule<?> m : elements) {
+            if (m.config().enabled) on.append(m.id()).append(' ');
+        }
+        LOG.info("[HUD] 5 s in world: {} frame(s), hudHidden={}, debug={}, screen={}, enabled: {}", frames,
+                client.options.hudHidden, client.getDebugHud().shouldShowDebugHud(),
+                client.currentScreen == null ? "none" : client.currentScreen.getClass().getSimpleName(), on);
+        if (frames == 0) {
+            LOG.warn("[HUD] not drawn after 5 s in a world: another mod may have replaced Minecraft's HUD layers");
+        }
     }
 
     /** An element measured and positioned for this frame. */
