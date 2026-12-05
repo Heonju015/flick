@@ -179,6 +179,19 @@ public abstract class BaseScreen extends Screen {
         listening = slot;
     }
 
+    protected KeySlot listening() {
+        return listening;
+    }
+
+    /** The current notice, or null once it has expired. */
+    protected Text notice() {
+        return notice != null && Util.getMeasuringTimeMs() - noticeAt < NOTICE_MS ? notice : null;
+    }
+
+    protected long openedAt() {
+        return openedAt;
+    }
+
     protected Text keyName(int key) {
         return InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText();
     }
@@ -208,22 +221,20 @@ public abstract class BaseScreen extends Screen {
     }
 
     private void drawPanel(DrawContext ctx, float fade) {
-        roundRect(ctx, px - 3, py - 1, PANEL_W + 6, panelH + 6, argb(0x000000, 0.35f * fade));
-        roundRect(ctx, px - 1, py - 1, PANEL_W + 2, panelH + 2, argb(SURFACE, 0.10f * fade));
-        roundRect(ctx, px, py, PANEL_W, panelH, argb(PANEL, 0.94f * fade));
+        Rect panel = new Rect(px, py, PANEL_W, panelH);
+        shadow(ctx, panel, 8, fade);
+        round(ctx, panel, 8, argb(PANEL, 0.96f * fade));
+        outline(ctx, panel, ACCENT, ACCENT_2, 0.25f * fade);
         ctx.fillGradient(px + 2, py + 2, px + PANEL_W - 2, py + HEADER_H,
-                argb(ACCENT, 0.10f * fade), argb(ACCENT, 0f));
+                argb(ACCENT, 0.08f * fade), argb(ACCENT, 0f));
     }
 
     private void drawHeader(DrawContext ctx, float fade, int mx, int my) {
-        hGradient(ctx, px + 2, py, PANEL_W - 4, 2, ACCENT, ACCENT_2, fade);
-
         int textX = px + PAD;
         if (backRect != null) {
             boolean hover = backRect.contains(mx, my);
             if (hover) roundRect(ctx, backRect, argb(SURFACE, 0.10f * fade));
-            ctx.drawText(textRenderer, "‹", backRect.x() + 4, backRect.y() + 7,
-                    argb(hover ? ACCENT : SUBTEXT, fade), false);
+            icon(ctx, Icon.BACK, backRect.x() + 3, backRect.y() + 7, argb(hover ? ACCENT : SUBTEXT, fade));
             textX += 14;
         }
         ctx.drawText(textRenderer, title, textX, py + 10, argb(ACCENT, fade), true);
@@ -233,7 +244,7 @@ public abstract class BaseScreen extends Screen {
         if (badge != null) {
             int bw = textRenderer.getWidth(badge) + 12;
             int bx = px + PANEL_W - PAD - bw;
-            roundRect(ctx, bx, py + 11, bw, 14, argb(ACCENT, 0.16f * fade));
+            round(ctx, bx, py + 11, bw, 14, 7, argb(ACCENT, 0.16f * fade));
             ctx.drawText(textRenderer, badge, bx + 6, py + 14, argb(ACCENT, fade), false);
         }
         ctx.fill(px + PAD, py + HEADER_H - 3, px + PANEL_W - PAD, py + HEADER_H - 2, argb(SURFACE, 0.06f * fade));
@@ -269,9 +280,9 @@ public abstract class BaseScreen extends Screen {
     }
 
     protected void drawRowBase(DrawContext ctx, float fade, int mx, int my, Rect row, String label, String desc) {
-        if (row.contains(mx, my)) roundRect(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, argb(SURFACE, 0.04f * fade));
-        ctx.drawText(textRenderer, Text.translatable(label), px + PAD, row.y() + 5, argb(TEXT, fade), false);
-        ctx.drawText(textRenderer, Text.translatable(desc), px + PAD, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
+        if (row.contains(mx, my)) round(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 5, argb(SURFACE, 0.04f * fade));
+        ctx.drawText(textRenderer, Text.translatable(label), row.x() + 8, row.y() + 5, argb(TEXT, fade), false);
+        ctx.drawText(textRenderer, Text.translatable(desc), row.x() + 8, row.y() + 15, argb(SUBTEXT, 0.85f * fade), false);
     }
 
     /** Row rect spanning the panel's inner width. */
@@ -281,7 +292,7 @@ public abstract class BaseScreen extends Screen {
 
     /** Right-aligned control rect inside a row. */
     protected Rect controlAt(Rect row, int w, int h) {
-        return new Rect(px + PANEL_W - PAD - w, row.y() + (ROW_H - h) / 2, w, h);
+        return new Rect(row.x() + row.w() - 8 - w, row.y() + (row.h() - h) / 2, w, h);
     }
 
     protected void drawKeyRow(DrawContext ctx, float fade, int mx, int my, Rect row, Rect box, KeySlot slot) {
@@ -291,10 +302,10 @@ public abstract class BaseScreen extends Screen {
 
         if (active) {
             float pulse = 0.55f + 0.45f * (float) Math.sin(Util.getMeasuringTimeMs() / 140.0);
-            roundRect(ctx, box.x() - 1, box.y() - 1, box.w() + 2, box.h() + 2, argb(ACCENT, pulse * fade));
-            roundRect(ctx, box, argb(PANEL, fade));
+            round(ctx, box.x() - 1, box.y() - 1, box.w() + 2, box.h() + 2, 5, argb(ACCENT, pulse * fade));
+            round(ctx, box, 4, argb(PANEL, fade));
         } else {
-            roundRect(ctx, box, argb(SURFACE, (hover ? 0.16f : 0.08f) * fade));
+            round(ctx, box, 4, argb(SURFACE, (hover ? 0.14f : 0.07f) * fade));
         }
 
         int key = slot.get(root);
@@ -317,9 +328,7 @@ public abstract class BaseScreen extends Screen {
 
     /** @param t knob position, 0 = off, 1 = on (animated by the caller) */
     protected void drawSwitch(DrawContext ctx, float fade, Rect s, float t) {
-        roundRect(ctx, s, argb(lerpRgb(TRACK_OFF, ACCENT, t), fade));
-        int knobX = s.x() + 1 + Math.round(t * (s.w() - 12));
-        roundRect(ctx, knobX, s.y() + 1, 10, 10, argb(0xFFFFFF, fade));
+        toggle(ctx, s, t, fade);
     }
 
     // ---------------------------------------------------------------- generic option rows
@@ -335,12 +344,13 @@ public abstract class BaseScreen extends Screen {
             drawKeyRow(ctx, fade, mx, my, row, controlAt(row, 90, 16), k.slot());
             return knob;
         }
-        if (row.contains(mx, my)) roundRect(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, argb(SURFACE, 0.04f * fade));
-        ctx.drawText(textRenderer, Text.translatable(o.label()), px + PAD, row.y() + 9, argb(TEXT, fade), false);
+        if (row.contains(mx, my)) round(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 5, argb(SURFACE, 0.04f * fade));
+        ctx.drawText(textRenderer, Text.translatable(o.label()), row.x() + 8, row.y() + (row.h() - 8) / 2,
+                argb(TEXT, fade), false);
         switch (o) {
             case Option.Bool b -> {
                 knob = approach(knob, b.get().getAsBoolean() ? 1f : 0f, dtMs);
-                drawSwitch(ctx, fade, controlAt(row, 26, 12), knob);
+                drawSwitch(ctx, fade, controlAt(row, 24, 12), knob);
             }
             case Option.Int n -> drawSlider(ctx, fade, mx, my, row, n);
             case Option.Choice<?> c -> drawPill(ctx, fade, mx, my, controlAt(row, PILL_W, 16),
@@ -404,21 +414,27 @@ public abstract class BaseScreen extends Screen {
         drawStep(ctx, fade, mx, my, minusRect(row), "-", value > n.min());
         drawStep(ctx, fade, mx, my, plusRect(row), "+", value < n.max());
         Rect b = barRect(row);
-        roundRect(ctx, b, argb(SURFACE, 0.08f * fade));
-        hGradient(ctx, b.x(), b.y(), Math.max(4, Math.round(n.fraction() * b.w())), b.h(), ACCENT_2, ACCENT, 0.45f * fade);
+        round(ctx, b, 4, argb(SURFACE, 0.06f * fade));
+        int fill = Math.round(n.fraction() * b.w());
+        if (fill >= 8) round(ctx, b.x(), b.y(), fill, b.h(), 4, argb(ACCENT, 0.22f * fade));
+        // Thin gradient track along the bottom with a knob at the value.
+        round(ctx, b.x() + 3, b.y() + b.h() - 3, b.w() - 6, 2, 1, argb(SURFACE, 0.10f * fade));
+        hGradient(ctx, b.x() + 3, b.y() + b.h() - 3, Math.max(0, Math.min(b.w() - 6, fill - 3)), 2, ACCENT_2, ACCENT, fade);
+        int kx = b.x() + 3 + Math.round(n.fraction() * (b.w() - 6));
+        round(ctx, kx - 2, b.y() + b.h() - 5, 4, 6, 2, argb(0xFFFFFF, fade));
         Text t = Text.translatable(n.valueKey(), value);
         ctx.drawText(textRenderer, t, b.x() + (b.w() - textRenderer.getWidth(t)) / 2, b.y() + 4, argb(TEXT, fade), true);
     }
 
     private void drawStep(DrawContext ctx, float fade, int mx, int my, Rect r, String label, boolean usable) {
-        float bg = !usable ? 0.04f : r.contains(mx, my) ? 0.18f : 0.08f;
-        roundRect(ctx, r, argb(SURFACE, bg * fade));
+        float bg = !usable ? 0.03f : r.contains(mx, my) ? 0.16f : 0.07f;
+        round(ctx, r, 4, argb(SURFACE, bg * fade));
         int color = argb(usable ? TEXT : SUBTEXT, (usable ? 1f : 0.5f) * fade);
         ctx.drawText(textRenderer, label, r.x() + (r.w() - textRenderer.getWidth(label)) / 2 + 1, r.y() + 4, color, false);
     }
 
     protected void drawPill(DrawContext ctx, float fade, int mx, int my, Rect r, Text value) {
-        roundRect(ctx, r, argb(SURFACE, (r.contains(mx, my) ? 0.16f : 0.08f) * fade));
+        round(ctx, r, 4, argb(SURFACE, (r.contains(mx, my) ? 0.14f : 0.07f) * fade));
         ctx.drawText(textRenderer, "‹", r.x() + 4, r.y() + 4, argb(SUBTEXT, fade), false);
         ctx.drawText(textRenderer, "›", r.x() + r.w() - 7, r.y() + 4, argb(SUBTEXT, fade), false);
         String s = textRenderer.trimToWidth(value.getString(), r.w() - 20);
@@ -426,8 +442,8 @@ public abstract class BaseScreen extends Screen {
     }
 
     private void drawColor(DrawContext ctx, float fade, int mx, int my, Rect r, int rgb) {
-        if (r.contains(mx, my)) roundRect(ctx, r.x() - 1, r.y() - 1, r.w() + 2, r.h() + 2, argb(SURFACE, 0.5f * fade));
-        roundRect(ctx, r, argb(rgb, fade));
+        if (r.contains(mx, my)) round(ctx, r.x() - 1, r.y() - 1, r.w() + 2, r.h() + 2, 5, argb(SURFACE, 0.5f * fade));
+        round(ctx, r, 4, argb(rgb, fade));
     }
 
     protected static float approach(float current, float target, float dtMs) {

@@ -7,6 +7,7 @@ import dev.bimbimbambam.client.feature.FeatureSettings;
 import dev.bimbimbambam.client.feature.FeatureSettings.ModuleConfig;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import dev.bimbimbambam.client.ui.HudEditorScreen;
+import dev.bimbimbambam.client.ui.Ui.Rect;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -88,11 +89,33 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(5);
             for (int tab = 0; tab < 4; tab++) {
                 clickTab(ctx, tab);
-                ctx.waitTicks(3);
+                ctx.waitTicks(8);
                 ctx.takeScreenshot("bimbimbambam-gui-tab" + tab);
             }
 
-            // CLIENT tab is open: its last row opens the HUD editor.
+            // Module settings inside the window: right-click the first card of the HUD page.
+            clickTab(ctx, 0);
+            ctx.waitTicks(3);
+            double[] card = ctx.computeOnClient(client -> {
+                Rect r = ((ClickGuiScreen) client.currentScreen).cardRect(1); // module list
+                double f = client.getWindow().getScaleFactor();
+                return new double[] {(r.x() + r.w() / 2.0) * f, (r.y() + r.h() / 2.0) * f};
+            });
+            ctx.getInput().setCursorPos(card[0], card[1]);
+            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            ctx.waitTicks(8);
+            ctx.takeScreenshot("bimbimbambam-gui-settings");
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(2);
+
+            // Type to search.
+            ctx.getInput().typeChars("zo");
+            ctx.waitTicks(8);
+            ctx.takeScreenshot("bimbimbambam-gui-search");
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(2);
+
             clickEditorRow(ctx);
             ctx.waitForScreen(HudEditorScreen.class);
             ctx.waitTicks(3);
@@ -101,30 +124,22 @@ public final class VisualClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** Mirrors ClickGuiScreen/BaseScreen layout to find a tab's centre, in scaled GUI pixels. */
-    private static double[] layout(ClientGameTestContext ctx) {
-        return ctx.computeOnClient(client -> {
-            int w = client.getWindow().getScaledWidth(), h = client.getWindow().getScaledHeight();
-            int visible = Math.max(3, Math.min(6, (h - 38 - 24 - 24 - 24) / 38));
-            int content = 24 + Math.max(visible * 38, 5 * 26) + 4;
-            int panelH = 38 + content + 24;
-            int px = (w - 300) / 2, py = (h - panelH) / 2;
-            return new double[] {px, py, client.getWindow().getScaleFactor()};
+    /** Clicks the centre of a rect the click GUI reports, in scaled GUI pixels. */
+    private static void clickRect(ClientGameTestContext ctx, java.util.function.Function<ClickGuiScreen, Rect> which) {
+        double[] p = ctx.computeOnClient(client -> {
+            Rect r = which.apply((ClickGuiScreen) client.currentScreen);
+            double f = client.getWindow().getScaleFactor();
+            return new double[] {(r.x() + r.w() / 2.0) * f, (r.y() + r.h() / 2.0) * f};
         });
+        click(ctx, p[0], p[1]);
     }
 
     private static void clickTab(ClientGameTestContext ctx, int tab) {
-        double[] l = layout(ctx);
-        int tw = 280 / 4;
-        double x = l[0] + 10 + tab * tw + tw / 2.0, y = l[1] + 38 + 4 + 8;
-        click(ctx, x * l[2], y * l[2]);
+        clickRect(ctx, gui -> gui.navRect(tab));
     }
 
     private static void clickEditorRow(ClientGameTestContext ctx) {
-        double[] l = layout(ctx);
-        // Rows start below the tabs; the HUD editor row follows the 4 option rows. Click its "Open" button.
-        double x = l[0] + 300 - 14 - 45, y = l[1] + 38 + 24 + 4 * 26 + 13;
-        click(ctx, x * l[2], y * l[2]);
+        clickRect(ctx, ClickGuiScreen::editorButton);
     }
 
     private static void click(ClientGameTestContext ctx, double x, double y) {

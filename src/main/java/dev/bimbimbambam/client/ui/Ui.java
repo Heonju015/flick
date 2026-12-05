@@ -11,12 +11,14 @@ public final class Ui {
     // ACCENT / ACCENT_2 follow the theme (see applyTheme); the rest are fixed.
     public static int ACCENT = 0x7FD67F;
     public static int ACCENT_2 = 0x4FB3A8;
-    public static final int PANEL = 0x14151B;
+    public static final int PANEL = 0x111218;
+    /** Sidebar / raised surfaces, a step lighter than PANEL. */
+    public static final int PANEL_2 = 0x181A22;
     public static final int SURFACE = 0xFFFFFF; // drawn at low alpha
-    public static final int TEXT = 0xECECF1;
-    public static final int SUBTEXT = 0x8B8D98;
-    public static final int TRACK_OFF = 0x3A3C46;
-    public static final int ON_ACCENT = 0x0F1A12;
+    public static final int TEXT = 0xF1F1F5;
+    public static final int SUBTEXT = 0x8A8D9A;
+    public static final int TRACK_OFF = 0x34363F;
+    public static final int ON_ACCENT = 0x0E130F;
     public static final int WARN = 0xFF6B6B;
 
     /** Points the GUI accent at the theme's accent color; call after the theme changes. */
@@ -28,6 +30,10 @@ public final class Ui {
     public record Rect(int x, int y, int w, int h) {
         public boolean contains(double px, double py) {
             return px >= x && px < x + w && py >= y && py < y + h;
+        }
+
+        public Rect inset(int d) {
+            return new Rect(x + d, y + d, w - 2 * d, h - 2 * d);
         }
     }
 
@@ -48,13 +54,102 @@ public final class Ui {
         roundRect(ctx, r.x(), r.y(), r.w(), r.h(), color);
     }
 
-    /** Left-to-right gradient built from 2px vertical slices (DrawContext only has vertical gradients). */
-    public static void hGradient(DrawContext ctx, int x, int y, int w, int h, int fromRgb, int toRgb, float alpha) {
-        for (int i = 0; i < w; i += 2) {
-            float t = w <= 2 ? 0f : i / (float) (w - 2);
-            ctx.fill(x + i, y, Math.min(x + i + 2, x + w), y + h, argb(lerpRgb(fromRgb, toRgb, t), alpha));
+    /**
+     * Rounded rectangle with corner radius {@code r}, built from non-overlapping horizontal spans
+     * so translucent colors stay even.
+     */
+    public static void round(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        r = Math.min(r, Math.min(w, h) / 2);
+        if (r <= 1) {
+            roundRect(ctx, x, y, w, h, color);
+            return;
+        }
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            int inset = (int) Math.round(r - Math.sqrt(r * r - dy * dy));
+            ctx.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
+            ctx.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
+        }
+        ctx.fill(x, y + r, x + w, y + h - r, color);
+    }
+
+    public static void round(DrawContext ctx, Rect b, int r, int color) {
+        round(ctx, b.x(), b.y(), b.w(), b.h(), r, color);
+    }
+
+    /** Soft drop shadow: a few expanding, fading rounded rects. */
+    public static void shadow(DrawContext ctx, Rect b, int r, float alpha) {
+        for (int i = 6; i >= 1; i--) {
+            round(ctx, b.x() - i, b.y() - i + 2, b.w() + 2 * i, b.h() + 2 * i, r + i, argb(0x000000, alpha * 0.07f));
         }
     }
+
+    /** 1px rounded outline from a left-to-right gradient. */
+    public static void outline(DrawContext ctx, Rect b, int fromRgb, int toRgb, float alpha) {
+        hGradient(ctx, b.x() + 2, b.y(), b.w() - 4, 1, fromRgb, toRgb, alpha);
+        hGradient(ctx, b.x() + 2, b.y() + b.h() - 1, b.w() - 4, 1, fromRgb, toRgb, alpha);
+        ctx.fill(b.x(), b.y() + 2, b.x() + 1, b.y() + b.h() - 2, argb(fromRgb, alpha));
+        ctx.fill(b.x() + b.w() - 1, b.y() + 2, b.x() + b.w(), b.y() + b.h() - 2, argb(toRgb, alpha));
+        ctx.fill(b.x() + 1, b.y() + 1, b.x() + 2, b.y() + 2, argb(fromRgb, alpha));
+        ctx.fill(b.x() + b.w() - 2, b.y() + 1, b.x() + b.w() - 1, b.y() + 2, argb(toRgb, alpha));
+        ctx.fill(b.x() + 1, b.y() + b.h() - 2, b.x() + 2, b.y() + b.h() - 1, argb(fromRgb, alpha));
+        ctx.fill(b.x() + b.w() - 2, b.y() + b.h() - 2, b.x() + b.w() - 1, b.y() + b.h() - 1, argb(toRgb, alpha));
+    }
+
+    /** Left-to-right gradient built from 1px vertical slices (DrawContext only has vertical gradients). */
+    public static void hGradient(DrawContext ctx, int x, int y, int w, int h, int fromRgb, int toRgb, float alpha) {
+        for (int i = 0; i < w; i++) {
+            float t = w <= 1 ? 0f : i / (float) (w - 1);
+            ctx.fill(x + i, y, x + i + 1, y + h, argb(lerpRgb(fromRgb, toRgb, t), alpha));
+        }
+    }
+
+    /** Pill switch; {@code t} 0 = off, 1 = on (animated by the caller). */
+    public static void toggle(DrawContext ctx, Rect s, float t, float alpha) {
+        int r = s.h() / 2;
+        round(ctx, s, r, argb(lerpRgb(TRACK_OFF, ACCENT, t), alpha));
+        if (t > 0.02f) hGradient(ctx, s.x() + r, s.y() + 1, Math.round((s.w() - 2 * r) * t), 1, 0xFFFFFF, 0xFFFFFF, 0.25f * t * alpha);
+        int k = s.h() - 4;
+        int kx = s.x() + 2 + Math.round(t * (s.w() - k - 4));
+        round(ctx, kx, s.y() + 2, k, k, k / 2, argb(lerpRgb(0xC8CAD2, 0xFFFFFF, t), alpha));
+    }
+
+    // ------------------------------------------------------------ pixel icons
+
+    /** 8x8 icons, '#' = pixel. */
+    public enum Icon {
+        HUD("########", "#......#", "#.##...#", "#.##...#", "#......#", "#...##.#", "#......#", "########"),
+        VISUAL("........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"),
+        UTILITY("....##..", "...##...", "..##....", ".######.", "....##..", "...##...", "..##....", ".##....."),
+        CLIENT("...##...", ".#.##.#.", "..####..", "###..###", "###..###", "..####..", ".#.##.#.", "...##..."),
+        SEARCH(".####...", "#....#..", "#....#..", "#....#..", ".####...", ".....#..", "......#.", ".......#"),
+        DOTS("........", "........", "........", "##.##.##", "##.##.##", "........", "........", "........"),
+        BACK("....#...", "...#....", "..#.....", ".#######", "..#.....", "...#....", "....#...", "........"),
+        MOVE("...#....", "..###...", "...#....", "#..#..#.", "#######.", "#..#..#.", "...#....", "..###...");
+
+        private final String[] rows;
+
+        Icon(String... rows) {
+            this.rows = rows;
+        }
+    }
+
+    public static void icon(DrawContext ctx, Icon icon, int x, int y, int color) {
+        for (int row = 0; row < 8; row++) {
+            String line = icon.rows[row];
+            int start = -1;
+            for (int col = 0; col <= 8; col++) {
+                boolean on = col < 8 && line.charAt(col) == '#';
+                if (on && start < 0) start = col;
+                if (!on && start >= 0) {
+                    ctx.fill(x + start, y + row, x + col, y + row + 1, color);
+                    start = -1;
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ color / easing
 
     public static int argb(int rgb, float alpha) {
         int a = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
