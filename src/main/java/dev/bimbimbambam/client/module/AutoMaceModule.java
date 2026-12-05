@@ -39,7 +39,6 @@ import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Util;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 /**
@@ -58,11 +57,11 @@ import net.minecraft.util.math.Vec3d;
  * {@link #MIN_HOLD_MS}..{@link #MAX_HOLD_MS} ms so the swap is visible, then selects and syncs the slot
  * you had before.
  *
- * <p>Smooth aim: the camera never moves. Each tick the body/head rotation ({@link BodyRotation}) turns
- * toward the target at a capped, eased speed; the movement packets carry it, so the server and other
- * players see the body and head turn, and your third-person model follows it. A hit (axe or mace) waits
- * until the rotation already sent to the server points at the target's hitbox; afterwards it turns back
- * to the camera and hands over.
+ * <p>Aim happens only at the hit: while falling toward a target nothing turns. On the tick a hit (axe or
+ * mace) fires, a rotation packet at the target goes out right before the attack packet
+ * ({@link SilentLook}); the camera never moves. Smooth aim then keeps the body/head on the target for
+ * that tick and eases it back to the camera at the aim speed; silent aim sends the camera rotation back
+ * right after the attack. With both off the camera itself snaps to the target at the hit.
  */
 public final class AutoMaceModule implements Module {
     /** Chest armor slot index in the player screen handler (0 craft-out, 1-4 craft, 5-8 armor). */
@@ -94,7 +93,7 @@ public final class AutoMaceModule implements Module {
     // Auto Unequip Elytra: the hotbar slot the Elytra was parked in after a swap, or -1.
     private int elytraParkedSlot = -1;
 
-    /** Player the body/head turns toward this tick while smooth aim is on; null when idle. */
+    /** Player the body/head holds on this tick, set only on the tick a hit fires (smooth aim); else null. */
     private PlayerEntity smoothTarget;
 
     public AutoMaceModule(ModSettings root, SettingsStore store) {
@@ -144,8 +143,8 @@ public final class AutoMaceModule implements Module {
 
     @Override
     public void onTick(MinecraftClient client, boolean inGame) {
-        smoothTarget = null; // re-chosen below while there is someone to look at
-        // Hits below are checked against the rotation sent last tick; the step for this tick comes after.
+        smoothTarget = null; // set below only on a tick a hit fires
+        // A hit faces the target itself; updateBody then holds it for this tick or eases back to the camera.
         tickCombat(client, inGame);
         updateBody(client.player);
     }
@@ -177,7 +176,6 @@ public final class AutoMaceModule implements Module {
 
         // Continue an in-flight stun slam: swap back to a mace and land the follow-up hit.
         if (stunStage == 1) {
-            if (stunTarget != null) track(player, stunTarget);
             if (swapAllowed()) finishStunSlam(player, im, inv); // else hold the axe until the gap passes
             return;
         }
@@ -222,37 +220,15 @@ public final class AutoMaceModule implements Module {
         int maceSlot = pickMaceSlot(world, inv, target); // selected only for the hit itself
         if (maceSlot < 0) return; // no mace in the hotbar
 
-        boolean reach = inReach(player, target);
-        if (!reach) {
-            // Out of reach but falling toward it: hold the aim when the user wants a visible lock.
-            track(player, target);
-            return;
-        }
-
-        if (!settings().attack) {
-            track(player, target);
-            return;
-        }
+        // No turning before the hit: the body stays with the camera until the attack goes out.
+        if (!inReach(player, target) || !settings().attack) return;
 
         boolean shieldRaised = target.isBlocking();
         int axe = settings().stunSlam ? axeSlot(inv) : -1;
         // Checked before attackReady/swapAllowed: those advance the cooldown counter and record a swap.
-        if (StunSlamRule.skipsHit(settings().stunSlam, settings().stunSlamOnly, shieldRaised, axe >= 0)) {
-            track(player, target);
-            return;
-        }
+        if (StunSlamRule.skipsHit(settings().stunSlam, settings().stunSlamOnly, shieldRaised, axe >= 0)) return;
 
-        // Smooth aim: no hit until the crosshair has reached the target (checked before the cooldown and
-        // swap gate, which count and record).
-        if (smoothAim() && !crosshairOn(player, target)) {
-            track(player, target);
-            return;
-        }
-
-        if (!attackReady(player, smash) || !swapAllowed()) {
-            track(player, target);
-            return;
-        }
+        if (!attackReady(player, smash) || !swapAllowed()) return;
 
         // Stun Slam: axe first on a shielded player, mace next tick.
         if (StunSlamRule.stunSlams(settings().stunSlam, settings().stunSlamOnly, shieldRaised, axe >= 0, this::rollStunSlam)) {
@@ -296,25 +272,24 @@ public final class AutoMaceModule implements Module {
         body.tick(player.getYaw(), player.getPitch(), target != null, goalYaw, goalPitch, settings().aimSpeed);
     }
 
-    private boolean smoothAim() {
-        return settings().aim && settings().smoothAim;
+    /**
+     * Turns toward {@code target} now, right before the attack packet: a rotation packet for the body
+     * and head (camera untouched), or a camera snap when neither smooth nor silent aim is on.
+     */
+    private void faceForHit(ClientPlayerEntity player, PlayerEntity target) {
+        if (!settings().aim) return;
+        if (!settings().smoothAim && !settings().silentAim) {
+            aimAt(player, target);
+            return;
+        }
+        SilentLook.at(player, target.getBoundingBox().getCenter());
+        // Smooth: the movement packet this tick keeps the hit rotation, then the body eases back.
+        if (settings().smoothAim) smoothTarget = target;
     }
 
-    /** Keep looking at {@code target}: smooth aim turns the body/head toward it; otherwise a visible camera snap. */
-    private void track(ClientPlayerEntity player, PlayerEntity target) {
-        if (smoothAim()) smoothTarget = target;
-        else if (settings().aim && !settings().silentAim) aimAt(player, target);
-    }
-
-    /** True when the rotation the server has (body/head, else camera), within reach, hits the target's hitbox. */
-    private boolean crosshairOn(ClientPlayerEntity player, PlayerEntity target) {
-        Vec3d eye = player.getEyePos();
-        Box box = target.getBoundingBox().expand(target.getTargetingMargin() + hitboxMargin(player));
-        if (box.contains(eye)) return true;
-        BodyRotation body = BodyRotation.SHARED;
-        Vec3d look = body.active() ? Vec3d.fromPolar(body.pitch(), body.yaw()) : player.getRotationVec(1.0f);
-        Vec3d end = eye.add(look.multiply(reach(player)));
-        return box.raycast(eye, end).isPresent();
+    /** Silent aim (without smooth): rotation back to the camera right after the attack packet. */
+    private void afterHit(ClientPlayerEntity player) {
+        if (settings().aim && settings().silentAim && !settings().smoothAim) SilentLook.release(player);
     }
 
     /** True when no Spear swap happened within the last 100-200 ms; records this module's swap. */
@@ -390,24 +365,14 @@ public final class AutoMaceModule implements Module {
     /** Swap to {@code maceSlot} and hit; the slot held before comes back after the hold. */
     private void smashAttack(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv,
                              PlayerEntity target, int maceSlot, boolean smash) {
-        boolean snap = settings().aim && !smoothAim();
-        float yaw = player.getYaw();
-        float pitch = player.getPitch();
-        if (snap) aimAt(player, target);
-        else track(player, target);
-
-        int original = beginSwap(inv);
+        int original = beginSwap(inv); // whatever was in hand comes back after the hold
         inv.setSelectedSlot(maceSlot);
+        faceForHit(player, target);
         im.attackEntity(player, target); // syncs the mace slot before the attack packet
         player.swingHand(Hand.MAIN_HAND);
+        afterHit(player);
         scheduleReturn(original, maceSlot);
         if (smash) attackedThisFall = true;
-
-        // Silent: snap the view back the same tick (brief server-side flick). Otherwise keep the lock.
-        if (snap && settings().silentAim) {
-            player.setYaw(yaw);
-            player.setPitch(pitch);
-        }
     }
 
     /** Point yaw/pitch at the target's centre. */
@@ -496,19 +461,12 @@ public final class AutoMaceModule implements Module {
     /** Tick 1: remember the held slot, swap to the axe and hit the shield (disables it). */
     private void startStunSlam(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv,
                                PlayerEntity target, int axe) {
-        boolean snap = settings().aim && !smoothAim();
-        float yaw = player.getYaw();
-        float pitch = player.getPitch();
         stunReturnSlot = beginSwap(inv);
         inv.setSelectedSlot(axe);
-        if (snap) aimAt(player, target);
-        else track(player, target);
+        faceForHit(player, target);
         im.attackEntity(player, target); // syncs the axe slot before the attack packet
         player.swingHand(Hand.MAIN_HAND);
-        if (snap && settings().silentAim) {
-            player.setYaw(yaw);
-            player.setPitch(pitch);
-        }
+        afterHit(player);
         stunTarget = target;
         stunStage = 1;
     }
@@ -517,19 +475,12 @@ public final class AutoMaceModule implements Module {
     private void finishStunSlam(ClientPlayerEntity player, ClientPlayerInteractionManager im, PlayerInventory inv) {
         PlayerEntity target = stunTarget;
         int mace = player.getEntityWorld() instanceof ClientWorld w ? pickMaceSlot(w, inv, target) : -1;
-        boolean snap = settings().aim && !smoothAim();
-        if (mace >= 0 && target != null && !target.isRemoved() && target.isAlive() && inReach(player, target)
-                && (!smoothAim() || crosshairOn(player, target))) {
-            float yaw = player.getYaw();
-            float pitch = player.getPitch();
+        if (mace >= 0 && target != null && !target.isRemoved() && target.isAlive() && inReach(player, target)) {
             inv.setSelectedSlot(mace);
-            if (snap) aimAt(player, target);
+            faceForHit(player, target);
             im.attackEntity(player, target); // syncs the mace slot before the attack packet
             player.swingHand(Hand.MAIN_HAND);
-            if (snap && settings().silentAim) {
-                player.setYaw(yaw);
-                player.setPitch(pitch);
-            }
+            afterHit(player);
             attackedThisFall = true;
         }
         // Hold whatever is in hand now (the mace, or the axe if the follow-up didn't fire), then return.

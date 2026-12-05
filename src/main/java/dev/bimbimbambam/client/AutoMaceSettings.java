@@ -26,11 +26,11 @@ public final class AutoMaceSettings {
     public boolean aim = true;
     public boolean silentAim = true;
     public double aimRange = 5.0;
-    /** Turn only the body/head (what the server and other players see) toward the target at
-     *  {@link #aimSpeed}; the camera stays put. Hits wait until that rotation is on the target.
-     *  Overrides {@link #silentAim}. */
+    /** Turn only the body/head (what the server and other players see), and only on the tick a hit
+     *  fires: the rotation goes out right before the attack, then eases back to the camera at
+     *  {@link #aimSpeed}. The camera stays put. Overrides {@link #silentAim}. */
     public boolean smoothAim = true;
-    /** Smooth aim (body/head) turn speed, degrees per second. */
+    /** Speed the body/head turns back to the camera after a hit, degrees per second. */
     public int aimSpeed = 540;
 
     // Attack
