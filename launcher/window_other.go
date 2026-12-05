@@ -22,3 +22,14 @@ func openWindow(url, dataDir string) (*exec.Cmd, error) {
 	}
 	return nil, exec.Command(opener, url).Start()
 }
+
+func openOfficialLauncher() (string, error) {
+	if path, err := exec.LookPath("minecraft-launcher"); err == nil {
+		return "launcher", exec.Command(path).Start()
+	}
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "open"
+	}
+	return "download", exec.Command(opener, "https://www.minecraft.net/download").Start()
+}

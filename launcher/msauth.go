@@ -335,3 +335,20 @@ func doJSON(req *http.Request, out any) error {
 	}
 	return nil
 }
+
+// validClientID: an Azure application (client) ID is a GUID.
+func validClientID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i, r := range s {
+		if i == 8 || i == 13 || i == 18 || i == 23 {
+			if r != '-' {
+				return false
+			}
+		} else if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+			return false
+		}
+	}
+	return true
+}

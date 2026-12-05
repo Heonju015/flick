@@ -391,6 +391,7 @@ function renderSettings() {
   $("#optSwitch").classList.toggle("on", s.optimization);
   $("#closeSwitch").classList.toggle("on", s.closeOnLaunch);
   $("#homePath").textContent = state.home;
+  if (document.activeElement !== $("#clientId")) $("#clientId").value = s.msClientId || "";
   $("#aboutVer").textContent = "v" + state.version;
   $("#aboutMc").textContent = state.minecraft;
   $("#aboutFabric").textContent = state.fabric;
@@ -400,6 +401,11 @@ $("#mem").oninput = (e) => { setRange(e.target, +e.target.value); $("#memLabel")
 $("#mem").onchange = (e) => saveSettings({ memoryMb: +e.target.value });
 $("#optSwitch").onclick = (e) => saveSettings({ optimization: !e.target.classList.contains("on") });
 $("#closeSwitch").onclick = (e) => saveSettings({ closeOnLaunch: !e.target.classList.contains("on") });
+$("#clientId").onchange = (e) => guarded(async () => {
+  await api("/api/settings", { msClientId: e.target.value.trim() });
+  await refresh();
+  toast(e.target.value.trim() ? "앱 ID를 저장했습니다. 계정 창에서 바로 로그인할 수 있어요" : "앱 ID를 지웠습니다");
+});
 $("#openHome").onclick = () => guarded(() => api("/api/profiles/open", { id: "" }));
 
 // ------------------------------------------------------------ accounts
@@ -427,23 +433,59 @@ function renderAccounts() {
       renderAccounts();
     });
   }));
-  const ready = state.settings.msReady;
-  $("#msLogin").disabled = !ready;
-  $("#msNote").classList.toggle("hidden", ready);
 }
 
-$("#msLogin").onclick = () => {
-  const w = window.open("/auth/microsoft?t=" + encodeURIComponent(token), "mslogin", "width=520,height=680");
-  const before = state.accounts.length;
-  const timer = setInterval(async () => {
+// Microsoft sign-in. With an app ID: Microsoft's own sign-in page in a popup. Without one: the official
+// Minecraft launcher opens, the player signs in there, and the account shows up here by itself.
+let msTimer = null;
+function stopWaiting() {
+  clearInterval(msTimer);
+  msTimer = null;
+  $("#msWait").classList.add("hidden");
+  $("#msLogin").disabled = false;
+}
+
+function waitForAccount(isDone, timeoutMs) {
+  const known = new Set(state.accounts.map((a) => a.key));
+  const until = Date.now() + timeoutMs;
+  clearInterval(msTimer);
+  msTimer = setInterval(async () => {
     await refresh().catch(() => {});
-    renderAccounts();
-    if (!w || w.closed || state.accounts.length > before) {
-      clearInterval(timer);
-      if (state.accounts.length > before) toast(`${selectedAccount()?.name || ""} 계정으로 로그인했습니다`);
+    const fresh = state.accounts.find((a) => !known.has(a.key) && a.kind !== "offline");
+    if (fresh) {
+      stopWaiting();
+      await api("/api/select", { account: fresh.key }).catch(() => {});
+      await refresh().catch(() => {});
+      renderAccounts();
+      toast(`${fresh.name} 계정으로 로그인했습니다`);
+    } else if (isDone() || Date.now() > until) {
+      stopWaiting();
+    } else if (!state.settings.msReady && Date.now() > until - 15 * 60e3 + 120e3) {
+      // Some launcher versions keep their session where other programs cannot read it.
+      $("#msWaitText").textContent = "로그인했는데 연결되지 않으면, 공식 런처를 완전히 껐다 켜 보세요. 그래도 안 되면 Prism Launcher에 로그인하면 확실히 연결됩니다.";
     }
   }, 1500);
-};
+}
+
+$("#msLogin").onclick = () => guarded(async () => {
+  if (state.settings.msReady) {
+    const w = window.open("/auth/microsoft?t=" + encodeURIComponent(token), "mslogin", "width=520,height=680");
+    waitForAccount(() => !w || w.closed, 10 * 60e3);
+    return;
+  }
+  const res = await api("/api/accounts/official", {});
+  $("#msLogin").disabled = true;
+  $("#msWait").classList.remove("hidden");
+  if (res.opened === "download") {
+    $("#msWaitTitle").textContent = "마인크래프트 런처 설치가 필요해요";
+    $("#msWaitText").textContent = "열린 페이지에서 공식 런처를 설치하고 Microsoft 계정으로 로그인하세요. 로그인하면 여기에 자동으로 연결됩니다.";
+  } else {
+    $("#msWaitTitle").textContent = "Microsoft 로그인 대기 중…";
+    $("#msWaitText").textContent = "열린 마인크래프트 런처에서 Microsoft 계정으로 로그인하세요. 로그인하면 여기에 자동으로 연결됩니다.";
+  }
+  waitForAccount(() => false, 15 * 60e3);
+});
+$("#msCancel").onclick = stopWaiting;
 
 $("#offlineForm").onsubmit = (e) => {
   e.preventDefault();

@@ -264,3 +264,8 @@ select option { background: #1a1830; }
   background: rgba(30, 27, 56, .98); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0, 0, 0, .5); transition: .25s; z-index: 30; max-width: 70vw; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.err { border-color: rgba(255, 107, 139, .45); color: #ffd0da; }
+
+.waiting { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px; border-radius: 12px; background: rgba(167, 123, 255, .08); border: 1px solid rgba(167, 123, 255, .25); }
+.waiting div { flex: 1; min-width: 0; }
+.waiting b { display: block; font-weight: 600; font-size: 13px; }
+.waiting small { color: var(--sub); font-size: 12px; line-height: 1.5; }

@@ -116,6 +116,8 @@
       <label>메모리 <small id="memLabel"></small><input type="range" id="mem" min="1024" step="512"></label>
       <div class="switch-row"><div><b>최적화 모드</b><small>Sodium · Lithium · FerriteCore로 FPS 향상</small></div><button class="switch" id="optSwitch"></button></div>
       <div class="switch-row"><div><b>게임 시작 후 런처 닫기</b><small>게임이 켜지면 이 창을 닫습니다</small></div><button class="switch" id="closeSwitch"></button></div>
+      <label>Microsoft 앱 ID <small>선택</small>
+        <input id="clientId" placeholder="Azure 앱 (클라이언트) ID — 넣으면 런처 안에서 바로 로그인" spellcheck="false" autocomplete="off"></label>
       <div class="switch-row"><div><b>설치 폴더</b><small id="homePath"></small></div><button class="btn" id="openHome">열기</button></div>
     </div>
     <div class="about">bambam <span id="aboutVer"></span> · Minecraft <span id="aboutMc"></span> · Fabric <span id="aboutFabric"></span></div>
@@ -130,7 +132,11 @@
     <div class="sheet-head"><h3>계정</h3><button class="icon-btn" data-close><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="accList" class="acc-list"></div>
     <button class="ms" id="msLogin"><span class="mslogo"><i></i><i></i><i></i><i></i></span>Microsoft 계정으로 로그인</button>
-    <p class="note hidden" id="msNote">Microsoft 로그인용 앱 ID가 이 빌드에 없습니다. 공식 런처 / Prism Launcher에 로그인돼 있으면 그 계정이 자동으로 보입니다.</p>
+    <div class="waiting hidden" id="msWait">
+      <span class="spin"></span>
+      <div><b id="msWaitTitle">Microsoft 로그인 대기 중…</b><small id="msWaitText">열린 마인크래프트 런처에서 Microsoft 계정으로 로그인하세요. 로그인하면 여기에 자동으로 연결됩니다.</small></div>
+      <button class="link" id="msCancel">취소</button>
+    </div>
     <div class="or"><span>또는 오프라인 (싱글플레이)</span></div>
     <form class="offline" id="offlineForm"><input id="offlineName" placeholder="닉네임 (영문 3~16자)" maxlength="16"><button class="btn">추가</button></form>
   </div>

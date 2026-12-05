@@ -269,6 +269,10 @@ func (a *app) routes() http.Handler {
 		"/api/modrinth/search":  a.apiSearch,
 		"/api/accounts/offline": a.apiAccountOffline,
 		"/api/accounts/remove":  a.apiAccountRemove,
+		"/api/accounts/official": func(*http.Request) (any, error) {
+			how, err := openOfficialLauncher()
+			return map[string]string{"opened": how}, err
+		},
 	}
 	for path, h := range api {
 		h := h
@@ -394,6 +398,7 @@ func (a *app) apiState(r *http.Request) (any, error) {
 			"optimization":  a.cfg.Optimization,
 			"closeOnLaunch": a.cfg.CloseOnLaunch,
 			"msReady":       clientID(a.cfg) != "",
+			"msClientId":    a.cfg.MSClientID,
 			"maxMemoryMb":   maxMemoryMB(),
 		},
 	}, nil
@@ -401,9 +406,10 @@ func (a *app) apiState(r *http.Request) (any, error) {
 
 func (a *app) apiSettings(r *http.Request) (any, error) {
 	var in struct {
-		MemoryMB      *int  `json:"memoryMb"`
-		Optimization  *bool `json:"optimization"`
-		CloseOnLaunch *bool `json:"closeOnLaunch"`
+		MemoryMB      *int    `json:"memoryMb"`
+		Optimization  *bool   `json:"optimization"`
+		CloseOnLaunch *bool   `json:"closeOnLaunch"`
+		MSClientID    *string `json:"msClientId"`
 	}
 	if err := decode(r, &in); err != nil {
 		return nil, err
@@ -418,6 +424,13 @@ func (a *app) apiSettings(r *http.Request) (any, error) {
 	}
 	if in.CloseOnLaunch != nil {
 		a.cfg.CloseOnLaunch = *in.CloseOnLaunch
+	}
+	if in.MSClientID != nil {
+		id := strings.TrimSpace(*in.MSClientID)
+		if id != "" && !validClientID(id) {
+			return nil, bad("앱 ID 형식이 아닙니다 (xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)")
+		}
+		a.cfg.MSClientID = id
 	}
 	a.save()
 	return map[string]bool{"ok": true}, nil
