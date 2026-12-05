@@ -140,13 +140,66 @@ public final class FeatureSettings {
 
     /** A glowing ring that floats up and down around the entity you last hit. Visual only. */
     public static final class TargetAuraConfig extends ModuleConfig {
-        /** Ring bobbing speed, percent. */
+        public enum Style implements Labeled {
+            RING("bimbimbambam.opt.aura.ring"),
+            ORBIT("bimbimbambam.opt.aura.orbit"),
+            HALO("bimbimbambam.opt.aura.halo"),
+            PULSE("bimbimbambam.opt.aura.pulse"),
+            HELIX("bimbimbambam.opt.aura.helix");
+
+            private final String key;
+
+            Style(String key) { this.key = key; }
+
+            @Override
+            public String translationKey() { return key; }
+        }
+
+        public Style style = Style.RING;
+        /** Animation speed, percent. */
         public int speed = 100;
-        /** Fading trail behind the ring. */
+        /** Fading trail behind the ring / orbs. */
         public boolean trail = true;
 
         @Override
-        void sanitize() { speed = clamp(speed, 25, 300); }
+        void sanitize() {
+            if (style == null) style = Style.RING;
+            speed = clamp(speed, 25, 300);
+        }
+    }
+
+    /** Extra particles on every hit you land. Client-side only. */
+    public static final class HitParticlesConfig extends ModuleConfig {
+        public enum Style implements Labeled {
+            THEME("bimbimbambam.opt.hit.theme"),
+            CRIT("bimbimbambam.opt.hit.crit"),
+            MAGIC("bimbimbambam.opt.hit.magic"),
+            HEARTS("bimbimbambam.opt.hit.hearts"),
+            FLAME("bimbimbambam.opt.hit.flame"),
+            SOUL("bimbimbambam.opt.hit.soul"),
+            SPARK("bimbimbambam.opt.hit.spark"),
+            TOTEM("bimbimbambam.opt.hit.totem"),
+            FIREWORK("bimbimbambam.opt.hit.firework"),
+            BLOOD("bimbimbambam.opt.hit.blood");
+
+            private final String key;
+
+            Style(String key) { this.key = key; }
+
+            @Override
+            public String translationKey() { return key; }
+        }
+
+        public Style style = Style.THEME;
+        public int amount = 10;
+        /** Vanilla crit stars on every hit, on top of the chosen style. */
+        public boolean alwaysCrit = false;
+
+        @Override
+        void sanitize() {
+            if (style == null) style = Style.THEME;
+            amount = clamp(amount, 1, 40);
+        }
     }
 
     public static final class LowFireConfig extends ModuleConfig {
@@ -200,6 +253,7 @@ public final class FeatureSettings {
 
     public CrosshairConfig crosshair = new CrosshairConfig();
     public TargetAuraConfig targetAura = new TargetAuraConfig();
+    public HitParticlesConfig hitParticles = new HitParticlesConfig();
     public ModuleConfig fullbright = new ModuleConfig();
     public ModuleConfig noHurtCam = new ModuleConfig();
     public LowFireConfig lowFire = new LowFireConfig();
@@ -229,6 +283,7 @@ public final class FeatureSettings {
         if (notifications == null) notifications = d.notifications;
         if (crosshair == null) crosshair = d.crosshair;
         if (targetAura == null) targetAura = d.targetAura;
+        if (hitParticles == null) hitParticles = d.hitParticles;
         if (fullbright == null) fullbright = d.fullbright;
         if (noHurtCam == null) noHurtCam = d.noHurtCam;
         if (lowFire == null) lowFire = d.lowFire;
@@ -239,7 +294,7 @@ public final class FeatureSettings {
         if (chatTimestamps == null) chatTimestamps = d.chatTimestamps;
 
         for (ModuleConfig c : new ModuleConfig[] {watermark, arrayList, fps, cps, coords, ping, speed, clock, server,
-                keystrokes, armor, potions, targetHud, notifications, crosshair, targetAura, fullbright, noHurtCam, lowFire,
+                keystrokes, armor, potions, targetHud, notifications, crosshair, targetAura, hitParticles, fullbright, noHurtCam, lowFire,
                 clearWeather, timeChanger, zoom, autoSprint, chatTimestamps}) {
             c.sanitize();
         }

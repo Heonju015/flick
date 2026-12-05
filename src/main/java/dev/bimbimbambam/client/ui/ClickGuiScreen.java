@@ -31,7 +31,7 @@ import net.minecraft.util.Util;
  * module's settings inside the same window. Typing anywhere searches every module.
  */
 public final class ClickGuiScreen extends BaseScreen {
-    private static final int RADIUS = 10, NAV_H = 20, CARD_H = 42, CARD_GAP = 6;
+    private static final int RADIUS = 10, NAV_H = 20, CARD_H = 36, CARD_GAP = 5;
     private static final long OPEN_MS = 220, CARD_IN_MS = 240, CARD_STAGGER_MS = 22;
     /** Pages: every category, then CLIENT. */
     private static final int CLIENT_TAB = Category.values().length;
@@ -432,21 +432,21 @@ public final class ClickGuiScreen extends BaseScreen {
                 if (count > 0) {
                     String n = String.valueOf(count);
                     uiText(ctx, textRenderer, n, r.x() + r.w() - 7 - uiWidth(textRenderer, n), r.y() + 6,
-                            argb(on ? ACCENT : SUBTEXT, 0.9f * a), false);
+                            argb(on ? ACCENT : SUBTEXT, (on ? 0.9f : 0.5f) * a), false);
                 }
             }
         }
 
-        // HUD editor button.
+        // HUD editor button: outlined, fills in on hover.
         boolean hover = editorButton.contains(mx, my);
-        round(ctx, editorButton, 5, argb(ACCENT, (hover ? 0.95f : 0.80f) * a));
-        hGradient(ctx, editorButton.x() + 3, editorButton.y(), editorButton.w() - 6, 1, 0xFFFFFF, 0xFFFFFF, 0.3f * a);
+        round(ctx, editorButton, 5, argb(ACCENT, (hover ? 0.22f : 0.08f) * a));
+        outline(ctx, editorButton, ACCENT, ACCENT_2, (hover ? 0.9f : 0.5f) * a);
         Text label = Text.translatable("bimbimbambam.gui.hud_editor");
         String str = uiTrim(textRenderer, label.getString(), editorButton.w() - 24);
         int tw = 12 + uiWidth(textRenderer, str);
         int bx = editorButton.x() + (editorButton.w() - tw) / 2;
-        icon(ctx, Icon.MOVE, bx, editorButton.y() + 6, argb(ON_ACCENT, a));
-        uiText(ctx, textRenderer, str, bx + 12, editorButton.y() + 6, argb(ON_ACCENT, a), false);
+        icon(ctx, Icon.MOVE, bx, editorButton.y() + 6, argb(ACCENT, a));
+        uiText(ctx, textRenderer, str, bx + 12, editorButton.y() + 6, argb(TEXT, a), false);
     }
 
     private void drawHeader(DrawContext ctx, float a, int mx, int my, long now) {
@@ -479,7 +479,6 @@ public final class ClickGuiScreen extends BaseScreen {
         uiText(ctx, textRenderer, uiTrim(textRenderer, sub.getString(), maxW), x, win.y() + 27, argb(SUBTEXT, a), false);
 
         if (detail == null) drawSearch(ctx, a, mx, my, now);
-        ctx.fill(content.x(), win.y() + 40, content.x() + content.w(), win.y() + 41, argb(SURFACE, 0.05f * a));
     }
 
     private void drawSearch(DrawContext ctx, float a, int mx, int my, long now) {
@@ -530,37 +529,27 @@ public final class ClickGuiScreen extends BaseScreen {
     }
 
     private Rect dotsRect(Rect c) {
-        return new Rect(c.x() + c.w() - 22, c.y() + c.h() - 15, 16, 11);
+        return new Rect(c.x() + c.w() - 52, c.y() + (c.h() - 12) / 2, 16, 12);
     }
 
+    /** Flat card: accent bar when on, name and description, switch; "⋯" (settings) appears on hover. */
     private void drawCard(DrawContext ctx, float a, int mx, int my, Rect c, Module m, float on, float hover) {
-        round(ctx, c, 7, argb(SURFACE, (0.04f + 0.035f * hover) * a));
-        if (on > 0.01f) {
-            round(ctx, c, 7, argb(ACCENT, 0.06f * on * a));
-            outline(ctx, c, ACCENT, ACCENT_2, 0.55f * on * a);
-        } else {
-            outline(ctx, c, SURFACE, SURFACE, 0.05f * a);
+        round(ctx, c, 6, argb(SURFACE, (0.035f + 0.035f * hover) * a));
+        if (on > 0.01f) round(ctx, c.x() + 4, c.y() + 9, 2, c.h() - 18, 1, argb(lerpRgb(ACCENT_2, ACCENT, on), on * a));
+
+        int tx = c.x() + 13, textW = c.w() - 13 - (hover > 0.05f ? 58 : 38);
+        uiText(ctx, textRenderer, ellipsize(m.name().getString(), textW), tx, c.y() + 8,
+                argb(lerpRgb(SUBTEXT, TEXT, 0.55f + 0.45f * on), a), false);
+        uiText(ctx, textRenderer, ellipsize(m.description().getString(), textW), tx, c.y() + 20,
+                argb(SUBTEXT, 0.8f * a), false);
+
+        toggle(ctx, new Rect(c.x() + c.w() - 32, c.y() + (c.h() - 12) / 2, 22, 12), on, a);
+        if (hover > 0.05f) {
+            Rect dots = dotsRect(c);
+            boolean dh = dots.contains(mx, my);
+            if (dh) round(ctx, dots, 4, argb(SURFACE, 0.10f * a));
+            icon(ctx, Icon.DOTS, dots.x() + 4, dots.y() + 2, argb(dh ? ACCENT : SUBTEXT, hover * a));
         }
-
-        // Icon tile with the module's initial.
-        Rect tile = new Rect(c.x() + 8, c.y() + 10, 22, 22);
-        round(ctx, tile, 6, argb(lerpRgb(TRACK_OFF, ACCENT, on), (0.55f + 0.45f * on) * a));
-        if (on > 0.01f) hGradient(ctx, tile.x() + 3, tile.y(), tile.w() - 6, 1, 0xFFFFFF, 0xFFFFFF, 0.35f * on * a);
-        String name = m.name().getString();
-        String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
-        uiText(ctx, textRenderer, initial, tile.x() + (tile.w() - uiWidth(textRenderer, initial)) / 2 + 1, tile.y() + 7,
-                argb(lerpRgb(TEXT, ON_ACCENT, on), a), false);
-
-        int tx = c.x() + 37;
-        uiText(ctx, textRenderer, ellipsize(name, c.w() - 37 - 34), tx, c.y() + 10, argb(TEXT, a), false);
-        uiText(ctx, textRenderer, ellipsize(m.description().getString(), c.w() - 37 - 24), tx, c.y() + 23,
-                argb(SUBTEXT, 0.9f * a), false);
-
-        toggle(ctx, new Rect(c.x() + c.w() - 30, c.y() + 8, 22, 12), on, a);
-        Rect dots = dotsRect(c);
-        boolean dh = dots.contains(mx, my);
-        if (dh) round(ctx, dots, 4, argb(SURFACE, 0.12f * a));
-        icon(ctx, Icon.DOTS, dots.x() + 4, dots.y() + 1, argb(dh ? ACCENT : SUBTEXT, a));
     }
 
     private String ellipsize(String s, int maxW) {

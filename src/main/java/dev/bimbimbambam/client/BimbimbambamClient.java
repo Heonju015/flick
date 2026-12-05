@@ -6,11 +6,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.bimbimbambam.client.feature.ClientState;
+import dev.bimbimbambam.client.feature.HitParticles;
 import dev.bimbimbambam.client.feature.FeatureSettings.ChatConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.ClockConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.CrosshairConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.LowFireConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig;
+import dev.bimbimbambam.client.feature.FeatureSettings.HitParticlesConfig;
 import dev.bimbimbambam.client.feature.FeatureSettings.TimeConfig;
 import dev.bimbimbambam.client.hud.HudRenderer;
 import dev.bimbimbambam.client.hud.TargetAura;
@@ -90,7 +92,10 @@ public final class BimbimbambamClient implements ClientModInitializer {
         new TargetAura(settings).register();
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient() && entity instanceof LivingEntity living) ClientState.onAttack(living);
+            if (world.isClient() && entity instanceof LivingEntity living) {
+                ClientState.onAttack(living);
+                HitParticles.onHit(settings, living);
+            }
             return ActionResult.PASS;
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.clearTarget());
@@ -153,9 +158,19 @@ public final class BimbimbambamClient implements ClientModInitializer {
                                         v -> c.highlightTarget = v))),
                 new ConfigModule<>("target_aura", Category.VISUAL, settings, store, s -> s.features.targetAura,
                         (TargetAuraConfig c) -> List.of(
+                                Option.choice("bimbimbambam.opt.style", TargetAuraConfig.Style.values(),
+                                        () -> c.style, v -> c.style = v),
                                 Option.integer("bimbimbambam.opt.speed", 25, 300, 25, "bimbimbambam.opt.value.percent",
                                         () -> c.speed, v -> c.speed = v),
                                 Option.bool("bimbimbambam.opt.trail", () -> c.trail, v -> c.trail = v))),
+                new ConfigModule<>("hit_particles", Category.VISUAL, settings, store, s -> s.features.hitParticles,
+                        (HitParticlesConfig c) -> List.of(
+                                Option.choice("bimbimbambam.opt.style", HitParticlesConfig.Style.values(),
+                                        () -> c.style, v -> c.style = v),
+                                Option.integer("bimbimbambam.opt.amount", 1, 40, 1, "bimbimbambam.opt.value.ticks",
+                                        () -> c.amount, v -> c.amount = v),
+                                Option.bool("bimbimbambam.opt.always_crit", () -> c.alwaysCrit,
+                                        v -> c.alwaysCrit = v))),
                 new ConfigModule<>("fullbright", Category.VISUAL, settings, store, s -> s.features.fullbright),
                 new ConfigModule<>("no_hurt_cam", Category.VISUAL, settings, store, s -> s.features.noHurtCam),
                 new ConfigModule<>("low_fire", Category.VISUAL, settings, store, s -> s.features.lowFire,

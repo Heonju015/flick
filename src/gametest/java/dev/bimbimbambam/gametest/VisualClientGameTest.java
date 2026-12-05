@@ -24,7 +24,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             FeatureSettings f = BimbimbambamClient.settings().features;
             for (ModuleConfig c : new ModuleConfig[] {f.watermark, f.arrayList, f.fps, f.cps, f.coords, f.ping,
                     f.speed, f.clock, f.server, f.keystrokes, f.armor, f.potions, f.targetHud, f.notifications,
-                    f.crosshair, f.targetAura, f.fullbright, f.noHurtCam, f.lowFire, f.clearWeather, f.timeChanger, f.zoom,
+                    f.crosshair, f.targetAura, f.hitParticles, f.fullbright, f.noHurtCam, f.lowFire, f.clearWeather, f.timeChanger, f.zoom,
                     f.autoSprint, f.chatTimestamps}) {
                 c.enabled = true;
             }
@@ -49,6 +49,8 @@ public final class VisualClientGameTest implements FabricClientGameTest {
                 for (var e : client.world.getEntities()) {
                     if (e instanceof net.minecraft.entity.decoration.ArmorStandEntity stand) {
                         dev.bimbimbambam.client.feature.ClientState.onAttack(stand);
+                        f0().hitParticles.amount = 30;
+                        dev.bimbimbambam.client.feature.HitParticles.onHit(BimbimbambamClient.settings(), stand);
                     }
                 }
             });
@@ -60,6 +62,30 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.takeScreenshot("bimbimbambam-hud");
             ctx.waitTicks(7); // ring at another height
             ctx.takeScreenshot("bimbimbambam-target-aura");
+            for (var style : new dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig.Style[] {
+                    dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig.Style.ORBIT,
+                    dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig.Style.HALO,
+                    dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig.Style.PULSE,
+                    dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig.Style.HELIX}) {
+                ctx.runOnClient(client -> {
+                    f0().targetHud.enabled = false; // it sits over the target; aura only here
+                    f0().targetAura.style = style;
+                    for (var e : client.world.getEntities()) {
+                        if (e instanceof net.minecraft.entity.decoration.ArmorStandEntity stand) {
+                            dev.bimbimbambam.client.feature.ClientState.onAttack(stand);
+                            f0().hitParticles.style = dev.bimbimbambam.client.feature.FeatureSettings.HitParticlesConfig.Style
+                                    .values()[style.ordinal() * 2 % 10];
+                            dev.bimbimbambam.client.feature.HitParticles.onHit(BimbimbambamClient.settings(), stand);
+                        }
+                    }
+                });
+                ctx.waitTicks(3);
+                ctx.takeScreenshot("bimbimbambam-aura-" + style.name().toLowerCase());
+            }
+            ctx.runOnClient(client -> {
+                f0().targetHud.enabled = true;
+                f0().targetAura.style = dev.bimbimbambam.client.feature.FeatureSettings.TargetAuraConfig.Style.RING;
+            });
 
             // Hold W + left-click + jump for keystrokes/CPS.
             ctx.getInput().holdKey(GLFW.GLFW_KEY_W);
@@ -145,5 +171,9 @@ public final class VisualClientGameTest implements FabricClientGameTest {
     private static void click(ClientGameTestContext ctx, double x, double y) {
         ctx.getInput().setCursorPos(x, y);
         ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+    }
+
+    private static FeatureSettings f0() {
+        return BimbimbambamClient.settings().features;
     }
 }
