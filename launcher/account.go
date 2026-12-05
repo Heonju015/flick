@@ -91,9 +91,97 @@ func findAccounts() []Account {
 			out = append(out, a)
 		}
 	}
+	// Launchers that keep accounts in a database rather than a JSON file.
+	for _, a := range modrinthAccounts() {
+		key := a.UUID + a.Token
+		if a.Token == "" || a.UUID == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, a)
+	}
 	// Freshest token first.
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Expires.After(out[j].Expires) })
 	return out
+}
+
+// modrinthDBs lists the Modrinth App account databases to try. Modrinth keeps
+// logged-in sessions in app.db (table minecraft_users), beside its settings.
+// The settings dir is dirs::data_dir()/<app id>, overridable by THESEUS_CONFIG_DIR.
+func modrinthDBs() []string {
+	var bases []string
+	if env := os.Getenv("THESEUS_CONFIG_DIR"); env != "" {
+		bases = append(bases, env)
+	}
+	home, _ := os.UserHomeDir()
+	var dataDir string
+	switch runtime.GOOS {
+	case "windows":
+		dataDir = os.Getenv("APPDATA") // dirs::data_dir() -> Roaming
+	case "darwin":
+		dataDir = filepath.Join(home, "Library", "Application Support")
+	default:
+		if x := os.Getenv("XDG_DATA_HOME"); x != "" {
+			dataDir = x
+		} else {
+			dataDir = filepath.Join(home, ".local", "share")
+		}
+	}
+	if dataDir != "" {
+		// The exact app-id folder is set by the app shell; try the known names.
+		for _, id := range []string{"com.modrinth.ModrinthApp", "ModrinthApp", "com.modrinth.theseus"} { // unverified: folder name
+			bases = append(bases, filepath.Join(dataDir, id))
+		}
+	}
+	var out []string
+	for _, b := range bases {
+		out = append(out, filepath.Join(b, "app.db"))
+	}
+	return out
+}
+
+// modrinthAccounts reads logged-in sessions from the Modrinth App database.
+func modrinthAccounts() []Account {
+	for _, path := range modrinthDBs() {
+		if _, err := os.Stat(path); err != nil {
+			continue
+		}
+		db, err := openSQLite(path)
+		if err != nil {
+			continue
+		}
+		root, err := db.sqliteFindTable("minecraft_users")
+		if err != nil {
+			continue
+		}
+		rows, err := db.readTable(root)
+		if err != nil {
+			continue
+		}
+		// Columns: uuid, active, username, access_token, refresh_token, expires.
+		var out []Account
+		for _, r := range rows {
+			if len(r) < 6 {
+				continue
+			}
+			uuid, _ := r[0].(string)
+			name, _ := r[2].(string)
+			token, _ := r[3].(string)
+			var exp time.Time
+			if secs, ok := r[5].(int64); ok && secs > 0 {
+				exp = time.Unix(secs, 0)
+			}
+			if uuid == "" || token == "" {
+				continue
+			}
+			out = append(out, Account{Name: name, UUID: strings.ReplaceAll(uuid, "-", ""),
+				Token: token, Expires: exp, Source: "Modrinth"})
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	return nil
 }
 
 func parseOfficial(raw []byte) []Account {
