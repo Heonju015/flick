@@ -35,7 +35,15 @@ public final class ClickGuiScreen extends BaseScreen {
     private static final long OPEN_MS = 220, CARD_IN_MS = 240, CARD_STAGGER_MS = 22;
     /** Pages: every category, then CLIENT. */
     private static final int CLIENT_TAB = Category.values().length;
-    private static final Icon[] TAB_ICONS = {Icon.HUD, Icon.VISUAL, Icon.UTILITY, Icon.CLIENT};
+    /** One per {@link Category} in declaration order, then CLIENT. */
+    private static final Icon[] TAB_ICONS = tabIcons();
+
+    private static Icon[] tabIcons() {
+        Icon[] icons = new Icon[Category.values().length + 1];
+        for (Category c : Category.values()) icons[c.ordinal()] = Icon.valueOf(c.name());
+        icons[icons.length - 1] = Icon.CLIENT;
+        return icons;
+    }
     /** Remembered across openings. */
     private static int lastTab;
 

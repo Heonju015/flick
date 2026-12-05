@@ -1,5 +1,6 @@
 package dev.bimbimbambam.client.module;
 
+import dev.bimbimbambam.client.KeySlot;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -29,6 +30,14 @@ public interface Module {
      * @param inGame true when a world is loaded, no screen is open and the window has focus
      */
     void onTick(MinecraftClient client, boolean inGame);
+
+    /** Runs at the end of every client tick, after entities have ticked. */
+    default void onEndTick(MinecraftClient client) { }
+
+    /** In-game on/off key for this module, or null when it has none. */
+    default KeySlot toggleKey() {
+        return null;
+    }
 
     /** Abort anything in flight; called when the GUI opens. */
     void cancel(MinecraftClient client);

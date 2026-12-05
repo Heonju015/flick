@@ -5,6 +5,7 @@ import org.lwjgl.glfw.GLFW;
 import dev.bimbimbambam.client.BimbimbambamClient;
 import dev.bimbimbambam.client.feature.FeatureSettings;
 import dev.bimbimbambam.client.feature.FeatureSettings.ModuleConfig;
+import dev.bimbimbambam.client.module.Category;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
 import dev.bimbimbambam.client.ui.HudEditorScreen;
 import dev.bimbimbambam.client.ui.Ui.Rect;
@@ -120,6 +121,21 @@ public final class VisualClientGameTest implements FabricClientGameTest {
                     net.minecraft.client.gui.hud.debug.DebugHudEntryVisibility.IN_OVERLAY));
             if (drawnWithDebugLine == 0) throw new AssertionError("an always-on debug line hides the HUD");
 
+            // Combat modules: ESP (2D box) on a second player is not possible in singleplayer, so this
+            // only checks that the combat hooks (render, HUD, mixins) run without crashing.
+            ctx.runOnClient(client -> {
+                BimbimbambamClient.settings().esp.enabled = true;
+                BimbimbambamClient.settings().noslow.enabled = true;
+                BimbimbambamClient.settings().crit.enabled = true;
+            });
+            ctx.waitTicks(5);
+            ctx.takeScreenshot("bimbimbambam-combat-on");
+            ctx.runOnClient(client -> {
+                BimbimbambamClient.settings().esp.enabled = false;
+                BimbimbambamClient.settings().noslow.enabled = false;
+                BimbimbambamClient.settings().crit.enabled = false;
+            });
+
             // Ported visuals: swing animation + view model, jump circle, title size, scoreboard.
             world.getServer().runCommand("scoreboard objectives add bbtest dummy \"Bambam\"");
             world.getServer().runCommand("scoreboard objectives setdisplay sidebar bbtest");
@@ -167,14 +183,23 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_P, 3);
             ctx.waitForScreen(ClickGuiScreen.class);
             ctx.waitTicks(5);
-            for (int tab = 0; tab < 4; tab++) {
+            for (int tab = 0; tab <= Category.values().length; tab++) {
                 clickTab(ctx, tab);
                 ctx.waitTicks(8);
                 ctx.takeScreenshot("bimbimbambam-gui-tab" + tab);
             }
 
+            // Combat module settings: right-click the AutoMace card (decimal slider, choices, keys).
+            clickTab(ctx, Category.COMBAT.ordinal());
+            ctx.waitTicks(3);
+            rightClickRect(ctx, gui -> gui.cardRect(3));
+            ctx.waitTicks(8);
+            ctx.takeScreenshot("bimbimbambam-gui-combat-settings");
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(2);
+
             // Turning a module on with a click shows it on the HUD (players reported "nothing shows").
-            clickTab(ctx, 0);
+            clickTab(ctx, Category.HUD.ordinal());
             ctx.waitTicks(3);
             ctx.runOnClient(client -> {
                 FeatureSettings f = f0();
@@ -198,7 +223,7 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(5);
 
             // Module settings inside the window: right-click the first card of the HUD page.
-            clickTab(ctx, 0);
+            clickTab(ctx, Category.HUD.ordinal());
             ctx.waitTicks(3);
             double[] card = ctx.computeOnClient(client -> {
                 Rect r = ((ClickGuiScreen) client.currentScreen).cardRect(1); // module list
@@ -236,6 +261,16 @@ public final class VisualClientGameTest implements FabricClientGameTest {
             return new double[] {(r.x() + r.w() / 2.0) * f, (r.y() + r.h() / 2.0) * f};
         });
         click(ctx, p[0], p[1]);
+    }
+
+    private static void rightClickRect(ClientGameTestContext ctx, java.util.function.Function<ClickGuiScreen, Rect> which) {
+        double[] p = ctx.computeOnClient(client -> {
+            Rect r = which.apply((ClickGuiScreen) client.currentScreen);
+            double f = client.getWindow().getScaleFactor();
+            return new double[] {(r.x() + r.w() / 2.0) * f, (r.y() + r.h() / 2.0) * f};
+        });
+        ctx.getInput().setCursorPos(p[0], p[1]);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
     }
 
     private static void clickTab(ClientGameTestContext ctx, int tab) {

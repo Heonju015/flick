@@ -39,13 +39,43 @@ import dev.bimbimbambam.client.module.hud.TargetHud;
 import dev.bimbimbambam.client.module.hud.TextHud;
 import dev.bimbimbambam.client.module.hud.WatermarkHud;
 import dev.bimbimbambam.client.module.option.Option;
+import dev.bimbimbambam.client.module.combat.AnchorMacroModule;
+import dev.bimbimbambam.client.module.combat.AuraModule;
+import dev.bimbimbambam.client.module.combat.AutoMaceModule;
+import dev.bimbimbambam.client.module.combat.BackTrackModule;
+import dev.bimbimbambam.client.module.combat.BlinkModule;
+import dev.bimbimbambam.client.module.combat.CritModule;
+import dev.bimbimbambam.client.module.combat.CrystalAuraModule;
+import dev.bimbimbambam.client.module.combat.EspModule;
+import dev.bimbimbambam.client.module.combat.FlickModule;
+import dev.bimbimbambam.client.module.combat.HitSelectModule;
+import dev.bimbimbambam.client.module.combat.InventoryTotemModule;
+import dev.bimbimbambam.client.module.combat.KeepDistanceModule;
+import dev.bimbimbambam.client.module.combat.KnockbackModule;
+import dev.bimbimbambam.client.module.combat.LagModule;
+import dev.bimbimbambam.client.module.combat.NoClipModule;
+import dev.bimbimbambam.client.module.combat.NoSlowModule;
+import dev.bimbimbambam.client.module.combat.PearlCatchModule;
+import dev.bimbimbambam.client.module.combat.PlayerFreezeModule;
+import dev.bimbimbambam.client.module.combat.PrinterModule;
+import dev.bimbimbambam.client.module.combat.SafeAnchorModule;
+import dev.bimbimbambam.client.module.combat.SpearModule;
 import dev.bimbimbambam.client.ui.ClickGuiScreen;
+import dev.bimbimbambam.client.ui.ProxyScreen;
 import dev.bimbimbambam.client.ui.Ui;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.util.InputUtil;
@@ -53,6 +83,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
+import net.minecraft.util.Identifier;
 
 /**
  * Keys are polled directly instead of registered as vanilla KeyBindings, so they
@@ -72,6 +103,7 @@ public final class BimbimbambamClient implements ClientModInitializer {
     private ModSettings settings;
     private List<Module> modules;
     private List<HudModule<?>> hudElements;
+    private KeyEdge[] toggleEdges;
 
     private static JumpCircles jumpCircles;
 
@@ -93,9 +125,15 @@ public final class BimbimbambamClient implements ClientModInitializer {
         current = settings;
         Ui.applyTheme(settings.theme);
 
+        ProxyManager.init(settings.proxy);
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof MultiplayerScreen) addProxyButton(screen, width);
+        });
+
         hudElements = createHud();
         List<Module> list = new ArrayList<>();
         // Display order inside each tab follows this list.
+        list.addAll(createCombat());
         list.addAll(hudElements);
         list.add(new ConfigModule<>("notifications", Category.HUD, settings, store, s -> s.features.notifications));
         list.addAll(createVisual());
@@ -112,6 +150,8 @@ public final class BimbimbambamClient implements ClientModInitializer {
                         Option.bool("bimbimbambam.opt.24h", () -> c.twentyFourHour, v -> c.twentyFourHour = v),
                         Option.bool("bimbimbambam.opt.seconds", () -> c.seconds, v -> c.seconds = v))));
         modules = List.copyOf(list);
+        toggleEdges = new KeyEdge[modules.size()];
+        for (int i = 0; i < toggleEdges.length; i++) toggleEdges[i] = new KeyEdge();
 
         hud = new HudRenderer(settings, hudElements);
         hud.register();
@@ -130,6 +170,52 @@ public final class BimbimbambamClient implements ClientModInitializer {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientState.clearTarget());
         ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            for (Module module : modules) module.onEndTick(client);
+        });
+    }
+
+    /** Combat / movement modules from bimbimbambam 1.0.103, with their render hooks. */
+    private List<Module> createCombat() {
+        EspModule esp = new EspModule(settings, store);
+        LagModule lag = new LagModule(settings, store);
+        BackTrackModule backTrack = new BackTrackModule(settings, store);
+        SpearModule spear = new SpearModule(settings, store);
+        PrinterModule printer = new PrinterModule(settings, store);
+        AuraModule aura = new AuraModule(settings, store);
+        SafeAnchorModule safeAnchor = new SafeAnchorModule(settings, store);
+        BlinkModule blink = new BlinkModule(settings, store);
+
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(backTrack.realPosRenderer()::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
+                new ServerPosRenderer(lag::serverPosBox, () -> LagSettings.SERVER_POS_COLOR)::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(
+                new ServerPosRenderer(blink::startBox, () -> BlinkSettings.START_POS_COLOR)::render);
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> spear.onFrame(MinecraftClient.getInstance()));
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> printer.onFrame(MinecraftClient.getInstance()));
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ctx -> aura.onFrame(MinecraftClient.getInstance()));
+        HudElementRegistry.addLast(Identifier.of("bimbimbambam", "esp"), esp::renderHud);
+
+        return List.of(new FlickModule(settings, store), spear, aura, new AutoMaceModule(settings, store),
+                new CritModule(settings, store), new HitSelectModule(settings, store),
+                new CrystalAuraModule(settings, store), new AnchorMacroModule(settings, store, safeAnchor), safeAnchor,
+                new InventoryTotemModule(settings, store), backTrack,
+                lag, blink, new KnockbackModule(settings, store), new KeepDistanceModule(settings, store),
+                new NoClipModule(settings, store), new NoSlowModule(settings, store), new PearlCatchModule(settings, store),
+                esp, new PlayerFreezeModule(settings, store), printer);
+    }
+
+    /** Proxy button at the top right of the Multiplayer (server list) screen. */
+    private void addProxyButton(Screen screen, int width) {
+        ProxySettings p = settings.proxy;
+        Text label = Text.translatable(p.active() ? "bimbimbambam.gui.proxy.button_on" : "bimbimbambam.gui.proxy.button_off");
+        ButtonWidget button = ButtonWidget.builder(label,
+                        b -> MinecraftClient.getInstance().setScreen(new ProxyScreen(screen, settings, store)))
+                .dimensions(width - 106, 6, 100, 20)
+                .tooltip(Tooltip.of(p.active() ? Text.literal(p.type.name() + " " + p.host + ":" + p.port)
+                        : Text.translatable("bimbimbambam.gui.proxy.button_tip")))
+                .build();
+        Screens.getButtons(screen).add(button);
     }
 
     private List<HudModule<?>> createHud() {
@@ -269,6 +355,14 @@ public final class BimbimbambamClient implements ClientModInitializer {
 
         // Modules tick first so an in-flight sequence advances before new presses are read.
         for (Module module : modules) module.onTick(client, inGame);
+
+        // Per-module keys: edge-triggered, so a held key toggles once.
+        for (int i = 0; i < modules.size(); i++) {
+            Module module = modules.get(i);
+            KeySlot slot = module.toggleKey();
+            boolean pressed = toggleEdges[i].update(slot != null && isDown(client, slot.get(settings)));
+            if (inGame && pressed) module.setEnabled(!module.isEnabled());
+        }
 
         boolean menu = menuEdge.update(isDown(client, settings.menuKey));
         if (inGame && menu) {

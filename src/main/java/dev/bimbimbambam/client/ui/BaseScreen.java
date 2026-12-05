@@ -374,6 +374,10 @@ public abstract class BaseScreen extends Screen {
             drawKeyRow(ctx, fade, mx, my, row, controlAt(row, 90, 16), k.slot());
             return knob;
         }
+        if (o instanceof Option.Note n && n.desc() != null) {
+            drawRowBase(ctx, fade, mx, my, row, n.label(), n.desc());
+            return knob;
+        }
         if (row.contains(mx, my)) round(ctx, row.x(), row.y() + 1, row.w(), row.h() - 2, 5, argb(SURFACE, 0.04f * fade));
         uiText(ctx, textRenderer, Text.translatable(o.label()), row.x() + 8, row.y() + (row.h() - 8) / 2,
                 argb(TEXT, fade), false);
@@ -382,7 +386,8 @@ public abstract class BaseScreen extends Screen {
                 knob = approach(knob, b.get().getAsBoolean() ? 1f : 0f, dtMs);
                 drawSwitch(ctx, fade, controlAt(row, 24, 12), knob);
             }
-            case Option.Int n -> drawSlider(ctx, fade, mx, my, row, n);
+            case Option.Slider n -> drawSlider(ctx, fade, mx, my, row, n);
+            case Option.Note n -> { }
             case Option.Choice<?> c -> drawPill(ctx, fade, mx, my, controlAt(row, PILL_W, 16),
                     Text.translatable(c.currentKey()));
             case Option.Color c -> drawColor(ctx, fade, mx, my, controlAt(row, 40, 14), c.get().getAsInt());
@@ -401,7 +406,10 @@ public abstract class BaseScreen extends Screen {
                 if (!left) return false;
                 b.set().accept(!b.get().getAsBoolean());
             }
-            case Option.Int n -> {
+            case Option.Note n -> {
+                return false;
+            }
+            case Option.Slider n -> {
                 Rect bar = barRect(row);
                 if (minusRect(row).contains(mx, my)) n.stepBy(-1);
                 else if (plusRect(row).contains(mx, my)) n.stepBy(1);
@@ -420,7 +428,7 @@ public abstract class BaseScreen extends Screen {
 
     /** The wheel adjusts sliders. @return true if handled */
     protected boolean scrollOption(Rect row, Option o, double mx, double my, double vertical) {
-        if (!(o instanceof Option.Int n)) return false;
+        if (!(o instanceof Option.Slider n)) return false;
         Rect bar = barRect(row);
         if (!new Rect(bar.x() - 4 - STEP, bar.y() - 4, BAR_W + 2 * STEP + 8, STEP + 8).contains(mx, my)) return false;
         n.stepBy(vertical > 0 ? 1 : -1);
@@ -441,10 +449,9 @@ public abstract class BaseScreen extends Screen {
         return new Rect(bar.x() - 4 - STEP, bar.y(), STEP, STEP);
     }
 
-    private void drawSlider(DrawContext ctx, float fade, int mx, int my, Rect row, Option.Int n) {
-        int value = n.get().getAsInt();
-        drawStep(ctx, fade, mx, my, minusRect(row), "-", value > n.min());
-        drawStep(ctx, fade, mx, my, plusRect(row), "+", value < n.max());
+    private void drawSlider(DrawContext ctx, float fade, int mx, int my, Rect row, Option.Slider n) {
+        drawStep(ctx, fade, mx, my, minusRect(row), "-", !n.atMin());
+        drawStep(ctx, fade, mx, my, plusRect(row), "+", !n.atMax());
         Rect b = barRect(row);
         round(ctx, b, 4, argb(SURFACE, 0.06f * fade));
         int fill = Math.round(n.fraction() * b.w());
@@ -454,7 +461,7 @@ public abstract class BaseScreen extends Screen {
         hGradient(ctx, b.x() + 3, b.y() + b.h() - 3, Math.max(0, Math.min(b.w() - 6, fill - 3)), 2, ACCENT_2, ACCENT, fade);
         int kx = b.x() + 3 + Math.round(n.fraction() * (b.w() - 6));
         round(ctx, kx - 2, b.y() + b.h() - 5, 4, 6, 2, argb(0xFFFFFF, fade));
-        Text t = Text.translatable(n.valueKey(), value);
+        Text t = n.display();
         uiText(ctx, textRenderer, t, b.x() + (b.w() - uiWidth(textRenderer, t)) / 2, b.y() + 4, argb(TEXT, fade), true);
     }
 

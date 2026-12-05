@@ -15,6 +15,11 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
+    // Proxy: Netty's SOCKS/HTTP proxy handlers, bundled (jar-in-jar) at the game's own Netty version.
+    // Minecraft ships netty-codec-http (used by the HTTP CONNECT handler) but not these two.
+    include(implementation("io.netty:netty-handler-proxy:${project.netty_version}") { transitive = false })
+    include(implementation("io.netty:netty-codec-socks:${project.netty_version}") { transitive = false })
+
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
