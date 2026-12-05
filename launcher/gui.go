@@ -939,12 +939,13 @@ const maxPackBytes = 512 << 20
 func (a *app) importPack(raw []byte) error {
 	return a.begin("modpack", "모드팩 가져오기", func() error {
 		p := &Profile{ID: newProfileID(), Optimization: true, Created: time.Now()}
+		info(".mrpack 읽는 중… (%.1f MB)", float64(len(raw))/(1<<20))
 		if err := applyMrpack(a.home, p, raw, a.build); err != nil {
 			os.RemoveAll(p.gameDir(a.home))
 			return err
 		}
 		p.Color = profileColors[len(p.Name)%len(profileColors)]
-		info("%s 파일 받는 중…", p.Name)
+		info("%s: 파일 %d개 받는 중…", p.Name, len(p.PackFiles))
 		if err := syncProfile(a.home, p); err != nil {
 			os.RemoveAll(p.gameDir(a.home))
 			return err

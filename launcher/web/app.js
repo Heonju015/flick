@@ -5,17 +5,25 @@ const token = new URLSearchParams(location.search).get("t") || sessionStorage.ge
 sessionStorage.setItem("t", token);
 history.replaceState(null, "", "/");
 
-async function api(path, body) {
-  const opts = { headers: { "X-Bambam-Token": token } };
+async function api(path, body, timeoutMs = 20000) {
+  // A request that never answers must not freeze the page (polling waits on these).
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  const opts = { headers: { "X-Bambam-Token": token }, signal: ctl.signal };
   if (body !== undefined) {
     opts.method = "POST";
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(path, opts);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || res.statusText);
-  return data;
+  try {
+    const res = await fetch(path, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return data;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("런처가 응답하지 않습니다");
+    throw e;
+  } finally { clearTimeout(timer); }
 }
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -524,8 +532,13 @@ async function pollTask() {
   polling = true;
   const startSeq = task.seq;
   try {
-    for (;;) {
-      const t = await api("/api/task");
+    for (let fails = 0; ;) {
+      let t;
+      try { t = await api("/api/task", undefined, 8000); fails = 0; } catch (e) {
+        if (++fails > 20) throw e; // ~10 s of no answer: give up; the watchdog picks it up again
+        await new Promise((r) => setTimeout(r, 500));
+        continue;
+      }
       t.log = t.log || [];
       const changed = t.seq !== task.seq;
       task = t;
@@ -572,6 +585,13 @@ function renderTask() {
   const t = await api("/api/task").catch(() => null);
   if (t) { task = t; renderTask(); if (t.running) pollTask(); }
   setInterval(() => api("/api/ping", {}).catch(() => {}), 3000);
+  // Watchdog: whatever started a job (this window, a .mrpack opened with the exe, another window),
+  // keep the progress on screen.
+  setInterval(async () => {
+    if (polling) return;
+    const t = await api("/api/task", undefined, 8000).catch(() => null);
+    if (t && (t.running || t.seq !== task.seq)) pollTask();
+  }, 1500);
 })();
 
 // ------------------------------------------------------------ .mrpack import (button or drop anywhere)
@@ -579,7 +599,8 @@ async function importPack(file) {
   if (!file) return;
   if (!/\.mrpack$/i.test(file.name)) { toast(".mrpack 파일만 가져올 수 있어요", true); return; }
   await guarded(async () => {
-    const res = await fetch("/api/modpack/import", { method: "POST", headers: { "X-Bambam-Token": token }, body: file });
+    toast(`${file.name} 읽는 중…`);
+    const res = await fetch("/api/modpack/import", { method: "POST", headers: { "X-Bambam-Token": token, "Content-Type": "application/octet-stream" }, body: file });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || res.statusText);
     toast(`${file.name} 가져오는 중…`);
