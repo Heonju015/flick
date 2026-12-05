@@ -33,7 +33,7 @@ function toast(msg, err) {
   t.textContent = msg;
   t.className = "toast show" + (err ? " err" : "");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => (t.className = "toast" + (err ? " err" : "")), 3200);
+  toast.timer = setTimeout(() => (t.className = "toast" + (err ? " err" : "")), err ? 7000 : 3200);
 }
 
 async function guarded(fn) {
@@ -406,6 +406,7 @@ $("#clientId").onchange = (e) => guarded(async () => {
   await refresh();
   toast(e.target.value.trim() ? "앱 ID를 저장했습니다. 계정 창에서 바로 로그인할 수 있어요" : "앱 ID를 지웠습니다");
 });
+$("#openLog").onclick = () => guarded(() => api("/api/log/open", {}));
 $("#openHome").onclick = () => guarded(() => api("/api/profiles/open", { id: "" }));
 
 // ------------------------------------------------------------ accounts
@@ -533,7 +534,7 @@ async function pollTask() {
         // A short job can finish before the first poll: compare sequence numbers, not "was running".
         if (t.seq !== startSeq) {
           await refresh();
-          if (t.error) toast(t.error, true);
+          if (t.error) toast(t.error + " (설정 → 로그 보기)", true);
           else if (t.kind !== "launch") { const last = t.log[t.log.length - 1]; if (last) toast(last.text); }
         }
         $$("[data-install][data-busy]").forEach((b) => delete b.dataset.busy);
@@ -560,7 +561,8 @@ function renderTask() {
   line.textContent = task.error || (last ? last.text : "준비 중…");
   line.className = "task-line" + (task.error ? " fail" : last && last.level === "ok" && !task.running ? " ok" : "");
   pill.classList.toggle("hidden", !task.running || (current.page === "home" && task.kind === "launch"));
-  $("#pillText").textContent = (task.title ? task.title + " · " : "") + (last ? last.text : "…");
+  const prog = task.total ? ` · ${task.label} ${task.done}/${task.total}` : "";
+  $("#pillText").textContent = (task.title || "작업") + (task.total ? prog : last ? " · " + last.text : " · 준비 중…");
   updatePlayButton();
 }
 

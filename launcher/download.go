@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,20 +18,65 @@ import (
 	"time"
 )
 
-var httpClient = &http.Client{Timeout: 5 * time.Minute}
+// No overall timeout (big files on slow lines are fine), but a connection that stops sending
+// is dropped quickly and retried instead of hanging: see stallTimeout.
+var httpClient = &http.Client{Transport: &http.Transport{
+	Proxy:                 http.ProxyFromEnvironment,
+	DialContext:           (&net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+	ForceAttemptHTTP2:     true,
+	TLSHandshakeTimeout:   15 * time.Second,
+	ResponseHeaderTimeout: 30 * time.Second,
+	IdleConnTimeout:       90 * time.Second,
+	MaxIdleConnsPerHost:   16,
+}}
 
-const userAgent = "bambam-launcher"
+const userAgent = "bambam-launcher (github.com/Heonju015/bambam)"
+
+// stallTimeout: a download that receives nothing for this long is cancelled (and retried).
+var stallTimeout = 30 * time.Second
 
 func get(url string, header map[string]string) (*http.Response, error) {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
+		cancel()
 		return nil, err
 	}
 	req.Header.Set("User-Agent", userAgent)
 	for k, v := range header {
 		req.Header.Set(k, v)
 	}
-	return httpClient.Do(req)
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	resp.Body = &stallReader{rc: resp.Body, cancel: cancel, timer: time.AfterFunc(stallTimeout, cancel)}
+	return resp, nil
+}
+
+// stallReader cancels the request when no data has arrived for stallTimeout.
+type stallReader struct {
+	rc     io.ReadCloser
+	cancel context.CancelFunc
+	timer  *time.Timer
+}
+
+func (s *stallReader) Read(p []byte) (int, error) {
+	n, err := s.rc.Read(p)
+	if n > 0 {
+		s.timer.Reset(stallTimeout)
+	}
+	if err != nil && err != io.EOF && errors.Is(err, context.Canceled) {
+		err = fmt.Errorf("다운로드가 %d초 동안 멈춰서 다시 시도합니다", int(stallTimeout.Seconds()))
+	}
+	return n, err
+}
+
+func (s *stallReader) Close() error {
+	s.timer.Stop()
+	s.cancel()
+	return s.rc.Close()
 }
 
 // fetchJSON GETs url and decodes it into v, retrying transient failures.
@@ -186,6 +233,7 @@ func downloadAll(label string, files []Download) error {
 			defer wg.Done()
 			for d := range jobs {
 				if err := d.fetch(); err != nil {
+					warn("%s 받기 실패: %v", filepath.Base(d.Path), err)
 					mu.Lock()
 					if firstErr == nil {
 						firstErr = err

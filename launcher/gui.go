@@ -63,6 +63,7 @@ type app struct {
 	lastPing time.Time
 	window   *exec.Cmd
 	closed   bool // the window process exited
+	logFile  *os.File
 }
 
 type lockInfo struct {
@@ -110,6 +111,12 @@ func runWindow(home string, build BuildInfo, jar []byte, noWindow bool, packPath
 	os.WriteFile(lockPath, raw, 0o600)
 	defer os.Remove(lockPath)
 
+	// launcher.log: everything the window shows, for when something goes wrong.
+	if f, err := os.Create(filepath.Join(home, "launcher.log")); err == nil {
+		a.logFile = f
+		defer f.Close()
+		fmt.Fprintf(f, "bambam %s · %s/%s · %s\n", build.Version, runtime.GOOS, runtime.GOARCH, time.Now().Format(time.RFC3339))
+	}
 	logSink = a.log
 	progressSink = a.progress
 	onGameStarted = func() {
@@ -181,6 +188,9 @@ func runWindow(home string, build BuildInfo, jar []byte, noWindow bool, packPath
 func (a *app) log(level, msg string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.logFile != nil {
+		fmt.Fprintf(a.logFile, "%s [%s] %s\n", time.Now().Format("15:04:05"), level, msg)
+	}
 	a.task.Log = append(a.task.Log, logLine{level, msg})
 	if len(a.task.Log) > 200 {
 		a.task.Log = a.task.Log[len(a.task.Log)-200:]
@@ -203,6 +213,9 @@ func (a *app) begin(kind, title string, job func() error) error {
 		return errors.New("다른 작업이 진행 중입니다")
 	}
 	a.task = Task{Running: true, Kind: kind, Title: title, Seq: a.task.Seq + 1}
+	if a.logFile != nil {
+		fmt.Fprintf(a.logFile, "%s ---- %s: %s\n", time.Now().Format("15:04:05"), kind, title)
+	}
 	a.mu.Unlock()
 	go func() {
 		err := job()
@@ -281,6 +294,9 @@ func (a *app) routes() http.Handler {
 		"/api/accounts/offline": a.apiAccountOffline,
 		"/api/accounts/remove":  a.apiAccountRemove,
 		"/api/modpack/import":   a.apiPackImport,
+		"/api/log/open": func(*http.Request) (any, error) {
+			return map[string]bool{"ok": true}, openFolder(filepath.Join(a.home, "launcher.log"))
+		},
 		"/api/accounts/official": func(*http.Request) (any, error) {
 			how, err := openOfficialLauncher()
 			return map[string]string{"opened": how}, err
