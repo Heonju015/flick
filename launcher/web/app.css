@@ -269,3 +269,10 @@ select option { background: #1a1830; }
 .waiting div { flex: 1; min-width: 0; }
 .waiting b { display: block; font-weight: 600; font-size: 13px; }
 .waiting small { color: var(--sub); font-size: 12px; line-height: 1.5; }
+
+.head-actions { display: flex; gap: 8px; }
+.drop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(5, 4, 12, .6); backdrop-filter: blur(6px); pointer-events: none; animation: fade .15s ease; }
+.drop > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 44px 64px; border-radius: 22px; border: 2px dashed rgba(167, 123, 255, .7); background: rgba(22, 20, 42, .9); }
+.drop svg { width: 44px; height: 44px; color: var(--accent); }
+.drop b { font-size: 18px; }
+.drop small { color: var(--sub); }

@@ -1,10 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -74,7 +76,7 @@ func appArgs(url, dataDir string) []string {
 		"--disable-renderer-backgrounding", "--disable-features=Translate"}
 }
 
-func runWindow(home string, build BuildInfo, jar []byte, noWindow bool) error {
+func runWindow(home string, build BuildInfo, jar []byte, noWindow bool, packPath string) error {
 	lockPath := filepath.Join(home, "launcher.lock")
 	// Already open? Bring up another window on the running launcher instead.
 	if raw, err := os.ReadFile(lockPath); err == nil && !noWindow {
@@ -86,6 +88,9 @@ func runWindow(home string, build BuildInfo, jar []byte, noWindow bool) error {
 			if resp, err := c.Do(req); err == nil {
 				resp.Body.Close()
 				if resp.StatusCode == http.StatusOK {
+					if packPath != "" {
+						sendPack(l, packPath)
+					}
 					_, err := openWindow(fmt.Sprintf("http://127.0.0.1:%d/?t=%s", l.Port, l.Token), filepath.Join(home, "window"))
 					return err
 				}
@@ -140,6 +145,12 @@ func runWindow(home string, build BuildInfo, jar []byte, noWindow bool) error {
 				a.closed = true
 				a.mu.Unlock()
 			}()
+		}
+	}
+
+	if packPath != "" {
+		if raw, err := os.ReadFile(packPath); err == nil {
+			a.importPack(raw)
 		}
 	}
 
@@ -269,6 +280,7 @@ func (a *app) routes() http.Handler {
 		"/api/modrinth/search":  a.apiSearch,
 		"/api/accounts/offline": a.apiAccountOffline,
 		"/api/accounts/remove":  a.apiAccountRemove,
+		"/api/modpack/import":   a.apiPackImport,
 		"/api/accounts/official": func(*http.Request) (any, error) {
 			how, err := openOfficialLauncher()
 			return map[string]string{"opened": how}, err
@@ -901,4 +913,59 @@ func clampInt(v, lo, hi int) int {
 		return hi
 	}
 	return v
+}
+
+// ---------------------------------------------------------------- .mrpack import
+
+const maxPackBytes = 512 << 20
+
+// importPack installs a .mrpack file as a new modpack in the background.
+func (a *app) importPack(raw []byte) error {
+	return a.begin("modpack", "모드팩 가져오기", func() error {
+		p := &Profile{ID: newProfileID(), Optimization: true, Created: time.Now()}
+		if err := applyMrpack(a.home, p, raw, a.build); err != nil {
+			os.RemoveAll(p.gameDir(a.home))
+			return err
+		}
+		p.Color = profileColors[len(p.Name)%len(profileColors)]
+		info("%s 파일 받는 중…", p.Name)
+		if err := syncProfile(a.home, p); err != nil {
+			os.RemoveAll(p.gameDir(a.home))
+			return err
+		}
+		a.mu.Lock()
+		a.profiles = append(a.profiles, p)
+		a.cfg.SelectedProfile = p.ID
+		a.save()
+		a.mu.Unlock()
+		ok("%s 추가됨 (파일 %d개)", p.Name, len(p.PackFiles))
+		return nil
+	})
+}
+
+func (a *app) apiPackImport(r *http.Request) (any, error) {
+	if r.Method != http.MethodPost {
+		return nil, apiError{http.StatusMethodNotAllowed, "POST only"}
+	}
+	raw, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, maxPackBytes))
+	if err != nil {
+		return nil, bad("파일이 너무 크거나 읽을 수 없습니다")
+	}
+	if len(raw) < 4 || string(raw[:2]) != "PK" {
+		return nil, bad(".mrpack 파일이 아닙니다")
+	}
+	return map[string]bool{"ok": true}, a.importPack(raw)
+}
+
+// sendPack hands a .mrpack to a launcher that is already open.
+func sendPack(l lockInfo, path string) {
+	raw, err := os.ReadFile(path)
+	if err != nil || len(raw) > maxPackBytes {
+		return
+	}
+	req, _ := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/api/modpack/import", l.Port), bytes.NewReader(raw))
+	req.Header.Set("X-Bambam-Token", l.Token)
+	if resp, err := (&http.Client{Timeout: time.Minute}).Do(req); err == nil {
+		resp.Body.Close()
+	}
 }

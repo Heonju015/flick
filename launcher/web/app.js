@@ -155,7 +155,7 @@ function profileCard(p) {
   const c = counts(p);
   return `<div class="pcard" style="--c:${esc(p.color)}" data-id="${esc(p.id)}" role="button">
     <div class="top">${badge(p)}<div style="min-width:0"><b>${esc(p.name)}</b><small>${ago(p.lastPlayed)}</small></div></div>
-    <div class="stats"><span class="chip">모드 ${c.mods}</span><span class="chip">리소스팩 ${c.packs}</span>${p.pack ? '<span class="chip">Modrinth</span>' : ""}</div>
+    <div class="stats"><span class="chip">모드 ${c.mods}</span><span class="chip">리소스팩 ${c.packs}</span>${p.pack ? '<span class="chip">모드팩</span>' : ""}</div>
     <button class="go" data-play="${esc(p.id)}" title="플레이">${PLAY_ICON}</button></div>`;
 }
 
@@ -571,3 +571,32 @@ function renderTask() {
   if (t) { task = t; renderTask(); if (t.running) pollTask(); }
   setInterval(() => api("/api/ping", {}).catch(() => {}), 3000);
 })();
+
+// ------------------------------------------------------------ .mrpack import (button or drop anywhere)
+async function importPack(file) {
+  if (!file) return;
+  if (!/\.mrpack$/i.test(file.name)) { toast(".mrpack 파일만 가져올 수 있어요", true); return; }
+  await guarded(async () => {
+    const res = await fetch("/api/modpack/import", { method: "POST", headers: { "X-Bambam-Token": token }, body: file });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    toast(`${file.name} 가져오는 중…`);
+    pollTask();
+  });
+}
+
+$("#importBtn").onclick = () => $("#packFile").click();
+$("#packFile").onchange = (e) => { importPack(e.target.files[0]); e.target.value = ""; };
+
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+window.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $("#drop").classList.remove("hidden"); });
+window.addEventListener("dragleave", (e) => { if (!hasFiles(e)) return; if (--dragDepth <= 0) { dragDepth = 0; $("#drop").classList.add("hidden"); } });
+window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  $("#drop").classList.add("hidden");
+  importPack(e.dataTransfer.files[0]);
+});

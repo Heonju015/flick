@@ -293,6 +293,18 @@ func applyMrpack(home string, p *Profile, raw []byte, build BuildInfo) error {
 	if _, ok := idx.Dependencies["fabric-loader"]; !ok {
 		return fmt.Errorf("Fabric 모드팩만 지원합니다")
 	}
+	if p.Name == "" {
+		p.Name = strings.TrimSpace(idx.Name)
+		if p.Name == "" {
+			p.Name = "모드팩"
+		}
+		if r := []rune(p.Name); len(r) > 32 {
+			p.Name = string(r[:32])
+		}
+	}
+	if p.Pack == nil {
+		p.Pack = &PackInfo{Title: p.Name, Version: idx.VersionID}
+	}
 	dir := p.gameDir(home)
 	for _, f := range idx.Files {
 		if f.Env != nil && f.Env.Client == "unsupported" || len(f.Downloads) == 0 {

@@ -50,7 +50,7 @@ func run() int {
 	}
 
 	if !*cli && !*dryRun && *offline == "" {
-		if err := runWindow(home, build, clientJar, *noWindow); err != nil {
+		if err := runWindow(home, build, clientJar, *noWindow, packArg()); err != nil {
 			fatalBox(err.Error())
 			return 1
 		}
@@ -325,4 +325,14 @@ func printTail(path string, n int) {
 	for _, l := range lines {
 		fmt.Printf("    %s%s%s\n", cDim, l, cReset)
 	}
+}
+
+// packArg: a .mrpack dropped on the exe (or opened with it) is imported as a new modpack.
+func packArg() string {
+	for _, a := range flag.Args() {
+		if strings.EqualFold(filepath.Ext(a), ".mrpack") {
+			return a
+		}
+	}
+	return ""
 }
