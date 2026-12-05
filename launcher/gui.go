@@ -63,12 +63,14 @@ type app struct {
 	lastPing time.Time
 	window   *exec.Cmd
 	closed   bool // the window process exited
+	quit     bool // a newer launcher took over
 	logFile  *os.File
 }
 
 type lockInfo struct {
-	Port  int    `json:"port"`
-	Token string `json:"token"`
+	Port    int    `json:"port"`
+	Token   string `json:"token"`
+	Version string `json:"version"`
 }
 
 func appArgs(url, dataDir string) []string {
@@ -88,7 +90,17 @@ func runWindow(home string, build BuildInfo, jar []byte, noWindow bool, packPath
 			req.Header.Set("X-Bambam-Token", l.Token)
 			if resp, err := c.Do(req); err == nil {
 				resp.Body.Close()
-				if resp.StatusCode == http.StatusOK {
+				if resp.StatusCode == http.StatusOK && l.Version != build.Version {
+					// An older (or newer) launcher is still open: it would start the game with its own
+					// client. Ask it to close and take over.
+					req, _ := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d/api/quit", l.Port), nil)
+					req.Header.Set("X-Bambam-Token", l.Token)
+					if r2, err := c.Do(req); err == nil {
+						r2.Body.Close()
+					}
+					// Give its window a moment to close so ours does not open inside it.
+					time.Sleep(1500 * time.Millisecond)
+				} else if resp.StatusCode == http.StatusOK {
 					if packPath != "" {
 						sendPack(l, packPath)
 					}
@@ -107,9 +119,17 @@ func runWindow(home string, build BuildInfo, jar []byte, noWindow bool, packPath
 		cfg: loadConfig(home), profiles: loadProfiles(home)}
 	sortProfiles(a.profiles)
 	saveProfiles(home, a.profiles)
-	raw, _ := json.Marshal(lockInfo{Port: a.port, Token: a.token})
+	raw, _ := json.Marshal(lockInfo{Port: a.port, Token: a.token, Version: build.Version})
 	os.WriteFile(lockPath, raw, 0o600)
-	defer os.Remove(lockPath)
+	defer func() {
+		// Only remove the lock if it is still ours (a newer launcher may have replaced it).
+		if raw, err := os.ReadFile(lockPath); err == nil {
+			var l lockInfo
+			if json.Unmarshal(raw, &l) == nil && l.Token == a.token {
+				os.Remove(lockPath)
+			}
+		}
+	}()
 
 	// launcher.log: everything the window shows, for when something goes wrong.
 	if f, err := os.Create(filepath.Join(home, "launcher.log")); err == nil {
@@ -171,9 +191,9 @@ func runWindow(home string, build BuildInfo, jar []byte, noWindow bool, packPath
 				since = time.Since(start)
 			}
 			idle := !a.task.Running
-			gone := a.closed && since > 10*time.Second || since > 150*time.Second
+			gone := a.closed && since > 10*time.Second || since > 150*time.Second || a.quit
 			a.mu.Unlock()
-			if idle && gone && !noWindow {
+			if idle && gone && (!noWindow || a.quit) {
 				srv.Close()
 				return
 			}
@@ -277,7 +297,16 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("/auth/microsoft", a.authStart)
 
 	api := map[string]func(*http.Request) (any, error){
-		"/api/ping":             a.apiPing,
+		"/api/ping": a.apiPing,
+		"/api/quit": func(*http.Request) (any, error) {
+			a.mu.Lock()
+			a.quit = true
+			if a.window != nil && a.window.Process != nil {
+				a.window.Process.Kill()
+			}
+			a.mu.Unlock()
+			return map[string]bool{"ok": true}, nil
+		},
 		"/api/state":            a.apiState,
 		"/api/task":             a.apiTask,
 		"/api/settings":         a.apiSettings,
