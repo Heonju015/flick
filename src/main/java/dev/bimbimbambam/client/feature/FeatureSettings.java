@@ -265,6 +265,23 @@ public final class FeatureSettings {
     public ChatConfig chatTimestamps = new ChatConfig();
 
 
+    /**
+     * Version of the default module set. A fresh config (0) gets {@link #applyDefaults()}; so does
+     * an older config that never had any module on (everything used to start off, so the HUD
+     * looked missing). Configs where the player turned things on are left as they are.
+     */
+    public int defaultsRev = 0;
+    static final int DEFAULTS_REV = 1;
+
+    private ModuleConfig[] defaultOn() {
+        return new ModuleConfig[] {watermark, arrayList, fps, cps, ping, keystrokes, armor, potions, targetHud,
+                notifications, targetAura, hitParticles, zoom};
+    }
+
+    void applyDefaults() {
+        for (ModuleConfig c : defaultOn()) c.enabled = true;
+    }
+
     public FeatureSettings sanitize() {
         FeatureSettings d = new FeatureSettings();
         if (watermark == null) watermark = d.watermark;
@@ -297,6 +314,16 @@ public final class FeatureSettings {
                 keystrokes, armor, potions, targetHud, notifications, crosshair, targetAura, hitParticles, fullbright, noHurtCam, lowFire,
                 clearWeather, timeChanger, zoom, autoSprint, chatTimestamps}) {
             c.sanitize();
+        }
+        if (defaultsRev < DEFAULTS_REV) {
+            boolean anyOn = false;
+            for (ModuleConfig c : new ModuleConfig[] {watermark, arrayList, fps, cps, coords, ping, speed, clock, server,
+                    keystrokes, armor, potions, targetHud, notifications, crosshair, targetAura, hitParticles, fullbright,
+                    noHurtCam, lowFire, clearWeather, timeChanger, zoom, autoSprint, chatTimestamps}) {
+                anyOn |= c.enabled;
+            }
+            if (!anyOn) applyDefaults();
+            defaultsRev = DEFAULTS_REV;
         }
         return this;
     }

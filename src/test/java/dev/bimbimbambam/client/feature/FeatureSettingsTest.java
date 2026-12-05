@@ -3,6 +3,7 @@ package dev.bimbimbambam.client.feature;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -12,13 +13,37 @@ import dev.bimbimbambam.client.ModSettings;
 
 class FeatureSettingsTest {
     @Test
-    void everythingStartsDisabled() {
+    void freshConfigShowsTheHud() {
         FeatureSettings f = new FeatureSettings().sanitize();
-        assertFalse(f.watermark.enabled);
+        assertTrue(f.watermark.enabled);
+        assertTrue(f.fps.enabled);
+        assertTrue(f.keystrokes.enabled);
+        assertTrue(f.targetHud.enabled);
+        assertTrue(f.zoom.enabled);
+        // Gameplay-changing or very personal ones stay off.
         assertFalse(f.fullbright.enabled);
-        assertFalse(f.zoom.enabled);
         assertFalse(f.crosshair.enabled);
         assertFalse(f.autoSprint.enabled);
+    }
+
+    @Test
+    void oldAllOffConfigGetsDefaultsOnce() {
+        String allOff = "{\"features\":{\"fps\":{\"enabled\":false},\"watermark\":{\"enabled\":false}}}";
+        ModSettings s = new Gson().fromJson(allOff, ModSettings.class).sanitize();
+        assertTrue(s.features.fps.enabled);
+        assertEquals(FeatureSettings.DEFAULTS_REV, s.features.defaultsRev);
+
+        // Turned off again by the player afterwards: stays off.
+        s.features.fps.enabled = false;
+        ModSettings again = new Gson().fromJson(new Gson().toJson(s), ModSettings.class).sanitize();
+        assertFalse(again.features.fps.enabled);
+    }
+
+    @Test
+    void configWithSomethingOnIsLeftAlone() {
+        ModSettings s = new Gson().fromJson("{\"features\":{\"clock\":{\"enabled\":true}}}", ModSettings.class).sanitize();
+        assertTrue(s.features.clock.enabled);
+        assertFalse(s.features.fps.enabled);
     }
 
     @Test
