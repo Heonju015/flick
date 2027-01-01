@@ -1,0 +1,49 @@
+name: HoundPvP release
+
+# Publishes the prebuilt HoundPvP plugin jar as its own release. The tag is not
+# v<major>.<minor>.<patch>, so release.yml's version picker never sees it.
+on:
+  push:
+    branches: ['claude/houndpvp-release']
+    paths:
+      - 'HoundPvP-*.jar'
+      - '.github/workflows/houndpvp-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: houndpvp-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          jar=$(ls HoundPvP-*.jar | head -1)
+          version=$(echo "$jar" | sed -E 's/^HoundPvP-(.*)\.jar$/\1/')
+          tag="houndpvp-v$version"
+          {
+            echo "Paper/Spigot plugin. Tamed wolves target the nearest player other than their owner; the owner is never targeted and never damaged by their own wolf."
+            echo
+            echo "Built against paper-api 1.21.4-R0.1-SNAPSHOT with Java 21. Drop the jar in \`plugins/\` and restart."
+            echo "Config lands at \`plugins/HoundPvP/config.yml\`. Admin command: \`/houndpvp <reload|on|off|status>\`."
+            echo
+            echo "Not for 1.20.x — \`api-version\` is \`1.21\`."
+          } > notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$jar" --clobber
+          else
+            gh release create "$tag" "$jar" \
+              --target "$GITHUB_SHA" \
+              --title "HoundPvP v$version" \
+              --notes-file notes.md
+          fi
